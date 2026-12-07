@@ -10,14 +10,18 @@ async function fixture(page){
  })
 }
 test('proof activity in Dashboard and History opens the exact Recent Payments card with all document actions',async({page})=>{
+ await page.setViewportSize({width:320,height:740})
  await fixture(page)
  for(const screen of ['dashboard','history']){
   await page.evaluate(screen=>go(screen),screen)
   const item=page.locator('[data-payment-proof-id="activity-proof"]');await expect(item).toHaveAttribute('role','button')
   await expect(item).toContainText('Approved date')
   await expect(item).toContainText('Nov 3, 2026')
-  await expect(item.locator('.proof-activity-approved')).toHaveText('Approved')
-  await expect(item.locator('.proof-activity-approved')).toHaveCSS('color','rgb(8, 115, 71)')
+  const heading=item.locator('.itext>b')
+  await expect(heading).toContainText('Payment Proof Submitted')
+  await expect(heading.locator('.transaction-status-tag.status-paid')).toHaveText('Approved')
+  await expect(item.locator('.itext>small')).not.toContainText('· Approved')
+  await expect(item.locator('.proof-activity-approved')).toHaveCSS('color','rgb(18, 132, 90)')
   if(screen==='history')await item.press('Enter');else await item.click()
   const card=page.locator('.activity-payment-target');await expect(card).toBeFocused();await expect(card).toContainText('TEST-REF');await expect(card).toContainText('Submitted date');await expect(card).not.toContainText('fixture.png')
   for(const name of ['Proof','Receipt','Confirmation'])await expect(card.getByRole('button',{name:new RegExp(name,'i')}).first()).toBeVisible()
@@ -84,4 +88,21 @@ test('positive excess is green in the confirmation and receipt',async({page})=>{
    shortAmountGreen:/0\.03 0\.45 0\.28 rg [^\n]+\(PHP -0\.02\)/.test(shortPdf)}
  })
  expect(result).toEqual({amount:'PHP 0.98',color:'rgb(8, 115, 71)',greenAmount:true,shortAmountGreen:false})
+})
+
+test('mobile navigation receives taps where an installment card scrolls underneath',async({page})=>{
+ await page.setViewportSize({width:390,height:610})
+ await fixture(page)
+ await page.evaluate(()=>go('transactions'))
+ const card=page.locator('.installment-deck-card:not(:disabled)').first()
+ await expect(card).toBeVisible()
+ const result=await card.evaluate(element=>{
+  const app=document.querySelector('#app'),nav=document.querySelector('#nav');
+  app.scrollTop+=Math.max(0,element.getBoundingClientRect().top-nav.getBoundingClientRect().top+12);
+  const card=element.getBoundingClientRect(),bar=nav.getBoundingClientRect();
+  const top=Math.max(card.top,bar.top),bottom=Math.min(card.bottom,bar.bottom);
+  const hit=document.elementFromPoint(card.left+18,(top+bottom)/2);
+  return {overlaps:bottom-top>4,navigationOnTop:nav.contains(hit)};
+ })
+ expect(result).toEqual({overlaps:true,navigationOnTop:true})
 })

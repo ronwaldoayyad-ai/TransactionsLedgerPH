@@ -44,15 +44,20 @@ function borrowerProofStatusLabel(proof){
 }
 function proofSubmissionActivityDetails(proof){
   const submitted='Submitted on '+htmlSafe(stagingDate(proof.submittedAt));
-  if(!proof.retractedAt&&proof.status==='approved'){
-    return submitted+' · <span class="proof-activity-approved">'+borrowerProofStatusLabel(proof)+'</span><br><span>Approved date</span> · '+htmlSafe(paymentConfirmationApprovalDate(proof));
-  }
-  const status=proof.retractedAt?'Withdrawn':(borrowerProofStatusLabel(proof)||{pending:'Pending review',rejected:'Rejected'}[proof.status]||'Submitted');
-  return submitted+' · '+status;
+  if(proof.retractedAt||proof.status!=='approved')return submitted;
+  return submitted+'<br><span>Approved date</span> · '+htmlSafe(paymentConfirmationApprovalDate(proof));
+}
+function proofSubmissionActivityRow(proof,icon='▣'){
+  const approved=!proof.retractedAt&&proof.status==='approved';
+  const label=proof.retractedAt?'Withdrawn':borrowerProofStatusLabel(proof)||({pending:'Pending review',rejected:'Rejected'}[proof.status]||'Submitted');
+  const tone=approved?'status-paid proof-activity-approved':proof.retractedAt||proof.status==='rejected'?'status-cancelled':'status-upcoming';
+  const title='<span>Payment Proof Submitted</span><span class="transaction-status-tag proof-activity-status '+tone+'">'+htmlSafe(label)+'</span>';
+  return transactionItem(icon,title,proofSubmissionActivityDetails(proof),proof.amount,'','Proof submission')
+    .replace(/^<(div|button)\b/,'<$1 data-payment-proof-id="'+htmlSafe(proof.id)+'"');
 }
 function stagingRecentActivity(){
   const activity=stagingRows().filter(t=>['paid','refunded'].includes(t.status)).map(t=>({date:t.datePaid||t.txnDate,markup:transactionItem(t.status==='paid'?'✓':'↩',htmlSafe(t.description),stagingDate(t.datePaid),t.amount,t.status==='paid'?'green':'purple',t.status==='paid'?'Payment Received':'Refund Processed').replace(/<(div|button) /,'<$1 data-staging-transaction-id="'+htmlSafe(t.id)+'" ')}));
-  (stagingData?.payments||[]).forEach(p=>activity.push({date:p.submittedAt,markup:transactionItem('▣','Payment Proof Submitted',proofSubmissionActivityDetails(p),p.amount,'','Proof submission').replace(/^<(div|button)\b/,'<$1 data-payment-proof-id="'+htmlSafe(p.id)+'"')}));
+  (stagingData?.payments||[]).forEach(p=>activity.push({date:p.submittedAt,markup:proofSubmissionActivityRow(p)}));
   return activity.sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(a=>a.markup);
 }
 const stagingPending=()=>toast('This action is not connected yet. No submission or change has been saved.');
