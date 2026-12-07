@@ -28,7 +28,7 @@ test('new and historical confirmations handle allocation availability',()=>{
 })
 
 test('Dashboard proof details can render before the confirmation script loads',()=>{
- const earlyContext=vm.createContext({stagingDate:String,htmlSafe:String,transactionItem:(_icon,title,detail)=>'<div>'+title+detail+'</div>'})
+ const earlyContext=vm.createContext({stagingDate:String,htmlSafe:String,transactionItem:(_icon,title,detail)=>'<div><b>'+title+'</b><small>'+detail+'</small></div>'})
  vm.runInContext(helpers,earlyContext)
  const detail=earlyContext.proofSubmissionActivityRow({
   status:'approved',submittedAt:'2026-12-03',reviewedAt:'2026-12-04T01:00:00Z',

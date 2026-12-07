@@ -19,7 +19,13 @@ test('proof activity in Dashboard and History opens the exact Recent Payments ca
   await expect(item).toContainText('Nov 3, 2026')
   const heading=item.locator('.itext>b')
   await expect(heading).toContainText('Payment Proof Submitted')
-  await expect(heading.locator('.transaction-status-tag.status-paid')).toHaveText('Approved')
+  await expect(item.locator(':scope > .transaction-status-tag.status-paid')).toHaveText('Approved')
+  const alignment=await item.evaluate(row=>{
+   const pill=row.querySelector('.proof-activity-status').getBoundingClientRect()
+   const amount=row.querySelector('.amt').getBoundingClientRect()
+   return {rightAligned:Math.abs(pill.right-amount.right)<1,above:pill.bottom<=amount.top}
+  })
+  expect(alignment).toEqual({rightAligned:true,above:true})
   await expect(item.locator('.itext>small')).not.toContainText('· Approved')
   await expect(item.locator('.proof-activity-approved')).toHaveCSS('color','rgb(18, 132, 90)')
   if(screen==='history')await item.press('Enter');else await item.click()
