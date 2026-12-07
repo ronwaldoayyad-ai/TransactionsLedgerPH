@@ -53,6 +53,10 @@ test('Recent Payments is centered across phone sizes',async({page})=>{
   await payments.click();await expect(page.locator('#paymentFanDialog')).toHaveAttribute('data-phase','open')
   const shortcut=page.getByRole('button',{name:'Recent Payments',exact:true})
   await expect(shortcut).toBeVisible()
+  const recentIcon=shortcut.locator('.payment-fan-icon')
+  await expect(recentIcon).toHaveCSS('border-radius','50%')
+  await expect(recentIcon.locator('svg')).toBeVisible()
+  await expect.poll(()=>recentIcon.evaluate(el=>el.offsetWidth)).toBe(await page.locator('.payment-fan-action .payment-fan-icon').first().evaluate(el=>el.offsetWidth))
   await expect.poll(()=>shortcut.evaluate(el=>{
    const button=el.getBoundingClientRect(),dialog=el.closest('dialog').getBoundingClientRect()
    return Math.abs(button.left+button.width/2-dialog.left-dialog.width/2)

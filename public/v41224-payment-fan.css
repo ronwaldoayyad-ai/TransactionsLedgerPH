@@ -58,6 +58,8 @@ body.payment-fan-visible{overflow:hidden}.payment-fan-sr{position:absolute;width
  }
 }
 
-.payment-fan-recent{width:max-content;max-width:min(var(--fan-brand-width),calc(100% - 32px));min-height:40px;padding:5px 10px;border:1px solid #9ecaff88;border-radius:16px;background:#213657;color:white;font-size:12px;font-weight:700;cursor:pointer}
+.payment-fan-recent{display:flex;flex-direction:column;align-items:center;gap:var(--fan-label-gap);width:max-content;padding:0;border:0;background:transparent;color:#fff;cursor:pointer}
+.payment-fan-recent .payment-fan-icon{background:linear-gradient(140deg,#37abd9,#305bdc 80%)}
 .payment-fan-dialog[data-phase=open] .payment-fan-recent{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
-.payment-fan-recent:focus-visible{outline:2px solid white;outline-offset:3px}
+.payment-fan-recent:focus-visible{outline:0}
+.payment-fan-recent:focus-visible .payment-fan-icon{outline:3px solid #fff;outline-offset:5px}
