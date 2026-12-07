@@ -250,6 +250,7 @@ export default function PaymentList({
                     </p>
                     {p.allocations?.length>0&&<details className="text-xs text-slate-600"><summary>{p.postedAt?'Posted':'Requested'} allocation · {p.allocations.length} items</summary>{p.allocations.map(x=><p key={x.id}>{x.description} · {x.dueDate} · {formatPeso(x.amount)}</p>)}{!p.postedAt&&<p>The lender reviews the final allocation before posting.</p>}</details>}
                     {p.postedAt&&<p className="text-xs font-medium text-emerald-700">Posted to account · retained for audit</p>}
+                    {canReview&&p.status==='pending'&&p.manualReviewReason&&<p className="mt-1 text-xs font-medium text-amber-800">{p.manualReviewReason}</p>}
                     {p.submissionNotes&&<p className="text-xs text-slate-500">Borrower notes: {p.submissionNotes}</p>}
                     <p className="text-[11px] leading-snug text-slate-400 md:truncate md:text-xs md:leading-normal">
                       {p.fileName}
@@ -292,7 +293,7 @@ export default function PaymentList({
                     >
                       <Icon name="trash" className="h-4 w-4" />
                     </button>}
-                    {p.retractedAt?<span className="text-xs text-slate-500">Withdrawn</span>:p.status==='approved'?<span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">Approved</span>:<Badge status={p.status} />}
+                    {p.retractedAt?<span className="text-xs text-slate-500">Withdrawn</span>:p.status==='approved'?<span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800" >{p.approvalSource==='automatic'?'Auto-approved':p.approvalSource==='lender'?'Approved by lender':'Approved'}</span>:p.status==='pending'&&p.manualReviewReason?<span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900">Pending manual review</span>:<Badge status={p.status} />}
                     {canReview && !p.retractedAt &&
                       (p.status === 'pending' ? (
                         <>

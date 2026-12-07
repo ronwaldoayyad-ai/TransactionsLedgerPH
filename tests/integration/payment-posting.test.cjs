@@ -18,6 +18,7 @@ before(async()=>{
  await db.query(fs.readFileSync(path.join(root,'release/option3/forward-candidate.sql'),'utf8'));
  await db.query('set row_security=on;set check_function_bodies=on');
  await db.query(fs.readFileSync(path.join(root,'supabase/migrations/20261207113000_late_paid_fee_assessment.sql'),'utf8'));
+ await db.query(fs.readFileSync(path.join(root,'supabase/migrations/20261207145000_automatic_payment_proof_approval.sql'),'utf8'));
  if(!(await db.query("select to_regprocedure('mobile_private.post_reviewed_payment(jsonb,boolean)') as posting")).rows[0].posting)
   await db.query(fs.readFileSync(path.join(root,'supabase/migrations/20261018023949_reviewed_payment_posting.sql'),'utf8'));
 });
@@ -765,5 +766,60 @@ test('combined fees accept a reviewed late-paid due without reopening it',async(
   assert.deepEqual(await assess(payload),result);
   const unchanged=(await f.client.query('select to_jsonb(t) row from public.transactions t where id=$1',[f.due])).rows[0].row;
   assert.deepEqual(unchanged,due);
+ }finally{await release(f)}
+});
+
+async function verifiedProofSubmission(f, {amount=1000,expectedBalance='1000.00',reference=crypto.randomUUID(),digest=crypto.randomBytes(32).toString('hex')}={}){
+ const path=f.borrower+'/'+crypto.randomUUID()+'.png',object=crypto.randomUUID(),sid=crypto.randomUUID();
+ await f.client.query('reset role');
+ await f.client.query('update mobile_private.proof_auto_approval_settings set enabled=true');
+ await f.client.query('insert into auth.sessions(id,user_id) values($1,$2)',[sid,f.borrower]);
+ await f.client.query("insert into storage.objects(id,bucket_id,name,metadata) values($1,'payment-proofs',$2,jsonb_build_object('mimetype','image/png','size',1024))",[object,path]);
+ await f.client.query("insert into mobile_private.verified_uploads(object_id,owner_id,bucket,path,updated_at,sha256,mime,size) select id,$2,'payment-proofs',name,updated_at,$3,'image/png',1024 from storage.objects where id=$1",[object,f.borrower,digest]);
+ const dates=(await f.client.query("select to_char(due_date,'YYYY-MM-DD') due,to_char(now() at time zone 'Asia/Manila','YYYY-MM-DD') paid from public.transactions where id=$1",[f.due])).rows[0];
+ await f.client.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify({sub:f.borrower,role:'authenticated',session_id:sid})]);
+ await f.client.query('set local role authenticated');
+ return {key:crypto.randomUUID(),amount,paidDate:dates.paid,reference,method:'gcash',fileName:'fixture.png',mime:'image/png',path,allocations:[{id:f.due,expectedBalance,expectedDueDate:dates.due}]};
+}
+const submitVerifiedProof=async(f,payload)=>(await f.client.query("select public.mobile_action('payment-submit',$1) result",[payload])).rows[0].result;
+async function restoreApprovalTestAdmin(f){
+ await f.client.query('reset role');
+ await f.client.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify({sub:f.admin,role:'authenticated',session_id:f.sid})]);
+ await f.client.query('set local role authenticated');
+}
+test('automatic proof posts the selected due once and retains an overpayment as credit',async()=>{
+ const f=await fixture();try{
+  const payload=await verifiedProofSubmission(f,{amount:1000.98});
+  const result=await submitVerifiedProof(f,payload);
+  assert.equal(result.status,'approved');assert.equal(result.approval_source,'automatic');assert.ok(result.posted_at);
+  assert.equal(Number(result.posted_allocations[0].amount),1000);
+  assert.deepEqual(await submitVerifiedProof(f,payload),result);
+  await restoreApprovalTestAdmin(f);
+  const posting=(await f.client.query('select credit_added, allocated_amount from public.payment_postings where payment_id=$1',[result.id])).rows;
+  assert.equal(posting.length,1);assert.equal(Number(posting[0].credit_added),0.98);
+  assert.equal(Number((await f.client.query('select credit_balance from public.profiles where id=$1',[f.borrower])).rows[0].credit_balance),0.98);
+  assert.equal((await f.client.query('select status from public.transactions where id=$1',[f.due])).rows[0].status,'paid');
+ }finally{await release(f)}
+});
+test('underpayments and stale balances stay pending with a lender-readable reason',async()=>{
+ const f=await fixture();try{
+  const under=await submitVerifiedProof(f,await verifiedProofSubmission(f,{amount:999.99}));
+  assert.equal(under.status,'pending');assert.match(under.manual_review_reason,/lower than/);assert.equal(under.posted_at,null);
+  const stale=await submitVerifiedProof(f,await verifiedProofSubmission(f,{expectedBalance:'1000.01'}));
+  assert.equal(stale.status,'pending');assert.match(stale.manual_review_reason,/selected dues changed/);
+  await restoreApprovalTestAdmin(f);
+  const result=(await f.client.query("select public.mobile_action('payment-review',$1) result",[{...f.payload,id:under.id,allocations:[{id:f.due,amount:'999.99',expectedBalance:'1000'}]}])).rows[0].result;
+  assert.equal(result.status,'approved');assert.equal(result.approval_source,'lender');assert.equal(result.manual_review_reason,null);
+ }finally{await release(f)}
+});
+test('duplicate reference and file keep proofs pending and automatic posting remains private',async()=>{
+ const f=await fixture();try{
+  const reference=crypto.randomUUID(),digest=crypto.randomBytes(32).toString('hex'),first=await verifiedProofSubmission(f,{amount:1,reference,digest});
+  await submitVerifiedProof(f,first);
+  const dup=await submitVerifiedProof(f,await verifiedProofSubmission(f,{reference:' '+reference.toUpperCase()+' '}));
+  assert.equal(dup.status,'pending');assert.match(dup.manual_review_reason,/Duplicate payment reference/);
+  const repeated=await submitVerifiedProof(f,await verifiedProofSubmission(f,{digest}));
+  assert.equal(repeated.status,'pending');assert.match(repeated.manual_review_reason,/proof file was already submitted/);
+  assert.equal((await f.client.query("select has_function_privilege(current_user,'mobile_private.post_payment_internal(jsonb,boolean,boolean)','EXECUTE') allowed")).rows[0].allowed,false);
  }finally{await release(f)}
 });

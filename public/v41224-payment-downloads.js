@@ -28,6 +28,13 @@ function decorateConfirmationDownloads(){
   if(!actions||!proof||!id)return;
   row.dataset.paymentId=id;
   const record=records.get(id),details=row.querySelector('.recent-payment-file');
+  if(record){
+   const badge=row.querySelector('.recent-status'),label=borrowerProofStatusLabel(record);
+   if(label&&badge){
+    badge.replaceChildren(document.createElement('i'),document.createTextNode(label));
+    badge.dataset.proofStatus=proofStatusKey(label);
+   }
+  }
   if(record&&details){
    const submitted=paymentConfirmationDate(record.submittedAt,true)||'—';
    const approved=proofStatusKey(record.status)==='approved'&&!record.retractedAt;
