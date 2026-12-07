@@ -29,3 +29,20 @@
 
 .proof-activity-approved{color:#087347;font-weight:700}
 body.dark .proof-activity-approved{color:#75e0bc}
+
+/* Give the proof title and status the full row; keep dates and amount together below. */
+.item[data-payment-proof-id]{
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+ grid-template-areas:"icon title title" "icon dates amount";column-gap:10px;row-gap:3px;
+}
+.item[data-payment-proof-id]>.ico{grid-area:icon}
+.item[data-payment-proof-id]>.itext{display:contents}
+.item[data-payment-proof-id]>.itext>b{
+ grid-area:title;display:flex;align-items:flex-start;gap:6px;min-width:0;
+}
+.item[data-payment-proof-id]>.itext>small{grid-area:dates;margin:0}
+.item[data-payment-proof-id]>.amt{grid-area:amount;justify-self:end;align-self:start}
+.item[data-payment-proof-id] .proof-activity-status{margin:0}
+body.dark .proof-activity-status.status-paid{background:#164337;color:#75e0bc}
+body.dark .proof-activity-status.status-upcoming{background:#49391e;color:#ffd390}
+body.dark .proof-activity-status.status-cancelled{background:#472735;color:#ffaec1}

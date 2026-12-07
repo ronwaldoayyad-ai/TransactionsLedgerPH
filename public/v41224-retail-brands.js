@@ -23,7 +23,7 @@ function proofSubmissionLogoHTML(){const svg=stagingData?.branding?.groupLogos?.
 function proofSubmissionHistoryHTML(){
  if(!stagingData||!['All','Payments'].includes(hf))return '';
  const proofs=(stagingData.payments||[]).filter(p=>!p.userId||p.userId===stagingData.user.id).slice().sort((a,b)=>String(b.submittedAt||'').localeCompare(String(a.submittedAt||''))||String(a.id).localeCompare(String(b.id)));if(!proofs.length)return '';
- const logo=proofSubmissionLogoHTML(),rows=proofs.map(p=>transactionItem(logo||'▣','Payment Proof Submitted',proofSubmissionActivityDetails(p),p.amount,'','Proof submission').replace(/^<(div|button)\b/,'<$1 data-payment-proof-id="'+htmlSafe(p.id)+'"'));
+ const logo=proofSubmissionLogoHTML(),rows=proofs.map(p=>proofSubmissionActivityRow(p,logo||'▣'));
  return '<section class="section proof-submission-history" aria-label="Payment proof submissions"><div class="sectiontitle"><div><h2>Payment proof submissions</h2><small class="muted">Submission records only. Posted payments are listed separately.</small></div><span class="count">'+proofs.length+'</span></div><div class="glass">'+expandableRowsHTML('proof-submission-history',rows,5)+'</div></section>';
 }
 if(typeof history==='function'){const historyBeforeProofArtwork=history;history=()=>historyBeforeProofArtwork()+proofSubmissionHistoryHTML();}
