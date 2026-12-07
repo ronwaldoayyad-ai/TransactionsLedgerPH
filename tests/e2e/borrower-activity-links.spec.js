@@ -15,6 +15,7 @@ test('proof activity in Dashboard and History opens the exact Recent Payments ca
  for(const screen of ['dashboard','history']){
   await page.evaluate(screen=>go(screen),screen)
   const item=page.locator('[data-payment-proof-id="activity-proof"]');await expect(item).toHaveAttribute('role','button')
+  await expect(item.locator('.itext>small')).toContainText(/Submitted on Nov 2, 2026, 8:00\s*AM/)
   await expect(item).toContainText('Approved date')
   await expect(item).toContainText('Nov 3, 2026')
   const heading=item.locator('.itext>b')
