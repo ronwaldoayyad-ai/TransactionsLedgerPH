@@ -19,7 +19,7 @@ test('proof activity in Dashboard and History opens the exact Recent Payments ca
   await expect(item.locator('.proof-activity-approved')).toHaveText('Approved')
   await expect(item.locator('.proof-activity-approved')).toHaveCSS('color','rgb(8, 115, 71)')
   if(screen==='history')await item.press('Enter');else await item.click()
-  const card=page.locator('.activity-payment-target');await expect(card).toBeFocused();await expect(card).toContainText('TEST-REF')
+  const card=page.locator('.activity-payment-target');await expect(card).toBeFocused();await expect(card).toContainText('TEST-REF');await expect(card).toContainText('Submitted date');await expect(card).not.toContainText('fixture.png')
   for(const name of ['Proof','Receipt','Confirmation'])await expect(card.getByRole('button',{name:new RegExp(name,'i')}).first()).toBeVisible()
  }
 })
@@ -63,4 +63,25 @@ test('borrower portal starts under the production content security policy',async
  })
  await page.goto('/borrower-v4.12.24.html')
  await page.waitForFunction(()=>typeof transactionItem==='function'&&typeof stagingOwed==='function')
+})
+
+test('positive excess is green in the confirmation and receipt',async({page})=>{
+ await fixture(page)
+ const result=await page.evaluate(async()=>{
+  const items=[{id:'fixture',title:'Selected due',amount:8316.02,transactionDate:'2026-11-01',dueDate:'2026-11-25'}]
+  const model=paymentConfirmationModel({id:'fixture',status:'approved',amount:8317,allocations:items})
+  const dialog=document.createElement('div')
+  dialog.className='payment-confirmation-dialog'
+  dialog.innerHTML=paymentConfirmationHTML(model)
+  document.body.append(dialog)
+  const amount=dialog.querySelector('.payment-confirmation-difference.excess')
+  const receipt={number:'AR-TEST',issuedAt:'2026-12-04',borrower:'Test Borrower',account:'TEST',
+   amount:8317,paidDate:'2026-12-03',method:'Bank Transfer',reference:'TEST-REF',status:'approved',items}
+  const pdf=await acknowledgementPdf(receipt).text()
+  const shortPdf=await acknowledgementPdf({...receipt,amount:8316}).text()
+  return {amount:amount.textContent,color:getComputedStyle(amount).color,
+   greenAmount:/0\.03 0\.45 0\.28 rg [^\n]+\(PHP 0\.98\)/.test(pdf),
+   shortAmountGreen:/0\.03 0\.45 0\.28 rg [^\n]+\(PHP -0\.02\)/.test(shortPdf)}
+ })
+ expect(result).toEqual({amount:'PHP 0.98',color:'rgb(8, 115, 71)',greenAmount:true,shortAmountGreen:false})
 })
