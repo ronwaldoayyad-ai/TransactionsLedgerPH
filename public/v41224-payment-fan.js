@@ -32,7 +32,7 @@
   clearTimeout(timer);cancelAnimationFrame(frame);++generation;phase='closed';if(dialog?.open)dialog.close();if(dialog)dialog.dataset.phase='closed';document.body.classList.remove('payment-fan-visible');
   trigger?.setAttribute('aria-expanded','false');const focus=returnFocus;owner=null;openedPage=null;
   if(destination==='recent-payments'&&eligible()){
-   const latest=(stagingData.payments||[]).reduce((newest,payment)=>!newest||String(payment.submittedAt||'')>String(newest.submittedAt||'')?payment:newest,null);
+   const latest=sortRecentPayments(stagingData.payments||[],'newest')[0];
    if(latest)openActivityPayment(latest.id,false);else go('payment');
    return;
   }
