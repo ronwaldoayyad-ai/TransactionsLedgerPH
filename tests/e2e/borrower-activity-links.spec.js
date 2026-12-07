@@ -37,7 +37,7 @@ test('installment activity opens its own Loan Schedule with keyboard activation'
  await fixture(page);await page.locator('[data-staging-transaction-id="activity-installment"]').press(' ')
  await expect(page.locator('#app')).toContainText('Fixture loan');await expect(page.locator('#app')).toContainText('Installment Schedule')
 })
-test('fan brand line and description share the same center across phone sizes',async({page})=>{
+test('Recent Payments is centered across phone sizes',async({page})=>{
  await fixture(page)
  for(const width of [320,390,430]){
   await page.setViewportSize({width,height:844})
@@ -136,4 +136,31 @@ test('typing a loan amount regroups the digits and refreshes amortization',async
  await expect(page.locator('#loanSchedule .loan-schedule-row')).toHaveCount(3)
  await amount.blur()
  await expect(amount).toHaveValue('150,000.00')
+})
+
+test('Recent Activity adds at most ten rows per click using its current snapshot',async({page})=>{
+ await fixture(page)
+ await page.evaluate(()=>{
+  const seed=stagingData.payments[0]
+  stagingData={...stagingData,transactions:[],payments:Array.from({length:28},(_,i)=>({...seed,id:'proof-'+i}))}
+  render()
+ })
+ const rows=page.locator('[data-payment-proof-id]')
+ await expect(rows).toHaveCount(5)
+ for(const count of [15,25,28]){
+  await page.getByRole('button',{name:'View More',exact:true}).click()
+  await expect(rows).toHaveCount(count)
+ }
+ await expect(page.getByRole('button',{name:'View More',exact:true})).toHaveCount(0)
+})
+test('the Payments shortcut focuses the newest submitted proof',async({page})=>{
+ await page.setViewportSize({width:390,height:740})
+ await fixture(page)
+ await page.evaluate(()=>{
+  stagingData.payments.push({...stagingData.payments[0],id:'newest-proof',reference:'MOST-RECENT',submittedAt:'2026-11-05T00:00:00Z'})
+  recentPayments=stagingData.payments.map(mobilePaymentRecord)
+ })
+ await page.locator('#nav button[data-page="payment"]').click()
+ await page.getByRole('button',{name:'Recent Payments',exact:true}).click()
+ await expect(page.locator('.activity-payment-target')).toContainText('MOST-RECENT')
 })

@@ -14,14 +14,14 @@ function borrowerActivityTarget(element){
  const index=stagingLoans().findIndex(loan=>loan.id===transaction.loanId);
  return index<0?null:{kind:'installment',index,title:transaction.description};
 }
-function openActivityPayment(id){
+function openActivityPayment(id,showAll=true){
  if(!borrowerActivityTarget({dataset:{paymentProofId:String(id)}}))return;
  const owner=stagingData.user.id;
- recentPaymentFilter='All';recentShowAll=true;go('payment');
+ recentPaymentFilter='All';recentShowAll=showAll;if(!showAll)recentPaymentSort='newest';go('payment');
  // payment() schedules its existing render; focus after that render completes.
  setTimeout(()=>{
   if(page!=='payment'||stagingData?.user?.id!==owner)return;
-  recentPaymentFilter='All';recentShowAll=true;renderRecentPayments();
+  recentPaymentFilter='All';recentShowAll=showAll;if(!showAll)recentPaymentSort='newest';renderRecentPayments();
   const row=[...document.querySelectorAll('#recentPaymentsPanel .recent-payment-row')].find(row=>row.dataset.paymentId===String(id));
   if(!row)return;
   row.classList.add('activity-payment-target');row.tabIndex=-1;

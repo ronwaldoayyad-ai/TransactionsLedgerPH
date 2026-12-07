@@ -8,7 +8,7 @@
  function ensure(){
   if(dialog)return;
   dialog=document.createElement('dialog');dialog.id='paymentFanDialog';dialog.className='payment-fan-dialog';dialog.dataset.phase='closed';dialog.setAttribute('aria-labelledby','paymentFanTitle');dialog.setAttribute('aria-modal','true');
-  dialog.innerHTML='<h2 id="paymentFanTitle" class="payment-fan-sr">Payments quick actions</h2><nav class="payment-fan-actions" aria-label="Payment and loan shortcuts">'+PaymentFanCore.actions.map((a,i)=>'<button type="button" class="payment-fan-action" data-fan-page="'+a.page+'" style="--fan-delay:'+i*motion.stagger+'ms"><span class="payment-fan-icon">'+svg(a.icon)+'</span><span class="payment-fan-label">'+a.label+'</span></button>').join('')+'</nav><div class="payment-fan-brand" data-no-translate><div><img src="/favicon.svg" width="24" height="24" alt=""><strong>LoanLedger PH</strong></div><p>Your loans. Your records.<br>All in one place.</p></div><button type="button" class="payment-fan-close" aria-label="Close payments menu" autofocus><span class="payment-finder-border" aria-hidden="true"></span><span class="payment-fan-x" aria-hidden="true">×</span><span class="payment-fan-close-label">Close</span></button>';
+  dialog.innerHTML='<h2 id="paymentFanTitle" class="payment-fan-sr">Payments quick actions</h2><nav class="payment-fan-actions" aria-label="Payment and loan shortcuts">'+PaymentFanCore.actions.map((a,i)=>'<button type="button" class="payment-fan-action" data-fan-page="'+a.page+'" style="--fan-delay:'+i*motion.stagger+'ms"><span class="payment-fan-icon">'+svg(a.icon)+'</span><span class="payment-fan-label">'+a.label+'</span></button>').join('')+'</nav><button type="button" class="payment-fan-recent" data-fan-page="recent-payments">Recent Payments</button><button type="button" class="payment-fan-close" aria-label="Close payments menu" autofocus><span class="payment-finder-border" aria-hidden="true"></span><span class="payment-fan-x" aria-hidden="true">×</span><span class="payment-fan-close-label">Close</span></button>';
   // Owner preference: the explicit × closes; neither the backdrop nor Escape dismisses.
   dialog.addEventListener('cancel',event=>event.preventDefault());
   dialog.addEventListener('keydown',event=>{if(event.key!=='Tab')return;const buttons=[dialog.querySelector('.payment-fan-close'),...dialog.querySelectorAll('[data-fan-page]')].filter(button=>!button.disabled),index=buttons.indexOf(document.activeElement);event.preventDefault();buttons[(index+(event.shiftKey?-1:1)+buttons.length)%buttons.length].focus({preventScroll:true});});
@@ -21,9 +21,9 @@
   const geometry=PaymentFanCore.layout({width,height,anchorX:rect.left+rect.width/2,anchorY:rect.top+rect.height/2});
   dialog.classList.toggle('is-compact',geometry.compact);dialog.classList.toggle('is-tiny',geometry.tiny);
   const set=(name,value)=>dialog.style.setProperty('--fan-'+name,value+'px');set('anchor-x',geometry.anchorX);set('anchor-y',geometry.anchorY);set('icon-size',geometry.icon);set('label-gap',geometry.labelGap);set('brand-width',Math.max(84,geometry.logoWidth));set('brand-y',geometry.logoY);
-  [...dialog.querySelectorAll('[data-fan-page]')].forEach((element,i)=>{const item=geometry.items[i];element.style.setProperty('--fan-x',item.x+'px');element.style.setProperty('--fan-y',item.y+'px');element.style.setProperty('--fan-label-width',item.labelWidth+'px');});
+  [...dialog.querySelectorAll('.payment-fan-action')].forEach((element,i)=>{const item=geometry.items[i];element.style.setProperty('--fan-x',item.x+'px');element.style.setProperty('--fan-y',item.y+'px');element.style.setProperty('--fan-label-width',item.labelWidth+'px');});
   // Reserve space for actual translated labels/font metrics, not just estimates.
-  const brand=dialog.querySelector('.payment-fan-brand'),brandBox=brand.getBoundingClientRect();let minimumTop=0;
+  const brand=dialog.querySelector('.payment-fan-recent'),brandBox=brand.getBoundingClientRect();let minimumTop=0;
   for(const label of dialog.querySelectorAll('.payment-fan-action:nth-child(2) .payment-fan-label,.payment-fan-action:nth-child(4) .payment-fan-label')){const box=label.getBoundingClientRect();if(box.right>brandBox.left&&box.left<brandBox.right)minimumTop=Math.max(minimumTop,box.bottom+8);}
   if(phase==='open'&&minimumTop>brandBox.top){const shift=minimumTop-brandBox.top;if(brandBox.bottom+shift<geometry.anchorY-36)set('brand-y',geometry.logoY+shift);}
  }
@@ -31,6 +31,11 @@
  function finish(destination){
   clearTimeout(timer);cancelAnimationFrame(frame);++generation;phase='closed';if(dialog?.open)dialog.close();if(dialog)dialog.dataset.phase='closed';document.body.classList.remove('payment-fan-visible');
   trigger?.setAttribute('aria-expanded','false');const focus=returnFocus;owner=null;openedPage=null;
+  if(destination==='recent-payments'&&eligible()){
+   const latest=(stagingData.payments||[]).reduce((newest,payment)=>!newest||String(payment.submittedAt||'')>String(newest.submittedAt||'')?payment:newest,null);
+   if(latest)openActivityPayment(latest.id,false);else go('payment');
+   return;
+  }
   if(destination&&eligible()){go(destination);const heading=document.querySelector('#app h1');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}}
   else if(focus?.isConnected&&page!=='login'&&!desktop.matches)focus.focus({preventScroll:true});
  }

@@ -56,10 +56,24 @@ function proofSubmissionActivityRow(proof,icon='▣'){
     .replace('</small></div>','</small></div>'+pill)
     .replace(/^<(div|button)\b/,'<$1 data-payment-proof-id="'+htmlSafe(proof.id)+'"');
 }
+const expandableBeforeRecentActivity=expandableRowsHTML;
+let dashboardActivityTotal=0;
+const dashboardActivityKey='dashboardRecentActivity';
+const dashboardActivityLimit=()=>Number(expandedLists[dashboardActivityKey])||5;
+expandableRowsHTML=(key,rows,limit)=>{
+  if(key!==dashboardActivityKey)return expandableBeforeRecentActivity(key,rows,limit);
+  return rows.join('')+(rows.length<dashboardActivityTotal?'<div class="list-more-wrap"><button type="button" id="dashboardActivityMore" class="list-more-button" onclick="showMoreDashboardActivity()">View More</button></div>':'');
+};
+function showMoreDashboardActivity(){
+  expandedLists[dashboardActivityKey]=dashboardActivityLimit()+10;
+  render();
+  document.querySelector('#dashboardActivityMore')?.focus({preventScroll:true});
+}
 function stagingRecentActivity(){
-  const activity=stagingRows().filter(t=>['paid','refunded'].includes(t.status)).map(t=>({date:t.datePaid||t.txnDate,markup:transactionItem(t.status==='paid'?'✓':'↩',htmlSafe(t.description),stagingDate(t.datePaid),t.amount,t.status==='paid'?'green':'purple',t.status==='paid'?'Payment Received':'Refund Processed').replace(/<(div|button) /,'<$1 data-staging-transaction-id="'+htmlSafe(t.id)+'" ')}));
-  (stagingData?.payments||[]).forEach(p=>activity.push({date:p.submittedAt,markup:proofSubmissionActivityRow(p)}));
-  return activity.sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(a=>a.markup);
+  const activity=stagingRows().filter(t=>['paid','refunded'].includes(t.status)).map(t=>({date:t.datePaid||t.txnDate,markup:()=>transactionItem(t.status==='paid'?'✓':'↩',htmlSafe(t.description),stagingDate(t.datePaid),t.amount,t.status==='paid'?'green':'purple',t.status==='paid'?'Payment Received':'Refund Processed').replace(/<(div|button) /,'<$1 data-staging-transaction-id="'+htmlSafe(t.id)+'" ')}));
+  (stagingData?.payments||[]).forEach(p=>activity.push({date:p.submittedAt,markup:()=>proofSubmissionActivityRow(p)}));
+  dashboardActivityTotal=activity.length;
+  return activity.sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,dashboardActivityLimit()).map(a=>a.markup());
 }
 const stagingPending=()=>toast('This action is not connected yet. No submission or change has been saved.');
 
