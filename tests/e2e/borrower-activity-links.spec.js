@@ -122,3 +122,17 @@ test('mobile navigation receives taps where an installment card scrolls undernea
  })
  expect(result).toEqual({overlaps:true,navigationOnTop:true})
 })
+
+test('typing a loan amount regroups the digits and refreshes amortization',async({page})=>{
+ await page.setViewportSize({width:390,height:740})
+ await fixture(page)
+ await page.evaluate(()=>go('loan'))
+ const amount=page.locator('#loanAmount')
+ await amount.fill('')
+ await amount.pressSequentially('150000')
+ await expect(amount).toHaveValue('150,000')
+ await expect(page.locator('#loanSummary')).toContainText('150,000.00')
+ await expect(page.locator('#loanSchedule .loan-schedule-row')).toHaveCount(3)
+ await amount.blur()
+ await expect(amount).toHaveValue('150,000.00')
+})
