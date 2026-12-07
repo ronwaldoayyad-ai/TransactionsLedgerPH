@@ -22,7 +22,9 @@ export function assessmentMonth(value){
  return value.slice(0,7)+'-01'
 }
 export function nextFeeDueDate(value){
- const next=new Date(assessmentMonth(value)+'T00:00:00Z')
+ let monthStart
+ try{monthStart=assessmentMonth(value)}catch{return ''}
+ const next=new Date(monthStart+'T00:00:00Z')
  next.setUTCMonth(next.getUTCMonth()+1)
  const month=next.toISOString().slice(0,7)
  next.setUTCMonth(next.getUTCMonth()+1,0)
