@@ -21,7 +21,7 @@ body.payment-fan-visible{overflow:hidden}.payment-fan-sr{position:absolute;width
  .phone-screen>#nav{
   --payment-button-size:58px;
   --payment-cutout-radius:37px;
-  --navigation-surface:#f8fbfffa;
+  --navigation-surface:rgb(248 251 255 / 74%);
   isolation:isolate;
   background:transparent;
   backdrop-filter:none;
@@ -29,7 +29,7 @@ body.payment-fan-visible{overflow:hidden}.payment-fan-sr{position:absolute;width
   border:0;
   box-shadow:none;
  }
- body.dark .phone-screen>#nav{--navigation-surface:#182a42;background:transparent;border:0;box-shadow:none}
+ body.dark .phone-screen>#nav{--navigation-surface:rgb(24 42 66 / 78%);background:transparent;border:0;box-shadow:none}
  .phone-screen>#nav::before{
   content:"";
   position:absolute;
@@ -38,6 +38,8 @@ body.payment-fan-visible{overflow:hidden}.payment-fan-sr{position:absolute;width
   pointer-events:none;
   border-radius:inherit;
   background:var(--navigation-surface);
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px);
   mask-image:radial-gradient(circle var(--payment-cutout-radius) at 50% 0,transparent 98%,#000);
  }
  .phone-screen>#nav button[data-page="payment"] .ni{
