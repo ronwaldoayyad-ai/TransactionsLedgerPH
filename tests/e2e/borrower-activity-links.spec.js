@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs'
 import {test,expect} from '@playwright/test'
 async function fixture(page){
  await page.goto('/borrower-v4.12.24.html')
@@ -51,4 +52,15 @@ test('receipt PDF aligns all submitted payment values to the same right edge',as
   expect(row,value).toBeDefined()
   expect(Number(row[1])+widths[index]).toBeCloseTo(545,5)
  }
+})
+
+test('borrower portal starts under the production content security policy',async({page})=>{
+ const config=JSON.parse(readFileSync('vercel.json','utf8'))
+ const csp=config.headers[0].headers.find(header=>header.key==='Content-Security-Policy').value
+ await page.route('**/borrower-v4.12.24.html',async route=>{
+  const response=await route.fetch()
+  await route.fulfill({response,headers:{...response.headers(),'content-security-policy':csp}})
+ })
+ await page.goto('/borrower-v4.12.24.html')
+ await page.waitForFunction(()=>typeof transactionItem==='function'&&typeof stagingOwed==='function')
 })
