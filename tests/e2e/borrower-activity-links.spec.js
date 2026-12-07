@@ -15,6 +15,7 @@ test('proof activity in Dashboard and History opens the exact Recent Payments ca
  for(const screen of ['dashboard','history']){
   await page.evaluate(screen=>go(screen),screen)
   const item=page.locator('[data-payment-proof-id="activity-proof"]');await expect(item).toHaveAttribute('role','button')
+  await expect(item.locator('.itext>small')).toContainText(/Submitted on Nov 2, 2026, 8:00\s*AM/)
   await expect(item).toContainText('Approved date')
   await expect(item).toContainText('Nov 3, 2026')
   const heading=item.locator('.itext>b')
@@ -53,6 +54,10 @@ test('Recent Payments is centered across phone sizes',async({page})=>{
   await payments.click();await expect(page.locator('#paymentFanDialog')).toHaveAttribute('data-phase','open')
   const shortcut=page.getByRole('button',{name:'Recent Payments',exact:true})
   await expect(shortcut).toBeVisible()
+  const recentIcon=shortcut.locator('.payment-fan-icon')
+  await expect(recentIcon).toHaveCSS('border-radius','50%')
+  await expect(recentIcon.locator('svg')).toBeVisible()
+  await expect.poll(()=>recentIcon.evaluate(el=>el.offsetWidth)).toBe(await page.locator('.payment-fan-action .payment-fan-icon').first().evaluate(el=>el.offsetWidth))
   await expect.poll(()=>shortcut.evaluate(el=>{
    const button=el.getBoundingClientRect(),dialog=el.closest('dialog').getBoundingClientRect()
    return Math.abs(button.left+button.width/2-dialog.left-dialog.width/2)

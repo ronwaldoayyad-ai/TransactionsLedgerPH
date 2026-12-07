@@ -43,7 +43,7 @@ function borrowerProofStatusLabel(proof){
   return '';
 }
 function proofSubmissionActivityDetails(proof){
-  const submitted='Submitted on '+htmlSafe(stagingDate(proof.submittedAt));
+  const submitted='Submitted on '+htmlSafe(paymentConfirmationDate(proof.submittedAt,true)||'Not recorded');
   if(proof.retractedAt||proof.status!=='approved')return submitted;
   return submitted+'<br><span>Approved date</span> · '+htmlSafe(paymentConfirmationApprovalDate(proof));
 }
