@@ -8,10 +8,12 @@ function moneyInputNumber(value){
 function moneyInputFormat(value){const number=moneyInputNumber(value);return Number.isFinite(number)?number.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):String(value??'');}
 function editMoneyInput(input,finished=false){
  const value=input.value;if(!value)return;
- if(!Number.isFinite(moneyInputNumber(value)))return;
+ // A new keystroke can temporarily invalidate commas inserted by the previous edit.
+ const editableValue=input.id==='loanAmount'?value.replace(/,/g,''):value;
+ if(!Number.isFinite(moneyInputNumber(editableValue)))return;
  const position=input.selectionStart,logical=position===null?null:value.slice(0,position).replace(/,/g,'').length;
  const [integer,fraction]=value.replace(/,/g,'').split('.');
- input.value=finished?moneyInputFormat(value):Number(integer).toLocaleString('en-US')+(fraction!==undefined?'.'+fraction:'');
+ input.value=finished?moneyInputFormat(editableValue):Number(integer).toLocaleString('en-US')+(fraction!==undefined?'.'+fraction:'');
  if(!finished&&logical!==null){let count=0,next=0;while(next<input.value.length&&count<logical){if(input.value[next]!==',')count++;next++;}input.setSelectionRange(next,next);}
 }
 function isMoneyInput(input){return input?.id==='amount'||input?.id==='loanAmount';}
