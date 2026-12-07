@@ -39,7 +39,7 @@ function decorateConfirmationDownloads(){
    const submitted=paymentConfirmationDate(record.submittedAt,true)||'—';
    const approved=proofStatusKey(record.status)==='approved'&&!record.retractedAt;
    const reviewed=approved?' · Approved date: '+paymentConfirmationApprovalDate(record):record.reviewedAt?' · Reviewed date: '+paymentConfirmationDate(record.reviewedAt,true):'';
-   details.textContent=(record.fileName||'Proof attached')+' · Submitted date: '+submitted+reviewed;
+   details.textContent='Submitted date: '+submitted+reviewed;
   }
   let group=actions.querySelector('.recent-downloads');
   if(!group){group=document.createElement('div');group.className='recent-downloads';group.setAttribute('role','group');group.setAttribute('aria-label','Payment downloads');actions.prepend(group);}

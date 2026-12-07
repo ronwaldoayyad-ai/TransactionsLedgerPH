@@ -39,7 +39,7 @@ async function paymentConfirmationImage(model){
   const height=cursor-top+3;operations.push(()=>{ctx.fillStyle='#fff';rounded(18,top,324,height,16);ctx.fill();for(const item of items){ctx.fillStyle=item.color;ctx.textAlign=item.right?'right':'left';setFont(item.size,item.weight);ctx.fillText(item.text,item.x,item.y);}});y=top+height+12;
  }
  const metadata=[model.paymentDate&&['Payment date',model.paymentDate],model.reference&&['Reference no.',model.reference],model.submittedAt&&['Submitted on',model.submittedAt],model.approved&&['Approved on',model.approvedAt]].filter(Boolean);
- card('',metadata);card('Submitted Payment Details',paymentConfirmationRows(model));if(model.selected!==null){card('Due & submission reconciliation',paymentConfirmationReconciliation(model),model.coverage,model.difference>0?'#a86510':model.difference<0?'#1769f5':'#009e82');y=center(model.reconciliationNote,y+4,9,400,'#536b88')+8;}
+ card('',metadata);card('Submitted Payment Details',paymentConfirmationRows(model));if(model.selected!==null){card('Due & submission reconciliation',paymentConfirmationReconciliation(model),model.coverage,model.difference>0?'#a86510':model.difference<0?'#087347':'#009e82');y=center(model.reconciliationNote,y+4,9,400,'#536b88')+8;}
  if(model.receipt)y=center('Receipt '+model.receipt,y+3,9,400,'#536b88')+8;
  canvas.height=Math.ceil(y+14)*scale;ctx.scale(scale,scale);ctx.fillStyle='#f6f9fc';ctx.fillRect(0,0,width,canvas.height/scale);for(const draw of operations)draw();
  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Unable to prepare the confirmation image.')),'image/png'));
