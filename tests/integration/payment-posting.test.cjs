@@ -17,6 +17,7 @@ before(async()=>{
  await db.query("insert into storage.buckets(id,name,file_size_limit) values('payment-proofs','payment-proofs',10485760)");
  await db.query(fs.readFileSync(path.join(root,'release/option3/forward-candidate.sql'),'utf8'));
  await db.query('set row_security=on;set check_function_bodies=on');
+ await db.query(fs.readFileSync(path.join(root,'supabase/migrations/20261207113000_late_paid_fee_assessment.sql'),'utf8'));
  if(!(await db.query("select to_regprocedure('mobile_private.post_reviewed_payment(jsonb,boolean)') as posting")).rows[0].posting)
   await db.query(fs.readFileSync(path.join(root,'supabase/migrations/20261018023949_reviewed_payment_posting.sql'),'utf8'));
 });
@@ -743,5 +744,26 @@ test('group classification parity and validation protect legacy data and reset i
  const f=await fixture();try{await f.client.query('reset role');const cases=[['Straight','3% Finance Charge - October 10',300,null,null,null,'fees'],['Straight','Late Payment Fee',1500,null,null,null,'fees'],['Straight','Partial Payment',-500,null,null,null,'adjustments'],['Straight','Overpayment Credit',100,null,null,null,'adjustments'],['Straight','Phone',100,null,null,null,'straight_retail'],['Installment','PAYPAL SEND',100,null,null,null,'cash_loan'],['Installment','Cash Loan',100,null,null,'retail_installment','retail_installment']];
  for(const [type,description,amount,fee,explicit,loan,want]of cases)assert.equal((await f.client.query('select mobile_private.transaction_group_key($1,$2,$3,$4,$5,$6) value',[type,description,amount,fee,explicit,loan])).rows[0].value,want);
  await f.client.query("update public.transactions set transaction_group='cash_loan' where id=$1",[f.due]);await f.client.query("update public.transactions set type='Straight' where id=$1",[f.due]);assert.equal((await f.client.query('select transaction_group from public.transactions where id=$1',[f.due])).rows[0].transaction_group,null);
+ }finally{await release(f)}
+});
+
+test('combined fees accept a reviewed late-paid due without reopening it',async()=>{
+ const f=await fixture();
+ try{
+  const dates=(await f.client.query("select to_char(current_date-2,'YYYY-MM-DD') due, to_char(current_date-1,'YYYY-MM-DD') paid, to_char(current_date-10,'YYYY-MM-DD') txn")).rows[0];
+  const dated=await correctionPayload(f,{status:'paid',datePaid:dates.paid,dueDate:dates.due,txnDate:dates.txn});
+  await correct(f,dated);
+  const due=(await f.client.query('select to_jsonb(t) row from public.transactions t where id=$1',[f.due])).rows[0].row;
+  const context=(await f.client.query('select public.combined_fee_context($1) result',[f.borrower])).rows[0].result;
+  const payload={key:crypto.randomUUID(),borrowerId:f.borrower,assessmentMonth:context.assessmentMonth,asOfDate:due.due_date,sourceDueDates:[due.due_date],chargeDueDate:dates.paid,financeEnabled:true,rate:'3',lateEnabled:true,lateAmount:'1500',reviewed:true,priorReviewToken:context.reviewToken,selections:[{id:due.id,expectedBalance:'1000',expectedAmount:'1000',expectedAppliedAmount:String(due.amount_applied),expectedDueDate:due.due_date,expectedPaidDate:due.date_paid,expectedDescription:due.description,expectedStatus:'paid'}]};
+  const assess=async input=>(await f.client.query('select public.assess_combined_fees($1) result',[input])).rows[0].result;
+  await f.client.query('savepoint stale_paid_date');
+  await assert.rejects(assess({...payload,selections:[{...payload.selections[0],expectedPaidDate:dates.due}]}),error=>error.code==='PT409');
+  await f.client.query('rollback to savepoint stale_paid_date');
+  const result=await assess(payload);
+  assert.equal(Number(result.total),1530);
+  assert.deepEqual(await assess(payload),result);
+  const unchanged=(await f.client.query('select to_jsonb(t) row from public.transactions t where id=$1',[f.due])).rows[0].row;
+  assert.deepEqual(unchanged,due);
  }finally{await release(f)}
 });

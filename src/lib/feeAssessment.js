@@ -21,6 +21,15 @@ export function assessmentMonth(value){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||!Number.isFinite(Date.parse(value+'T00:00:00Z'))||new Date(value+'T00:00:00Z').toISOString().slice(0,10)!==value)throw Error('Choose a valid date.')
  return value.slice(0,7)+'-01'
 }
+export function nextFeeDueDate(value){
+ let monthStart
+ try{monthStart=assessmentMonth(value)}catch{return ''}
+ const next=new Date(monthStart+'T00:00:00Z')
+ next.setUTCMonth(next.getUTCMonth()+1)
+ const month=next.toISOString().slice(0,7)
+ next.setUTCMonth(next.getUTCMonth()+1,0)
+ return month+'-'+String(Math.min(Number(value.slice(8)),next.getUTCDate())).padStart(2,'0')
+}
 export function feeDescriptions(summary,sourceDueDate){
  assessmentMonth(sourceDueDate)
  const date=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}).format(new Date(sourceDueDate+'T00:00:00Z'))
@@ -39,7 +48,8 @@ export function signedFeeAmount(cents){
  return (cents<0?'-':'')+centsAmount(Math.abs(cents))
 }
 export function feeLedgerBalanceCents(row){
- if(['paid','cancelled','refunded'].includes(row.status))return 0
+ if(row.status==='paid')return row.datePaid&&row.datePaid>row.dueDate?Math.max(0,signedFeeCents(row.originalAmount??row.amount)):0
+ if(['cancelled','refunded'].includes(row.status))return 0
  const original=signedFeeCents(row.originalAmount??row.amount),paid=moneyCents(row.paidAmount??0)
  if(original<0){if(paid)throw Error('A negative adjustment cannot have an applied payment. Review this record.');return original}
  if(paid>original)throw Error('Paid amount exceeds the original due.')
@@ -48,7 +58,7 @@ export function feeLedgerBalanceCents(row){
 export function eligibleCombinedFeeTransactions(transactions,borrowerId,asOfDate,selectedDates){
  assessmentMonth(asOfDate)
  const dates=selectedDates==null?null:new Set(selectedDates)
- return transactions.filter(t=>t.userId===borrowerId&&t.dueDate&&t.dueDate<=asOfDate&&(!dates||dates.has(t.dueDate))&&!t.archivedAt&&['unpaid','past_due'].includes(t.status))
+ return transactions.filter(t=>t.userId===borrowerId&&t.dueDate&&t.dueDate<=asOfDate&&(!dates||dates.has(t.dueDate))&&!t.archivedAt&&['unpaid','past_due','paid'].includes(t.status))
   .map(t=>({...t,remainingCents:feeLedgerBalanceCents(t)})).filter(t=>t.remainingCents!==0)
   .sort((a,b)=>a.dueDate.localeCompare(b.dueDate)||a.id.localeCompare(b.id))
 }
@@ -77,6 +87,6 @@ export function combinedFeeSelections(rows){
   id:row.id,expectedBalance:signedFeeAmount(feeLedgerBalanceCents(row)),
   expectedAmount:signedFeeAmount(signedFeeCents(row.originalAmount??row.amount)),
   expectedAppliedAmount:centsAmount(moneyCents(row.paidAmount??0)),
-  expectedDueDate:row.dueDate,expectedDescription:row.description,expectedStatus:row.status,
+  expectedDueDate:row.dueDate,expectedPaidDate:row.status==='paid'?row.datePaid:null,expectedDescription:row.description,expectedStatus:row.status,
  }))
 }

@@ -12,3 +12,19 @@
 @media(min-width:720px){.wallet-bill-item-list{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,.6fr);grid-template-areas:'identity amount' 'due amount' 'totals actions' 'last last';align-items:center;column-gap:20px;row-gap:8px}.wallet-bill-item-list .wallet-bill-item-header{grid-area:identity}.wallet-bill-item-list .wallet-bill-hero{grid-area:amount;margin:0;text-align:right}.wallet-bill-item-list .wallet-bill-due{grid-area:due}.wallet-screen .wallet-bill-item-list .wallet-bill-item-totals{grid-area:totals;margin:0;padding:7px 0 0}.wallet-bill-item-list .wallet-bill-actions{grid-area:actions;align-self:end;justify-content:flex-end;border:0;padding:0}.wallet-bill-item-list .wallet-bill-last-payment{grid-area:last;margin:0}}
 @media(max-width:640px){.wallet-screen .wallet-bills .wallet-bill-filter{padding:10px 8px;gap:6px}}
 @media(max-width:640px){.wallet-bill-item-header>span:first-child{width:56px;height:42px}}
+
+/* Keep dues and actions visible in less vertical space in List view. */
+.wallet-bill-list{gap:6px}
+.wallet-bill-item-list{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"identity amount" "due totals" "last last" "actions actions";align-items:center;gap:4px 12px;padding:8px 10px;border-radius:12px}
+.wallet-bill-item-list .wallet-bill-item-header{grid-area:identity;align-items:center;flex-wrap:wrap;gap:4px 7px}
+.wallet-bill-item-list .wallet-bill-item-header>span:first-child:not(.wallet-bill-pill){display:none}
+.wallet-bill-item-list .wallet-bill-hero{grid-area:amount;gap:1px;margin:0;text-align:right}
+.wallet-bill-item-list .wallet-bill-hero>strong{font-size:16px}
+.wallet-bill-item-list .wallet-bill-due{grid-area:due;flex-wrap:wrap;gap:3px 5px}
+.wallet-bill-item-list .wallet-bill-item-totals{grid-area:totals;gap:5px;margin:0;padding:0;border:0;text-align:right}
+.wallet-bill-item-list .wallet-bill-last-payment{grid-area:last;margin:0}
+.wallet-bill-item-list .wallet-bill-actions{grid-area:actions;justify-content:flex-end;gap:4px;padding-top:2px;border:0}
+.wallet-bill-item-list .wallet-bill-actions button{min-height:32px;min-width:0;flex:0 1 auto;font-size:11px}
+@media(min-width:900px){
+ .wallet-bill-item-list{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.75fr) auto;grid-template-areas:"identity due amount actions" "last totals totals actions"}
+}

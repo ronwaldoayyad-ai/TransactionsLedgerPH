@@ -3,10 +3,10 @@
 ## Behavior
 
 - Choose an **As of** date. All current outstanding ledger entries due on or before it are selected by default.
-- Select/deselect original due dates and individual entries. Prior unpaid fees are included.
+- Select original due dates and entries. Prior unpaid fees are included. A positive, paid entry with a recorded payment date after its original due date can be selected manually. Its original amount enters the assessment base, and the new fees are posted as separate entries.
 - Actual negative ledger adjustments reduce the net base. Allocated payments are already deducted from positive balances; display-only payment activity is never subtracted again.
 - Default finance rate: 3%. Default late fee: one ₱1,500 fee for the entire selection.
-- Both components can be disabled independently. The new charge due date applies to both entries and cannot precede the As of date.
+- Both components can be disabled independently. The new charge due date applies to both entries and defaults to the same day in the next month, or the last day of that month when necessary.
 - Descriptions reference the As of date and actual net base.
 - Multiple assessments per borrower per posting calendar month are allowed. Every posting requires review; an additional checkbox explicitly authorizes a repeat when any active assessment exists that month.
 - The backend checks current selected row snapshots, borrower ownership, live admin session and the reviewed prior-assessment token while holding the borrower lock.
@@ -21,6 +21,8 @@ Apply in order:
 
 1. 20261023182733_combined_fee_assessment.sql: additive metadata, admin-only combined posting/context RPCs, and a partial index retaining the original single-date monthly restriction. Old assessment values, old posting RPC and void flow remain intact.
 2. 20261023192521_non_retrying_transaction_conflicts.sql: changes only the existing transaction-correction stale guard from SQLSTATE 40001 to PT409, after verifying its exact reviewed function SHA-256. Preserves grants/owner/configuration and all accounting logic.
+
+3. 20261207113000_late_paid_fee_assessment.sql updates the existing combined RPC to validate late-paid entries and retain the reviewed payment date and fee base.
 
 The second change fixes a risk identified during testing. Supabase documents that custom SQLSTATE 40001 can cause infinite retries in PostgREST 14. A rejected test request later became valid after its prerequisite assessments were voided and created an additional **isolated synthetic** assessment. Both new stale guards now return PT409. The existing production transaction-correction function has the same old custom code; production has not been patched as part of implementation.
 

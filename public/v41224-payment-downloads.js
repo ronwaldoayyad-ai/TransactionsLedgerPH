@@ -21,11 +21,19 @@ async function downloadPaymentConfirmation(id){
  }catch{toast('Unable to prepare this submission confirmation. Please try again.');return false;}
 }
 function decorateConfirmationDownloads(){
+ const records=new Map((stagingData?.payments||[]).map(payment=>[String(payment.id),payment]));
  document.querySelectorAll('.recent-payment-row').forEach(row=>{
   const actions=row.querySelector('.recent-actions'),proof=actions?.querySelector('[onclick^="downloadRecentPayment"]');
   const id=proof?.getAttribute('onclick')?.match(/'([^']+)'/)?.[1];
   if(!actions||!proof||!id)return;
   row.dataset.paymentId=id;
+  const record=records.get(id),details=row.querySelector('.recent-payment-file');
+  if(record&&details){
+   const submitted=paymentConfirmationDate(record.submittedAt,true)||'—';
+   const approved=proofStatusKey(record.status)==='approved'&&!record.retractedAt;
+   const reviewed=approved?' · Approved date: '+paymentConfirmationApprovalDate(record):record.reviewedAt?' · Reviewed date: '+paymentConfirmationDate(record.reviewedAt,true):'';
+   details.textContent=(record.fileName||'Proof attached')+' · Submitted date: '+submitted+reviewed;
+  }
   let group=actions.querySelector('.recent-downloads');
   if(!group){group=document.createElement('div');group.className='recent-downloads';group.setAttribute('role','group');group.setAttribute('aria-label','Payment downloads');actions.prepend(group);}
   let receipt=actions.querySelector('[onclick^="downloadAcknowledgement"]');
