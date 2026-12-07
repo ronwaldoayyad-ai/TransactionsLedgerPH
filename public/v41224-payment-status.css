@@ -26,3 +26,6 @@
 .recent-downloads button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:340px){.recent-actions .recent-downloads{gap:4px}.recent-downloads .download-file-action{font-size:10px!important;padding:8px 3px!important;gap:2px}.recent-downloads .download-file-icon{width:11px;height:11px}}
 @media(max-width:300px){.recent-downloads .download-file-icon{display:none}}
+
+.proof-activity-approved{color:#087347;font-weight:700}
+body.dark .proof-activity-approved{color:#75e0bc}
