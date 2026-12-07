@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {exampleRows,exampleDates,exampleAsOf} from '../fixtures/combinedFeeExample.js'
-import {eligibleCombinedFeeTransactions,pendingCombinedFeeDates,calculateCombinedFeeAssessment,combinedFeeDescriptions,combinedFeeSelections,feeLedgerBalanceCents,signedFeeCents} from '../../src/lib/feeAssessment.js'
+import {eligibleCombinedFeeTransactions,pendingCombinedFeeDates,calculateCombinedFeeAssessment,combinedFeeDescriptions,combinedFeeSelections,feeLedgerBalanceCents,nextFeeDueDate,signedFeeCents} from '../../src/lib/feeAssessment.js'
 test('screenshot net base includes all 13 actual entries, one late fee and finance on net total',()=>{
  const selected=eligibleCombinedFeeTransactions(exampleRows,'example-borrower',exampleAsOf)
  const s=calculateCombinedFeeAssessment({rows:selected})
@@ -34,4 +34,22 @@ test('empty or nonpositive net selections cannot create fees, duplicate rows and
  assert.throws(()=>calculateCombinedFeeAssessment({rows:exampleRows,lateAmount:'-1'}))
  assert.equal(calculateCombinedFeeAssessment({rows:exampleRows,lateEnabled:false}).totalCents,213810)
  assert.equal(calculateCombinedFeeAssessment({rows:exampleRows,financeEnabled:false}).totalCents,150000)
+})
+
+test('late-paid entries use their original due and capture the payment date for review',()=>{
+ const due={...exampleRows[0],status:'paid',originalAmount:1000,paidAmount:1000,amount:0,dueDate:'2026-11-25'}
+ const rows=eligibleCombinedFeeTransactions([
+  {...due,id:'late',datePaid:'2026-12-03'},
+  {...due,id:'on-time',datePaid:'2026-11-25'},
+  {...due,id:'unknown'}
+ ],due.userId,'2026-11-25')
+ assert.deepEqual(rows.map(row=>row.id),['late'])
+ assert.equal(calculateCombinedFeeAssessment({rows}).totalCents,153000)
+ assert.equal(combinedFeeSelections(rows)[0].expectedPaidDate,'2026-12-03')
+})
+
+test('new charges default to next month and clamp to its last calendar day',()=>{
+ assert.equal(nextFeeDueDate('2026-11-25'),'2026-12-25')
+ assert.equal(nextFeeDueDate('2026-12-31'),'2027-01-31')
+ assert.equal(nextFeeDueDate('2028-01-31'),'2028-02-29')
 })

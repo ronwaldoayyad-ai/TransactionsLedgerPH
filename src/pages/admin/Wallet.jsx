@@ -27,9 +27,9 @@ function readable(hex) {
 }
 
 const TABS = [
+  ['bills', 'Bills Tracker'],
   ['cards', 'Credit Cards'],
   ['accounts', 'Accounts'],
-  ['bills', 'Bills Tracker'],
   ['analytics', 'Analytics'],
 ]
 
@@ -37,7 +37,7 @@ export default function Wallet() {
   const screen = useRef(null), tabGesture = useRef(null)
   const wallet = useWallet()
   const { cards, accounts, bills, payments, loading, error, reload } = wallet
-  const [tab, setTab] = useState('cards')
+  const [tab, setTab] = useState(TABS[0][0])
   const [selectedId, setSelectedId] = useState(null)
   const [selectedAccountId, setSelectedAccountId] = useState(null)
   const [cardModal, setCardModal] = useState(null)

@@ -45,7 +45,7 @@ export default function BillTracker({ cards, accounts, bills, payments, wallet }
   const [payFor, setPayFor] = useState(null) // bill | null
   const [confirmDelete, setConfirmDelete] = useState(null) // bill id
 
-  const [view, setView] = useState('cards')
+  const [view, setView] = useState('list')
   const [expandedByStatus, setExpandedByStatus] = useState({})
   const model = useMemo(() => buildBillTrackerModel(bills, payments, today), [bills, payments, today])
   const cardsById = useMemo(() => new Map(cards.map(card => [card.id, card])), [cards])
