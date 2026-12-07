@@ -51,8 +51,13 @@ test('Recent Payments is centered across phone sizes',async({page})=>{
   })
   expect(layout).toEqual({centered:true,floats:true,round:'50%',cutout:true})
   await payments.click();await expect(page.locator('#paymentFanDialog')).toHaveAttribute('data-phase','open')
-  const alignment=await page.locator('.payment-fan-brand').evaluate(el=>{const a=el.firstElementChild.getBoundingClientRect(),b=el.querySelector('p').getBoundingClientRect(),img=el.querySelector('img').getBoundingClientRect(),text=el.querySelector('strong').getBoundingClientRect();return {center:Math.abs(a.left+a.width/2-b.left-b.width/2),vertical:Math.abs(img.top+img.height/2-text.top-text.height/2)}})
-  expect(alignment.center).toBeLessThan(1);expect(alignment.vertical).toBeLessThan(1)
+  const shortcut=page.getByRole('button',{name:'Recent Payments',exact:true})
+  await expect(shortcut).toBeVisible()
+  await expect.poll(()=>shortcut.evaluate(el=>{
+   const button=el.getBoundingClientRect(),dialog=el.closest('dialog').getBoundingClientRect()
+   return Math.abs(button.left+button.width/2-dialog.left-dialog.width/2)
+  })).toBeLessThan(1)
+  await expect(page.locator('.payment-fan-brand')).toHaveCount(0)
   await page.locator('.payment-fan-close').click();await expect(page.locator('#paymentFanDialog')).not.toBeVisible()
  }
 })
