@@ -19,14 +19,42 @@ body.payment-fan-visible{overflow:hidden}.payment-fan-sr{position:absolute;width
 @media(max-width:300px){.payment-fan-brand img{display:none}.payment-fan-brand strong{font-size:12.5px;line-height:17px}.payment-fan-brand p{font-size:8px;line-height:10px}}
 @media(prefers-reduced-motion:reduce){.payment-fan-dialog .payment-fan-action{transform:translate(var(--fan-x),var(--fan-y))!important;transition:opacity 120ms linear!important}.payment-fan-dialog .payment-fan-brand{transform:translate(-50%,-50%)!important;transition:opacity 120ms linear!important}.payment-fan-dialog .payment-fan-x{transform:none!important;transition:none!important}.payment-fan-dialog::backdrop{transition-duration:120ms}.payment-fan-close .payment-finder-border{animation:none!important}}
 
+/* Mask the bar surface only, so the center control and focus ring can float over it. */
 @media(max-width:1023px){
- #nav button[data-page="payment"] .ni{
-  top:-40px;
-  border:1px solid #cde8ffbf;
-  border-radius:24px;
-  box-shadow:0 10px 18px #173c8766,0 2px 5px #10264e42,inset 0 1px 1px #fff9;
+ .phone-screen>#nav{
+  --payment-button-size:58px;
+  --payment-cutout-radius:37px;
+  --navigation-surface:#f8fbfffa;
+  isolation:isolate;
+  background:transparent;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  border:0;
+  box-shadow:none;
  }
- #nav button[data-page="payment"].sel .ni{
-  box-shadow:0 12px 20px #173c8778,0 0 0 3px #88bfff55,inset 0 1px 1px #fff9;
+ body.dark .phone-screen>#nav{--navigation-surface:#182a42;background:transparent;border:0;box-shadow:none}
+ .phone-screen>#nav::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  border-radius:inherit;
+  background:var(--navigation-surface);
+  mask-image:radial-gradient(circle var(--payment-cutout-radius) at 50% 0,transparent 98%,#000);
+ }
+ .phone-screen>#nav button[data-page="payment"] .ni{
+  top:calc(var(--payment-button-size) / -2 - 8px);
+  width:var(--payment-button-size);
+  height:var(--payment-button-size);
+  border:1px solid #b3d9ff;
+  border-radius:50%;
+  background:linear-gradient(150deg,#387ee4,#3150b6);
+  box-shadow:0 7px 17px #173c8755,inset 0 1px 1px #fff8;
+ }
+ .phone-screen>#nav button[data-page="payment"] .ni::before,
+ .phone-screen>#nav button[data-page="payment"] .payment-finder-border{display:none}
+ .phone-screen>#nav button[data-page="payment"].sel .ni{
+  box-shadow:0 7px 17px #173c8755,0 0 0 3px #83acfc55;
  }
 }

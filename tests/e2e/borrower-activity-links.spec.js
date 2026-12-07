@@ -34,7 +34,17 @@ test('installment activity opens its own Loan Schedule with keyboard activation'
 test('fan brand line and description share the same center across phone sizes',async({page})=>{
  await fixture(page)
  for(const width of [320,390,430]){
-  await page.setViewportSize({width,height:844});await page.locator('#nav button[data-page="payment"]').click();await expect(page.locator('#paymentFanDialog')).toHaveAttribute('data-phase','open')
+  await page.setViewportSize({width,height:844})
+  const payments=page.locator('#nav button[data-page="payment"]')
+  const layout=await payments.evaluate(button=>{
+   const icon=button.querySelector('.ni'),bar=button.closest('#nav')
+   const iconRect=icon.getBoundingClientRect(),barRect=bar.getBoundingClientRect()
+   return {centered:Math.abs(iconRect.left+iconRect.width/2-barRect.left-barRect.width/2)<1,
+    floats:iconRect.top<barRect.top,round:getComputedStyle(icon).borderRadius,
+    cutout:getComputedStyle(bar,'::before').maskImage.startsWith('radial-gradient')}
+  })
+  expect(layout).toEqual({centered:true,floats:true,round:'50%',cutout:true})
+  await payments.click();await expect(page.locator('#paymentFanDialog')).toHaveAttribute('data-phase','open')
   const alignment=await page.locator('.payment-fan-brand').evaluate(el=>{const a=el.firstElementChild.getBoundingClientRect(),b=el.querySelector('p').getBoundingClientRect(),img=el.querySelector('img').getBoundingClientRect(),text=el.querySelector('strong').getBoundingClientRect();return {center:Math.abs(a.left+a.width/2-b.left-b.width/2),vertical:Math.abs(img.top+img.height/2-text.top-text.height/2)}})
   expect(alignment.center).toBeLessThan(1);expect(alignment.vertical).toBeLessThan(1)
   await page.locator('.payment-fan-close').click();await expect(page.locator('#paymentFanDialog')).not.toBeVisible()
