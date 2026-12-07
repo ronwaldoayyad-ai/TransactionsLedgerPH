@@ -4,7 +4,7 @@ async function fixture(page){
  await page.waitForFunction(()=>typeof decorateBorrowerActivityLinks==='function')
  await page.evaluate(()=>{
   document.body.inert=false;document.body.removeAttribute('data-integration-loading')
-  stagingData={user:{id:'activity-owner',name:'Activity Test',email:'fixture@test.invalid',creditBalance:0},transactions:[{id:'activity-installment',loanId:'activity-loan',description:'Fixture installment',type:'Installment',status:'paid',amount:500,txnDate:'2026-10-01',datePaid:'2026-11-01',dueDate:'2026-11-01',n:1}],loans:[{id:'activity-loan',label:'Fixture loan',principal:1000,durationMonths:2,txnDate:'2026-10-01',monthlyRate:0,firstPaymentDate:'2026-11-01',dst:0,processingFee:0,notarialFee:0}],payments:[{id:'activity-proof',userId:'activity-owner',status:'approved',amount:500,reference:'TEST-REF',submittedAt:'2026-11-02T00:00:00Z',paidDate:'2026-11-02',method:'gcash',fileType:'image',fileName:'fixture.png',receiptNumber:'AR-TEST',allocations:[]}],overrides:[],messages:[],requests:[],notifications:[],disbursements:[],invoices:[],statements:[],tickets:[],preferences:{},paymentAdjustments:[]}
+  stagingData={user:{id:'activity-owner',name:'Activity Test',email:'fixture@test.invalid',creditBalance:0},transactions:[{id:'activity-installment',loanId:'activity-loan',description:'Fixture installment',type:'Installment',status:'paid',amount:500,txnDate:'2026-10-01',datePaid:'2026-11-01',dueDate:'2026-11-01',n:1}],loans:[{id:'activity-loan',label:'Fixture loan',principal:1000,durationMonths:2,txnDate:'2026-10-01',monthlyRate:0,firstPaymentDate:'2026-11-01',dst:0,processingFee:0,notarialFee:0}],payments:[{id:'activity-proof',userId:'activity-owner',status:'approved',amount:500,reference:'TEST-REF',submittedAt:'2026-11-02T00:00:00Z',reviewedAt:'2026-11-03T02:00:00Z',paidDate:'2026-11-02',method:'gcash',fileType:'image',fileName:'fixture.png',receiptNumber:'AR-TEST',allocations:[]}],overrides:[],messages:[],requests:[],notifications:[],disbursements:[],invoices:[],statements:[],tickets:[],preferences:{},paymentAdjustments:[]}
   recentPayments=stagingData.payments.map(p=>({...mobilePaymentRecord(p),acknowledgement:stagingAcknowledgement(p)}));page='dashboard';render()
  })
 }
@@ -13,6 +13,10 @@ test('proof activity in Dashboard and History opens the exact Recent Payments ca
  for(const screen of ['dashboard','history']){
   await page.evaluate(screen=>go(screen),screen)
   const item=page.locator('[data-payment-proof-id="activity-proof"]');await expect(item).toHaveAttribute('role','button')
+  await expect(item).toContainText('Approved date')
+  await expect(item).toContainText('Nov 3, 2026')
+  await expect(item.locator('.proof-activity-approved')).toHaveText('Approved')
+  await expect(item.locator('.proof-activity-approved')).toHaveCSS('color','rgb(8, 115, 71)')
   if(screen==='history')await item.press('Enter');else await item.click()
   const card=page.locator('.activity-payment-target');await expect(card).toBeFocused();await expect(card).toContainText('TEST-REF')
   for(const name of ['Proof','Receipt','Confirmation'])await expect(card.getByRole('button',{name:new RegExp(name,'i')}).first()).toBeVisible()
@@ -29,5 +33,22 @@ test('fan brand line and description share the same center across phone sizes',a
   const alignment=await page.locator('.payment-fan-brand').evaluate(el=>{const a=el.firstElementChild.getBoundingClientRect(),b=el.querySelector('p').getBoundingClientRect(),img=el.querySelector('img').getBoundingClientRect(),text=el.querySelector('strong').getBoundingClientRect();return {center:Math.abs(a.left+a.width/2-b.left-b.width/2),vertical:Math.abs(img.top+img.height/2-text.top-text.height/2)}})
   expect(alignment.center).toBeLessThan(1);expect(alignment.vertical).toBeLessThan(1)
   await page.locator('.payment-fan-close').click();await expect(page.locator('#paymentFanDialog')).not.toBeVisible()
+ }
+})
+
+test('receipt PDF aligns all submitted payment values to the same right edge',async({page})=>{
+ await fixture(page)
+ const pdf=await page.evaluate(async()=>acknowledgementPdf({
+  number:'AR-TEST',issuedAt:'2026-12-04',borrower:'Test Borrower',account:'TEST',
+  amount:8317,paidDate:'2026-12-03',method:'Bank Transfer',reference:'R1234567890',
+  status:'approved',items:[]
+ }).text())
+ const values=['PHP 8,317.00','2026-12-03','Bank Transfer','R1234567890']
+ const widths=[49.808,40.912,50.240,50.256]
+ const rows=Array.from(pdf.matchAll(/BT \/F[12] 8 Tf [\d. ]+ rg 1 0 0 1 ([\d.]+) (6(?:69|51|33|15)) Tm \(([^)]+)\) Tj/g))
+ for(const [index,value] of values.entries()){
+  const row=rows.find(match=>match[3]===value)
+  expect(row,value).toBeDefined()
+  expect(Number(row[1])+widths[index]).toBeCloseTo(545,5)
  }
 })
