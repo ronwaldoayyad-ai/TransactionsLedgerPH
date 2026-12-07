@@ -51,8 +51,9 @@ function proofSubmissionActivityRow(proof,icon='▣'){
   const approved=!proof.retractedAt&&proof.status==='approved';
   const label=proof.retractedAt?'Withdrawn':borrowerProofStatusLabel(proof)||({pending:'Pending review',rejected:'Rejected'}[proof.status]||'Submitted');
   const tone=approved?'status-paid proof-activity-approved':proof.retractedAt||proof.status==='rejected'?'status-cancelled':'status-upcoming';
-  const title='<span>Payment Proof Submitted</span><span class="transaction-status-tag proof-activity-status '+tone+'">'+htmlSafe(label)+'</span>';
-  return transactionItem(icon,title,proofSubmissionActivityDetails(proof),proof.amount,'','Proof submission')
+  const pill='<span class="transaction-status-tag proof-activity-status '+tone+'">'+htmlSafe(label)+'</span>';
+  return transactionItem(icon,'Payment Proof Submitted',proofSubmissionActivityDetails(proof),proof.amount,'','Proof submission')
+    .replace('</small></div>','</small></div>'+pill)
     .replace(/^<(div|button)\b/,'<$1 data-payment-proof-id="'+htmlSafe(proof.id)+'"');
 }
 function stagingRecentActivity(){

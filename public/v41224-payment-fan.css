@@ -52,8 +52,8 @@ body.payment-fan-visible{overflow:hidden}.payment-fan-sr{position:absolute;width
   background:linear-gradient(150deg,#387ee4,#3150b6);
   box-shadow:0 7px 17px #173c8755,inset 0 1px 1px #fff8;
  }
- .phone-screen>#nav button[data-page="payment"] .ni::before,
- .phone-screen>#nav button[data-page="payment"] .payment-finder-border{display:none}
+ .phone-screen>#nav button[data-page="payment"] .ni::before{display:none}
+ .phone-screen>#nav button[data-page="payment"] .payment-finder-border{border-radius:50%;padding:3px}
  .phone-screen>#nav button[data-page="payment"].sel .ni{
   box-shadow:0 7px 17px #173c8755,0 0 0 3px #83acfc55;
  }
