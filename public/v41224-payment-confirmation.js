@@ -2,12 +2,6 @@
 let paymentConfirmationState=null,paymentConfirmationGeneration=0;
 const paymentConfirmationOwner=()=>stagingData?.user?.id||null;
 const paymentConfirmationMoney=cents=>'PHP '+(cents/100).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
-function paymentConfirmationDate(value,time=false){if(!value)return '';if(time&&/^\d{4}-\d{2}-\d{2}$/.test(String(value)))time=false;const date=new Date(time?value:String(value).slice(0,10)+'T00:00:00');if(!Number.isFinite(date.getTime()))return '';return date.toLocaleString('en-PH',time?{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZone:'Asia/Manila'}:{month:'short',day:'numeric',year:'numeric'});}
-function paymentConfirmationApprovalDate(record){
- const values=[record.reviewedAt,record.approvedAt,record.postedAt],timestamp=values.find(value=>/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(String(value))&&Number.isFinite(new Date(value).getTime()));
- if(timestamp)return paymentConfirmationDate(timestamp,true);
- const date=values.map(value=>paymentConfirmationDate(value)).find(Boolean);return date?date+' · Time not recorded':'Not recorded';
-}
 function paymentConfirmationModel(record){
  const paid=Math.round(Number(record.amount)*100);if(!record.id||!Number.isSafeInteger(paid)||paid<=0)throw Error('The saved payment confirmation is incomplete.');
  // The acknowledgement uses the saved allocation rows, including reviewed replacements.
