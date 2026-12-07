@@ -22,8 +22,12 @@ export async function executeMobileCall(action,original,user){
  if(action==='support-submit'&&(typeof payload.description!=='string'||payload.description.trim().length<10||payload.description.length>2000))throw Error('Describe the issue in 10 to 2,000 characters.')
  if(payload.file){
   const f=payload.file;delete payload.file
-  if(!/^data:(image\/(jpeg|png|webp|gif|bmp|avif)|application\/(pdf|msword|vnd.openxmlformats-officedocument.wordprocessingml.document));base64,/.test(f.data||''))throw Error('Choose a supported attachment.')
-  const blob=attachmentDataUrlBlob(f.data,action==='avatar-upload'?2*1024*1024:5*1024*1024);const file=new File([blob],String(f.name||'attachment'),{type:blob.type})
+  let file=f
+  if(!(f instanceof File)){
+   if(!/^data:(image\/(jpeg|png|webp|gif|bmp|avif)|application\/(pdf|msword|vnd.openxmlformats-officedocument.wordprocessingml.document));base64,/.test(f.data||''))throw Error('Choose a supported attachment.')
+   const blob=attachmentDataUrlBlob(f.data,action==='avatar-upload'?2*1024*1024:5*1024*1024)
+   file=new File([blob],String(f.name||'attachment'),{type:blob.type})
+  }
   await validateMobileFile(file,action)
   const bucket=action==='payment-submit'?'payment-proofs':action==='avatar-upload'?'avatars':'mobile-attachments'
   const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','image/bmp':'bmp','image/avif':'avif','application/pdf':'pdf','application/msword':'doc','application/vnd.openxmlformats-officedocument.wordprocessingml.document':'docx'})[file.type]
