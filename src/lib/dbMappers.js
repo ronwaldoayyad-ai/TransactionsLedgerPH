@@ -111,6 +111,8 @@ export const mapPayment = (r, fileUrl = null) => ({
   retractedAt: r.retracted_at,
   receiptNumber: r.receipt_number,
   postedAt: r.posted_at ?? null,
+  approvalSource: r.approval_source ?? null,
+  manualReviewReason: r.manual_review_reason ?? null,
 })
 
 export const mapPaymentLog = (r) => ({

@@ -33,12 +33,21 @@ function paymentConfirmationApprovalDate(record){
  if(timestamp)return paymentConfirmationDate(timestamp,true);
  const date=values.map(value=>paymentConfirmationDate(value)).find(Boolean);return date?date+' · Time not recorded':'Not recorded';
 }
+function borrowerProofStatusLabel(proof){
+  if(proof.status==='approved'&&!proof.retractedAt){
+    if(proof.approvalSource==='automatic')return 'Auto-approved';
+    if(proof.approvalSource==='lender')return 'Approved by lender';
+    return 'Approved';
+  }
+  if(proof.status==='pending'&&proof.manualReviewReason&&!proof.retractedAt)return 'Pending manual review';
+  return '';
+}
 function proofSubmissionActivityDetails(proof){
   const submitted='Submitted on '+htmlSafe(stagingDate(proof.submittedAt));
   if(!proof.retractedAt&&proof.status==='approved'){
-    return submitted+' · <span class="proof-activity-approved">Approved</span><br><span>Approved date</span> · '+htmlSafe(paymentConfirmationApprovalDate(proof));
+    return submitted+' · <span class="proof-activity-approved">'+borrowerProofStatusLabel(proof)+'</span><br><span>Approved date</span> · '+htmlSafe(paymentConfirmationApprovalDate(proof));
   }
-  const status=proof.retractedAt?'Withdrawn':({pending:'Pending review',rejected:'Rejected'}[proof.status]||'Submitted');
+  const status=proof.retractedAt?'Withdrawn':(borrowerProofStatusLabel(proof)||{pending:'Pending review',rejected:'Rejected'}[proof.status]||'Submitted');
   return submitted+' · '+status;
 }
 function stagingRecentActivity(){
