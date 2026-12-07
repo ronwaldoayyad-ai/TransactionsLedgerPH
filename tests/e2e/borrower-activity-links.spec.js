@@ -10,6 +10,7 @@ async function fixture(page){
  })
 }
 test('proof activity in Dashboard and History opens the exact Recent Payments card with all document actions',async({page})=>{
+ await page.setViewportSize({width:320,height:740})
  await fixture(page)
  for(const screen of ['dashboard','history']){
   await page.evaluate(screen=>go(screen),screen)
@@ -20,7 +21,7 @@ test('proof activity in Dashboard and History opens the exact Recent Payments ca
   await expect(heading).toContainText('Payment Proof Submitted')
   await expect(heading.locator('.transaction-status-tag.status-paid')).toHaveText('Approved')
   await expect(item.locator('.itext>small')).not.toContainText('· Approved')
-  await expect(item.locator('.proof-activity-approved')).toHaveCSS('color','rgb(8, 115, 71)')
+  await expect(item.locator('.proof-activity-approved')).toHaveCSS('color','rgb(18, 132, 90)')
   if(screen==='history')await item.press('Enter');else await item.click()
   const card=page.locator('.activity-payment-target');await expect(card).toBeFocused();await expect(card).toContainText('TEST-REF');await expect(card).toContainText('Submitted date');await expect(card).not.toContainText('fixture.png')
   for(const name of ['Proof','Receipt','Confirmation'])await expect(card.getByRole('button',{name:new RegExp(name,'i')}).first()).toBeVisible()
