@@ -20,3 +20,7 @@
 .dark .credit-entry li{background:rgba(0,0,0,.14)}
 .dark .credit-entry.is-reversed{background:#202b3c;border-color:#3c4b62;color:#d1d9e6}
 .dark .credit-entry.is-reversed .credit-entry-meta,.dark .credit-entry.is-reversed .credit-entry-note{color:#adbbcd}
+
+.borrower-payment-adjustments .credit-entry header{font-size:12px;line-height:1.45}
+.payment-allocation-totals{margin:8px 0;font-size:12px}
+.payment-allocation-totals h3{font-size:inherit;font-weight:650;margin:0}
