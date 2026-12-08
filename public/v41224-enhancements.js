@@ -376,10 +376,14 @@ balanceArtworkStyle.textContent=`
 .balance-artwork-layer{position:absolute!important;inset:0;pointer-events:none;z-index:0!important}
 .balance-artwork-layer::after{content:"";position:absolute;inset:0 0 0 58%;background:linear-gradient(90deg,var(--balance-artwork-color),transparent 38%)}
 .balance-artwork-image{position:absolute;right:0;top:50%;transform:translateY(-50%);width:auto;height:auto;max-width:42%;max-height:100%}
-/* Expand into the whole right side, behind credit and the card footer. */
-.dashboard-payment-card .balance-artwork-layer{left:49%}
-.dashboard-payment-card .balance-artwork-layer::after{inset:0;background:linear-gradient(90deg,var(--balance-artwork-color),transparent 32%)}
-.dashboard-payment-card .balance-artwork-image{inset:0;width:100%;height:100%;max-width:none;max-height:none;transform:none;object-fit:cover;object-position:center}
+/* Keep the full artwork inside an inset, 75%-height area on the right. */
+#app .dashboard-payment-card.has-balance-artwork{
+ background:linear-gradient(90deg,color-mix(in srgb,var(--balance-artwork-color) 25%,#101f36),color-mix(in srgb,var(--balance-artwork-color) 42%,#101f36) 36%,var(--balance-artwork-color) 53%)!important
+}
+.dashboard-payment-card .balance-artwork-layer{inset:12.5% 3% 12.5% 53%}
+.dashboard-payment-card .balance-artwork-layer::after{inset:0;background:linear-gradient(90deg,var(--balance-artwork-color),transparent 28%)}
+.dashboard-payment-card .balance-artwork-layer:has(canvas)::after{display:none}
+.dashboard-payment-card .balance-artwork-image{inset:0;width:100%;height:100%;max-width:none;max-height:none;transform:none;object-fit:contain;object-position:center right}
 @media(prefers-reduced-motion:reduce){.balance-artwork-layer{display:none}}
 `;
 document.head.append(balanceArtworkStyle);

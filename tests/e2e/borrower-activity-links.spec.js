@@ -568,6 +568,8 @@ test('Dashboard payment cards use shared artwork, switch views and move transfer
  await expect(artwork).toBeVisible()
  await expect(artwork).toHaveAttribute('src',/^blob:/)
  await expect(artwork).toHaveCSS('mask-image','none')
+ await expect(artwork).toHaveCSS('object-fit','contain')
+ expect(await artwork.evaluate(el=>el.getBoundingClientRect().height/el.closest('#balance').clientHeight)).toBeCloseTo(.75,2)
  await expect(card.locator('.dashboard-payment-footer')).toContainText('Borrower account')
  await expect(card.locator('.dashboard-payment-footer')).toContainText('Swipe to switch')
  await expect(card.getByRole('button',{name:'View transfer accounts'})).toHaveCount(0)
