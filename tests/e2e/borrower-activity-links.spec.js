@@ -584,3 +584,35 @@ test('Dashboard payment cards use shared artwork, switch views and move transfer
  await expect(page.getByRole('heading',{name:'Next Balance Due',exact:true})).toBeVisible()
  await expect(page.locator('[data-staging-transaction-id="dash-next"]')).toBeVisible()
 })
+
+test('iPhone balance artwork advances between decoded frames',async({page})=>{
+ await page.addInitScript(()=>{
+  Object.defineProperty(navigator,'platform',{get:()=> 'MacIntel'})
+  Object.defineProperty(navigator,'maxTouchPoints',{get:()=> 5})
+ })
+ await fixture(page)
+ await page.evaluate(()=>{
+  const image=document.createElement('canvas');image.width=8;image.height=16
+  const ctx=image.getContext('2d')
+  ctx.fillStyle='red';ctx.fillRect(0,0,8,8);ctx.fillStyle='lime';ctx.fillRect(0,8,8,8)
+  mobileCall=async(action,payload)=>{
+   if(action!=='balance-artwork'||payload.frames!==true)throw Error('Expected iPhone artwork request')
+   return {artwork:{data:image.toDataURL('image/webp'),width:8,height:8,delays:[150,150],color:'#123f5b'}}
+  }
+  balanceArtworkCache.clear();render()
+ })
+ const canvas=page.locator('#balance canvas.balance-artwork-image')
+ await expect(canvas).toBeVisible()
+ const colors=await canvas.evaluate(async element=>{
+  const ctx=element.getContext('2d'),samples=new Set()
+  for(let i=0;i<18;i++){
+   const [r,g]=ctx.getImageData(4,4,1,1).data
+   samples.add(r>g?'red':'green')
+   await new Promise(resolve=>setTimeout(resolve,35))
+  }
+  return [...samples].sort()
+ })
+ expect(colors).toEqual(['green','red'])
+ await page.emulateMedia({reducedMotion:'reduce'})
+ await expect(canvas).toHaveCount(0)
+})
