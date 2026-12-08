@@ -336,6 +336,23 @@ render();
 
 const balanceMotionPreference=matchMedia('(prefers-reduced-motion: reduce)');
 const balanceArtworkCache=new Map();
+const balanceArtworkNeedsFrames=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function drawBalanceArtworkFrames(layer,image,entry){
+ const canvas=document.createElement('canvas');
+ canvas.className='balance-artwork-image';canvas.width=entry.width;canvas.height=entry.height;
+ const ctx=canvas.getContext('2d');if(!ctx)return;
+ layer.append(canvas);
+ let index=0;
+ function draw(){
+  if(!canvas.isConnected||balanceMotionPreference.matches)return;
+  ctx.clearRect(0,0,entry.width,entry.height);
+  ctx.drawImage(image,0,index*entry.height,entry.width,entry.height,0,0,entry.width,entry.height);
+  const delay=entry.delays[index];
+  index=(index+1)%entry.delays.length;
+  setTimeout(draw,delay);
+ }
+ draw();
+}
 let balanceArtworkOwner=null;
 const balanceArtworkStyle=document.createElement('style');
 balanceArtworkStyle.textContent=`
@@ -386,24 +403,29 @@ function updateBorrowerBalanceArtwork(){
   const image=document.createElement('img');image.alt='';image.className='balance-artwork-image';
   image.addEventListener('load',()=>{
    if(!card.isConnected||balanceMotionPreference.matches)return;
-   card.style.setProperty('--balance-artwork-color',balanceArtworkEdgeColor(image,entry.color));card.classList.add('has-balance-artwork');
+   if(entry.delays)drawBalanceArtworkFrames(layer,image,entry);
+   card.style.setProperty('--balance-artwork-color',entry.delays?entry.color:balanceArtworkEdgeColor(image,entry.color));card.classList.add('has-balance-artwork');
   },{once:true});
   image.addEventListener('error',()=>layer.remove(),{once:true});
-  image.src=entry.url;layer.append(image);(card.querySelector('.dashboard-payment-main')||card).append(layer);
+  image.src=entry.url;if(!entry.delays)layer.append(image);(card.querySelector('.dashboard-payment-main')||card).append(layer);
  };
  const cached=balanceArtworkCache.get(scope);
  if(cached?.expires>Date.now()){paint(cached);return;}
  if(cached?.pending)return;
  const pending={pending:true,url:cached?.url};
  balanceArtworkCache.set(scope,pending);
- mobileCall('balance-artwork',{scope},{timeoutMs:20000}).then(({artwork})=>{
+ mobileCall('balance-artwork',{scope,frames:balanceArtworkNeedsFrames},{timeoutMs:20000}).then(({artwork})=>{
   if(owner!==balanceArtworkOwner||balanceArtworkCache.get(scope)!==pending)return;
-  const valid=artwork&&typeof artwork.data==='string'&&/^data:image\/gif;base64,[a-z0-9+/=]+$/i.test(artwork.data)&&/^#[0-9a-f]{6}$/i.test(artwork.color);
-  const url=valid?URL.createObjectURL(new Blob([Uint8Array.from(atob(artwork.data.split(',')[1]),character=>character.charCodeAt(0))],{type:'image/gif'})):null;
+  const frames=Array.isArray(artwork?.delays)&&artwork.delays.length>=2&&artwork.delays.length<=120&&
+   artwork.delays.every(delay=>Number.isFinite(delay)&&delay>=30&&delay<=10000)&&
+   [artwork.width,artwork.height].every(size=>Number.isInteger(size)&&size>=1&&size<=128);
+  const mime=frames?'image/webp':'image/gif';
+  const valid=artwork?.data?.startsWith('data:'+mime+';base64,')&&/^#[0-9a-f]{6}$/i.test(artwork.color);
+  const url=valid?URL.createObjectURL(new Blob([Uint8Array.from(atob(artwork.data.split(',')[1]),character=>character.charCodeAt(0))],{type:mime})):null;
   if(pending.url)URL.revokeObjectURL(pending.url);
-  balanceArtworkCache.set(scope,{url,color:valid?artwork.color:null,expires:Date.now()+60000});
+  balanceArtworkCache.set(scope,{url,color:valid?artwork.color:null,...(valid&&frames?{width:artwork.width,height:artwork.height,delays:artwork.delays}:{}),expires:Date.now()+60000});
   updateBorrowerBalanceArtwork();
- }).catch(()=>{if(balanceArtworkCache.get(scope)===pending)balanceArtworkCache.set(scope,{url:pending.url,color:cached?.color,expires:Date.now()+15000});});
+ }).catch(()=>{if(balanceArtworkCache.get(scope)===pending)balanceArtworkCache.set(scope,{...cached,pending:false,expires:Date.now()+15000});});
 }
 const renderBeforeBalanceArtwork=render;
 render=()=>{renderBeforeBalanceArtwork();updateBorrowerBalanceArtwork();};
