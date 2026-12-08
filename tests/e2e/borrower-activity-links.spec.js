@@ -432,3 +432,47 @@ test('all due dates and all transactions clear a previous status filter and down
  expect(await page.evaluate(()=>window.lastStatement)).toEqual({dateFilter:{mode:'all'},status:'All',scope:'all'})
  await expect(page.locator('#invoicePdfModal')).toHaveCount(0)
 })
+
+test('invoice list batches, sorts and keeps the status above the amount',async({page})=>{
+ await page.setViewportSize({width:320,height:740})
+ await fixture(page)
+ await page.evaluate(()=>{
+  const seed=stagingData.transactions[0]
+  stagingData={...stagingData,transactions:Array.from({length:18},(_,i)=>({...seed,id:'invoice-'+i,description:'Invoice row '+i,txnDate:'2026-10-'+String(i+1).padStart(2,'0'),dueDate:'2026-11-25'}))}
+  go('invoices')
+ })
+ const host=page.locator('#invoiceItems'),rows=host.locator('.statement-transaction')
+ await expect(rows).toHaveCount(5)
+ await expect(rows.first()).toContainText('Invoice row 17')
+ await host.getByRole('button',{name:'View More',exact:true}).click()
+ await expect(rows).toHaveCount(15)
+ await host.getByRole('button',{name:'View More',exact:true}).click()
+ await expect(rows).toHaveCount(18)
+ await host.locator('#statementSort').selectOption('oldest')
+ await expect(rows).toHaveCount(5)
+ await expect(rows.first().locator('b').first()).toHaveText('Invoice row 0')
+ const aligned=await rows.first().evaluate(row=>{
+  const pill=row.querySelector('.transaction-status-tag').getBoundingClientRect()
+  const amount=row.querySelector('.statement-transaction-value>b').getBoundingClientRect()
+  return pill.bottom<=amount.top&&Math.abs(pill.right-amount.right)<1
+ })
+ expect(aligned).toBe(true)
+})
+test('custom invoice dates can be adjusted with sliders on mobile',async({page})=>{
+ await page.setViewportSize({width:320,height:740})
+ await fixture(page)
+ await page.evaluate(()=>{
+  const seed=stagingData.transactions[0]
+  stagingData={...stagingData,transactions:['2026-11-01','2026-11-02','2026-11-03'].map((dueDate,i)=>({...seed,id:'slider-'+i,dueDate}))}
+  go('invoices')
+ })
+ await page.locator('#statementDateMode').selectOption('range')
+ const start=page.getByRole('slider',{name:'Adjust start date'})
+ await start.press('ArrowRight')
+ await expect(page.locator('#statementFromDate')).toHaveValue('2026-11-02')
+ await expect(page.locator('#statementToDate')).toHaveValue('2026-11-03')
+ await expect(page.locator('#invoiceCount')).toHaveText('2 transactions included')
+ await page.getByRole('slider',{name:'Adjust end date'}).press('ArrowLeft')
+ await expect(page.locator('#statementToDate')).toHaveValue('2026-11-02')
+ await expect(page.locator('#invoiceCount')).toHaveText('1 transaction included')
+})
