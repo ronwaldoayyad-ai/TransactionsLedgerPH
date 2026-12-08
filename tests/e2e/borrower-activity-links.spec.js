@@ -377,9 +377,10 @@ test('statement due-date modes preview and submit the matching period',async({pa
  await page.locator('#statementToDate').fill('2026-11-25')
  await expect(count).toHaveText('2 transactions included')
  await mode.selectOption('recent')
- await expect(page.locator('#statementMonths option')).toHaveText(['Last 3 months','Last 6 months','Last 12 months','Last 18 months','Last 24 months','All time'])
+ const presets=page.getByRole('group',{name:'Preset period'})
+ await expect(presets.getByRole('button')).toHaveText(['3 months','6 months','12 months','18 months','24 months','All time'])
  await expect(count).toHaveText('2 transactions included')
- await page.locator('#statementMonths').selectOption('all')
+ await presets.getByRole('button',{name:'All time'}).click()
  await expect(count).toHaveText('3 transactions included')
  await mode.selectOption('all')
  await expect(count).toHaveText('3 transactions included')
@@ -393,4 +394,34 @@ test('disbursement PDF uses the saved transaction date of a deduction',async({pa
  }).text())
  expect(pdf).toContain('(2026-08-17) Tj')
  expect(pdf).toContain('(2026-11-25) Tj')
+})
+
+test('all due dates and all transactions clear a previous status filter and download the complete PDF',async({page})=>{
+ await fixture(page)
+ await page.evaluate(()=>{
+  const seed=stagingData.transactions[0]
+  const rows=Array.from({length:30},(_,i)=>({...seed,id:'all-'+String(i).padStart(2,'0'),description:'Open fixture '+i,status:'unpaid',dueDate:'2026-11-25'}))
+   .concat([{...seed,id:'paid',description:'Paid fixture receipt',status:'paid',dueDate:'2026-12-01'},
+    {...seed,id:'refunded',description:'Refunded fixture receipt',status:'refunded',dueDate:'2026-12-02'},
+    {...seed,id:'cancelled',description:'Cancelled fixture receipt',status:'cancelled',dueDate:'2026-12-03'}])
+  stagingData={...stagingData,transactions:rows}
+  mobileSave=async(action,payload)=>{
+   window.lastStatement=payload
+   return {statement_number:'BST-ALL-FIXTURE',created_at:'2026-12-08',due_date:'2026-12-03',date_filter:payload.dateFilter,
+    status_filter:payload.status,total_due:15000,rows:invoiceRows()}
+  }
+  go('invoices')
+ })
+ await page.locator('.invoice-statuses').getByRole('button',{name:'Unpaid',exact:true}).click()
+ await page.locator('#statementDateMode').selectOption('all')
+ await expect(page.locator('.invoice-statuses').getByRole('button',{name:'All',exact:true})).toHaveAttribute('aria-pressed','true')
+ await expect(page.locator('#invoiceCount')).toHaveText('33 transactions included')
+ const downloadPromise=page.waitForEvent('download')
+ await page.locator('#generateInvoice').click()
+ const download=await downloadPromise
+ const pdf=readFileSync(await download.path(),'utf8')
+ expect(download.suggestedFilename()).toBe('BST-ALL-FIXTURE.pdf')
+ for(const text of ['Open fixture 0','Paid fixture receipt','Refunded fixture receipt','Cancelled fixture receipt','ITEMIZED INVOICE \\(CONTINUED\\)'])expect(pdf).toContain(text)
+ expect(await page.evaluate(()=>window.lastStatement)).toEqual({dateFilter:{mode:'all'},status:'All',scope:'all'})
+ await expect(page.locator('#invoicePdfModal')).toHaveCount(0)
 })

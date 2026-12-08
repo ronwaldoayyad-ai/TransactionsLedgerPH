@@ -53,8 +53,10 @@ function updateStatementDateFilters(){
  host.innerHTML='<label class="statement-field">Date selection<select id="statementDateMode">'+modes.map(([mode,label])=>'<option value="'+mode+'"'+(mode===statementDateMode?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
   (statementDateMode==='selected'?'<div class="statement-dates" role="group" aria-label="Available due dates">'+statementAvailableDates().map(date=>'<label><input type="checkbox" value="'+date+'"'+(statementSelectedDates.has(date)?' checked':'')+'> '+htmlSafe(stagingDate(date))+'</label>').join('')+'</div><small>'+selected.dates.length+' selected</small>':
   statementDateMode==='range'?'<div class="statement-range"><label class="statement-field">From due date<input type="date" id="statementFromDate" value="'+statementFrom+'"></label><label class="statement-field">To due date<input type="date" id="statementToDate" value="'+statementTo+'"></label></div><small id="statementRangeHint"></small>':
-  statementDateMode==='recent'?'<label class="statement-field">Period<select id="statementMonths">'+[...statementMonthOptions.map(month=>[String(month),'Last '+month+' months']),['all','All time']].map(([value,label])=>'<option value="'+value+'"'+(value===statementMonths?' selected':'')+'>'+label+'</option>').join('')+'</select></label>':'');
- host.querySelector('#statementDateMode').onchange=event=>{statementDateMode=event.target.value;refreshStatementItems(true);};
+  statementDateMode==='recent'?'<div class="statement-field"><span>Period</span><div class="statement-presets" role="group" aria-label="Preset period">'+[...statementMonthOptions.map(month=>[String(month),month+' months']),['all','All time']].map(([value,label])=>'<button type="button" class="statement-preset'+(value===statementMonths?' active':'')+'" data-statement-months="'+value+'" aria-pressed="'+(value===statementMonths)+'">'+label+'</button>').join('')+'</div></div>':'');
+ host.querySelector('#statementDateMode').onchange=event=>{statementDateMode=event.target.value;applyStatementPeriod(true);};
+ const allScope=document.querySelector('input[name="invoiceScope"][value="all"]');
+ if(allScope)allScope.onchange=()=>{invoiceExclusion='all';applyStatementPeriod();};
  host.querySelectorAll('.statement-dates input').forEach(input=>input.onchange=()=>{
   if(input.checked)statementSelectedDates.add(input.value);else statementSelectedDates.delete(input.value);
   host.querySelector('small').textContent=statementDateSelection().dates.length+' selected';refreshStatementItems();
@@ -64,10 +66,21 @@ function updateStatementDateFilters(){
   const refresh=()=>{statementFrom=fromInput.value;statementTo=toInput.value;refreshStatementItems();};
   fromInput.onchange=refresh;toInput.onchange=refresh;
  }
- const months=host.querySelector('#statementMonths');
- if(months)months.onchange=()=>{statementMonths=months.value;refreshStatementItems();};
+ const presets=host.querySelectorAll('[data-statement-months]');
+ presets.forEach(button=>button.onclick=()=>{
+  statementMonths=button.dataset.statementMonths;
+  presets.forEach(preset=>{
+   const active=preset===button;preset.classList.toggle('active',active);preset.setAttribute('aria-pressed',String(active));
+  });
+  applyStatementPeriod();
+ });
  const hint=host.querySelector('#statementRangeHint');
  if(hint)hint.textContent=selected?'Both dates are included.':'Enter a start and end date in order.';
+}
+function applyStatementPeriod(rebuild=false){
+ // Choosing both all-date and all-transaction options clears an earlier status filter.
+ if(statementDateSelection()?.mode==='all'&&invoiceExclusion==='all'&&invoiceStatus!=='All')invoiceSetStatus('All');
+ refreshStatementItems(rebuild);
 }
 function refreshStatementItems(rebuild=false){
  expandedLists.invoiceItems=false;
@@ -85,7 +98,7 @@ generateInvoice=async()=>{
   if(!result||page!=='invoices'||owner!==stagingData?.user?.id)return;
   const statement=mobileStatementRecord(result);
   invoiceGenerated=[statement,...invoiceGenerated.filter(i=>i.id!==statement.id)];
-  renderInvoiceHistory();showInvoicePdf(statement);
+  renderInvoiceHistory();await downloadInvoice(statement.id);
  }catch{}
 };
 
@@ -104,7 +117,12 @@ function openHistoryDisbursement(id){
 const statementFiltersStyle=document.createElement('style');
 statementFiltersStyle.textContent=`
 .statement-field{display:grid;gap:5px;min-width:0;margin:8px 0}
-.statement-field select,.statement-field input{width:100%;min-width:0}
+.statement-field select,.statement-field input{box-sizing:border-box;width:100%;min-width:0;min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff);color:var(--ink);font:inherit}
+.statement-field :is(select,input):focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.statement-presets{display:flex;gap:7px;flex-wrap:wrap}
+.statement-presets button{border:1px solid var(--line);border-radius:999px;padding:7px 12px;background:var(--surface,#fff);color:var(--ink);white-space:nowrap;font:inherit;cursor:pointer}
+.statement-presets button.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.statement-presets button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .statement-range{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .statement-dates{display:flex;flex-wrap:wrap;gap:7px;max-height:150px;overflow-y:auto}
 .statement-dates label{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:9px;padding:6px 8px}
