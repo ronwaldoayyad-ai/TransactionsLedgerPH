@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react'
 import {useApp} from '../../context/AppContext'
-import {balanceArtworkRequest,maxBalanceGifBytes} from '../../lib/balanceArtwork'
+import {balanceArtworkRequest,maxBalanceGifBytes,saveBalanceArtwork} from '../../lib/balanceArtwork'
 import {companionEnabled} from '../../lib/serviceEndpoint'
 import {Button} from '../ui'
 
@@ -38,7 +38,7 @@ export default function BalanceArtworkSettings(){
   event.target.value='';setError('');setNotice('');setPreview('')
   if(!chosen)return
   if(chosen.type!=='image/gif'||!chosen.size||chosen.size>maxBalanceGifBytes){
-   setFile(null);setError('Choose an animated GIF up to 1.5 MB.');return
+   setFile(null);setError('Choose an animated GIF up to 13 MB.');return
   }
   setFile(chosen)
  }
@@ -50,7 +50,7 @@ export default function BalanceArtworkSettings(){
   setBusy(true);setError('');setNotice('')
   try{
    const payload={...selection,borrowerIds:selection.audience==='all'?[]:selection.borrowerIds}
-   await balanceArtworkRequest('save',{...payload,gif:nextFile?await fileData(nextFile):null,filename:nextFile?.name})
+   await saveBalanceArtwork({...payload,filename:nextFile?.name},nextFile?await fileData(nextFile):null)
    setFile(null);setPreview('')
    setNotice(nextFile?'Balance card artwork saved.':'Balance card artwork removed for the selected audience.')
    const result=await balanceArtworkRequest('list')
@@ -77,7 +77,7 @@ export default function BalanceArtworkSettings(){
     </label>):<p>No active borrowers match your search.</p>}</div>
    </div>}
    <label className="grid gap-1">Animated GIF<input type="file" accept="image/gif,.gif" onChange={chooseFile} /></label>
-   <p className="group-logo-help">Up to 1.5 MB, 720 × 720 pixels, and 120 frames. Artwork appears on the right side of the card.</p>
+   <p className="group-logo-help">Up to 13 MB, 720 × 720 pixels, and 120 frames. Artwork appears on the right side of the card.</p>
    {preview&&<img src={preview} alt="Selected balance artwork preview" className="max-h-36 max-w-full rounded-xl object-contain" />}
   </fieldset>
   <div className="group-logo-actions">

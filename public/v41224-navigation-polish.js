@@ -2,7 +2,14 @@
 const positionFinderBeforeNavigationPolish=positionFinder;
 positionFinder=()=>{if(finderCompact&&dashboardOrbitEligible())return;positionFinderBeforeNavigationPolish();};
 const renderBeforeNavigationPolish=render;
-render=()=>{renderBeforeNavigationPolish();window.dispatchEvent(new Event('loanledger-screen-rendered'));};
+function markCurrentBorrowerTab(){
+ document.querySelectorAll('#nav button[data-page]').forEach(button=>{
+  if(button.classList.contains('sel'))button.setAttribute('aria-current','page');
+  else button.removeAttribute('aria-current');
+ });
+}
+render=()=>{renderBeforeNavigationPolish();markCurrentBorrowerTab();window.dispatchEvent(new Event('loanledger-screen-rendered'));};
+markCurrentBorrowerTab();
 
 // Reuse existing borrower screens and downloads; activity never mutates records.
 function borrowerActivityTarget(element){
