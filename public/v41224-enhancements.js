@@ -376,6 +376,10 @@ balanceArtworkStyle.textContent=`
 .balance-artwork-layer{position:absolute!important;inset:0;pointer-events:none;z-index:0!important}
 .balance-artwork-layer::after{content:"";position:absolute;inset:0 0 0 58%;background:linear-gradient(90deg,var(--balance-artwork-color),transparent 38%)}
 .balance-artwork-image{position:absolute;right:0;top:50%;transform:translateY(-50%);width:auto;height:auto;max-width:42%;max-height:100%}
+/* Expand into the whole right side, behind credit and the card footer. */
+.dashboard-payment-card .balance-artwork-layer{left:49%}
+.dashboard-payment-card .balance-artwork-layer::after{inset:0;background:linear-gradient(90deg,var(--balance-artwork-color),transparent 32%)}
+.dashboard-payment-card .balance-artwork-image{inset:0;width:100%;height:100%;max-width:none;max-height:none;transform:none;object-fit:cover;object-position:center}
 @media(prefers-reduced-motion:reduce){.balance-artwork-layer{display:none}}
 `;
 document.head.append(balanceArtworkStyle);
@@ -417,7 +421,7 @@ function updateBorrowerBalanceArtwork(){
    card.style.setProperty('--balance-artwork-color',balanceArtworkEdgeColor(image,entry.color,entry.height||image.naturalHeight));card.classList.add('has-balance-artwork');
   },{once:true});
   image.addEventListener('error',()=>layer.remove(),{once:true});
-  image.src=entry.url;if(!entry.delays)layer.append(image);(card.querySelector('.dashboard-payment-main')||card).append(layer);
+  image.src=entry.url;if(!entry.delays)layer.append(image);card.append(layer);
  };
  const cached=balanceArtworkCache.get(scope);
  if(cached?.expires>Date.now()){paint(cached);return;}
