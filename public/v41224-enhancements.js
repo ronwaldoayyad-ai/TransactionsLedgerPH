@@ -369,7 +369,7 @@ function balanceArtworkEdgeColor(image,fallback){
 function updateBorrowerBalanceArtwork(){
  const owner=stagingData?.user?.id||null;
  if(owner!==balanceArtworkOwner){balanceArtworkCache.clear();balanceArtworkOwner=owner;}
- const card=page==='balance'?document.querySelector('#app [data-balance-artwork]'):null,scope=card?.dataset.balanceArtwork;
+ const card=['dashboard','balance'].includes(page)?document.querySelector('#app [data-balance-artwork]'):null,scope=card?.dataset.balanceArtwork;
  if(!owner||!scope)return;
  if(balanceMotionPreference.matches){
   card.querySelector('.balance-artwork-image')?.remove();

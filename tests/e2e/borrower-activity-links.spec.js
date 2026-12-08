@@ -333,6 +333,7 @@ test('balance-card artwork follows the selected scope and respects reduced motio
    if(action!=='balance-artwork')throw Error('Unexpected action')
    return {artwork:scope==='current'?{data:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==',color:'#de7940'}:null}
   }
+  balanceArtworkCache.clear()
   setmode(0)
   go('balance')
  })
@@ -542,4 +543,39 @@ test('balance detail switches in both directions and retains its Back destinatio
  await page.locator('#app .screen-back').click()
  await expect(page.locator('#app.dashboard-view')).toBeVisible()
  await expect(page.locator('.footer-brand')).toHaveText('LoanLedger PH · v4.12.26')
+})
+
+test('Dashboard payment cards use shared artwork, switch views and move transfer accounts',async({page})=>{
+ await page.setViewportSize({width:390,height:740})
+ await fixture(page)
+ await page.evaluate(()=>{
+  const seed=stagingData.transactions[0]
+  stagingData={...stagingData,transactions:[
+   {...seed,id:'dash-current',status:'unpaid',dueDate:'2026-12-10'},
+   {...seed,id:'dash-next',status:'unpaid',dueDate:'2026-12-25'}
+  ],overrides:[{dueDates:['2026-12-10'],nextDueDates:['2026-12-25']}]}
+  mobileCall=async(action,{scope})=>{
+   if(action!=='balance-artwork')throw Error('Unexpected action')
+   window.dashboardArtScopes=(window.dashboardArtScopes||[]).concat(scope)
+   return {artwork:{data:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==',color:'#214466'}}
+  }
+  balanceArtworkCache.clear();render()
+ })
+ const card=page.locator('#balance')
+ await expect(card).toContainText('Current Balance Due')
+ await expect(card).toContainText('Current due date · Dec 10, 2026')
+ await expect(card.locator('.balance-artwork-image')).toBeVisible()
+ await expect(card.getByRole('button',{name:'View transfer accounts'})).toHaveCount(0)
+ await expect(page.getByRole('region',{name:'Supported transfer channels'}).getByRole('button',{name:'View transfer accounts'})).toBeVisible()
+ await expect(page.locator('.dashboard-balance-support .account-credit-summary')).toHaveCount(0)
+ await page.getByRole('button',{name:'Switch Dashboard balance view'}).click()
+ await expect(card).toContainText('Next Balance Due')
+ await expect(card).toContainText('Next due date · Dec 25, 2026')
+ await expect(card.locator('.balance-artwork-image')).toBeVisible()
+ expect(await page.evaluate(()=>window.dashboardArtScopes)).toEqual(['current','next'])
+ await page.evaluate(()=>{stagingData.user.creditBalance=25;render()})
+ await expect(page.locator('.dashboard-balance-support .account-credit-summary')).toContainText('25.00')
+ await card.getByRole('button',{name:/1 item in this balance/}).click()
+ await expect(page.getByRole('heading',{name:'Next Balance Due',exact:true})).toBeVisible()
+ await expect(page.locator('[data-staging-transaction-id="dash-next"]')).toBeVisible()
 })
