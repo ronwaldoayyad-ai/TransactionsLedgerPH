@@ -37,7 +37,7 @@
   if(page!=='balance'||![0,1].includes(stagingBalanceScope)||![0,1].includes(next)||next===stagingBalanceScope)return;
   flipCard(detailCard,next>stagingBalanceScope?1:-1,()=>{
    stagingBalanceScope=next;expandedLists.balanceBreakdown=false;render();
-   if(restoreFocus)document.querySelector('.due-detail-switch [aria-pressed="true"]')?.focus({preventScroll:true});
+   if(restoreFocus)document.querySelector('.due-detail-hint')?.focus({preventScroll:true});
   });
  };
  let swipe=null;
@@ -52,9 +52,7 @@
  document.addEventListener('pointercancel',()=>{swipe=null;});
  const detailStyle=document.createElement('style');
  detailStyle.textContent=`
- .due-detail-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 10px}
- .due-detail-switch button{min-height:36px;padding:5px 6px;border-radius:12px;font-size:11px}
- .due-detail-switch [aria-pressed="true"]{background:var(--blue);color:#fff}
+ .due-detail-hint{display:block;margin:8px auto 0;padding:5px 9px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:10px;cursor:pointer}
  #app .balance[data-balance-artwork]{touch-action:pan-y}
  `;
  document.head.append(detailStyle);

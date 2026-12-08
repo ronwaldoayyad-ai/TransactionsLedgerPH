@@ -20,6 +20,22 @@ async function downloadPaymentConfirmation(id){
   },filename,'image/png',null,unchanged);
  }catch{toast('Unable to prepare this submission confirmation. Please try again.');return false;}
 }
+const documentActionPaths={
+ share:'<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8 11 8-5m-8 7 8 5"/>',
+ download:'<path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/>',
+ close:'<path d="m6 6 12 12M18 6 6 18"/>'
+};
+function documentActionButton(action,label,extra=''){
+ return '<button type="button" class="secondary document-action '+extra+'" data-file-action="'+action+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+documentActionPaths[action]+'</svg><span>'+label+'</span></button>';
+}
+async function shareBorrowerDocument(blob,name){
+ const file=new File([blob],name,{type:blob.type||'application/octet-stream'});
+ const payload={files:[file]};
+ try{
+  if(typeof navigator.share!=='function'||!navigator.canShare?.(payload)){toast('File sharing is unavailable in this browser. Download the file to share it.');return false;}
+  await navigator.share(payload);return true;
+ }catch(error){if(error.name!=='AbortError')toast('Could not open sharing. You can download the file instead.');return false;}
+}
 let paymentDocumentDialog=null;
 const paymentDocumentStyle=document.createElement('style');
 paymentDocumentStyle.textContent=`
@@ -33,6 +49,9 @@ paymentDocumentStyle.textContent=`
 .payment-document-options button{flex:1;min-height:44px;margin:0}
 .payment-document-content:empty,.payment-document-dialog [hidden]{display:none}
 .payment-document-content :is(img,canvas){display:block;width:100%;height:auto;border-radius:8px}
+.payment-document-toolbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0 0 10px}
+.document-action{display:inline-flex;justify-content:center;align-items:center;gap:4px;min-height:42px;min-width:0;padding:5px;font-size:11px;white-space:nowrap}
+.document-action svg{width:16px;height:16px;flex:none}
 .payment-document-pages{justify-content:space-between;margin-bottom:10px}
 `;
 document.head.append(paymentDocumentStyle);
@@ -65,9 +84,17 @@ async function previewPaymentDocument(state){
  const {dialog,id,owner,kind,content}=state;
  dialog.classList.add('is-preview');dialog.querySelector('.payment-document-options').hidden=true;
  content.textContent='Loading preview…';
+ const toolbar=dialog.querySelector('.payment-document-toolbar');
+ toolbar.hidden=false;dialog.querySelector('.payment-document-heading>button').hidden=true;
+ const [share,download,close]=toolbar.querySelectorAll('button');
+ share.disabled=true;download.disabled=true;close.onclick=closePaymentDocument;close.focus({preventScroll:true});
  try{
-  const file=kind==='proof'?await fetchSavedPaymentProof(id,state.abort.signal):{blob:await paymentConfirmationImage(savedPaymentConfirmation(id,owner)),name:'confirmation.png'};
+  const model=kind==='confirmation'?savedPaymentConfirmation(id,owner):null;
+  const file=model?{blob:await paymentConfirmationImage(model),name:'Payment-submission-'+(model.receipt||model.id).replace(/[^a-z0-9_-]/gi,'-').slice(0,90)+'.png'}:await fetchSavedPaymentProof(id,state.abort.signal);
   if(!paymentDocumentIsCurrent(state))return;
+  share.disabled=false;download.disabled=false;
+  share.onclick=()=>{if(paymentDocumentIsCurrent(state))shareBorrowerDocument(file.blob,file.name);};
+  download.onclick=()=>downloadAppFile(file.blob,file.name,file.blob.type,null,()=>paymentDocumentIsCurrent(state));
   const mime=file.blob.type.toLowerCase(),extension=file.name.split('.').pop().toLowerCase();
   if(mime==='application/pdf'||extension==='pdf'){
    const library=await loadProofLibrary('pdfjsLib','/assets/ocr/pdf.min.mjs');
@@ -89,7 +116,7 @@ async function previewPaymentDocument(state){
    image.addEventListener('error',()=>{if(paymentDocumentIsCurrent(state))content.textContent='This image could not be previewed.';},{once:true});
    image.src=state.url;content.replaceChildren(image);
   }
- }catch{if(paymentDocumentIsCurrent(state))content.textContent='This file could not be previewed. Close this window and choose Download to save a copy.';}
+ }catch{if(paymentDocumentIsCurrent(state))content.textContent='This file could not be previewed. Use Download to save a copy.';}
 }
 function openPaymentDocument(trigger){
  const {paymentDocument:kind}=trigger.dataset,id=trigger.closest('.recent-payment-row')?.dataset.paymentId,owner=paymentConfirmationOwner();
@@ -97,7 +124,7 @@ function openPaymentDocument(trigger){
  closePaymentDocument();
  const dialog=document.createElement('dialog');
  dialog.className='payment-document-dialog';dialog.setAttribute('aria-labelledby','paymentDocumentHeading');
- dialog.innerHTML='<div class="payment-document-heading"><h2 id="paymentDocumentHeading">'+(kind==='proof'?'Payment proof':'Payment confirmation')+'</h2><button type="button" class="secondary">Close</button></div><div class="payment-document-options"><button type="button" class="primary">View</button><button type="button" class="secondary">Download</button></div><div class="payment-document-content" aria-live="polite"></div>';
+ dialog.innerHTML='<div class="payment-document-heading"><h2 id="paymentDocumentHeading">'+(kind==='proof'?'Payment proof':'Payment confirmation')+'</h2><button type="button" class="secondary">Close</button></div><div class="payment-document-options"><button type="button" class="primary">View</button><button type="button" class="secondary">Download</button></div><div class="payment-document-toolbar" hidden>'+documentActionButton('share','Share')+documentActionButton('download','Download')+documentActionButton('close','Close')+'</div><div class="payment-document-content" aria-live="polite"></div>';
  const state={dialog,trigger,id,owner,kind,page,content:dialog.querySelector('.payment-document-content'),abort:new AbortController()};
  paymentDocumentDialog=state;
  if(!paymentDocumentIsCurrent(state)){closePaymentDocument();toast('This payment file is no longer available.');return;}
@@ -152,3 +179,58 @@ function decorateConfirmationDownloads(){
 const recentBeforeConfirmationDownloads=renderRecentPayments;
 renderRecentPayments=()=>{recentBeforeConfirmationDownloads();decorateConfirmationDownloads();};
 decorateConfirmationDownloads();
+
+let borrowerShareDialog=null;
+function chooseBorrowerDocument(title,loadFile){
+ if(document.querySelector('dialog[open]'))return false;
+ const owner=paymentConfirmationOwner(),origin=page,trigger=document.activeElement;
+ const dialog=document.createElement('dialog');
+ dialog.className='payment-document-dialog';dialog.setAttribute('aria-labelledby','borrowerShareHeading');
+ dialog.innerHTML='<div class="payment-document-heading"><h2 id="borrowerShareHeading">'+htmlSafe(title)+'</h2>'+documentActionButton('close','Close')+'</div><div class="payment-document-options">'+documentActionButton('share','Share')+documentActionButton('download','Download')+'</div><p role="status">Preparing file…</p>';
+ const [close,share,download]=dialog.querySelectorAll('button'),notice=dialog.querySelector('[role="status"]');
+ const current=()=>borrowerShareDialog===dialog&&dialog.open&&owner===paymentConfirmationOwner()&&origin===page;
+ dialog.dataset.owner=owner||'';dialog.dataset.page=origin;
+ borrowerShareDialog=dialog;share.disabled=true;download.disabled=true;
+ close.onclick=()=>dialog.close();
+ dialog.addEventListener('close',()=>{
+  if(borrowerShareDialog===dialog)borrowerShareDialog=null;
+  dialog.remove();if(trigger?.isConnected&&owner===paymentConfirmationOwner())trigger.focus({preventScroll:true});
+ },{once:true});
+ document.body.append(dialog);dialog.showModal();
+ Promise.resolve().then(loadFile).then(({blob,name})=>{
+  if(!current())return;
+  if(!(blob instanceof Blob)||!blob.size)throw Error();
+  notice.hidden=true;share.disabled=false;download.disabled=false;
+  share.onclick=()=>{if(current())shareBorrowerDocument(blob,name);};
+  download.onclick=async()=>{if(current()&&await downloadAppFile(blob,name,blob.type,null,current))dialog.close();};
+ }).catch(()=>{if(current())notice.textContent='Unable to prepare this file. Close and try again.';});
+ return true;
+}
+window.addEventListener('loanledger-screen-rendered',()=>{
+ if(borrowerShareDialog?.open&&(borrowerShareDialog.dataset.page!==page||borrowerShareDialog.dataset.owner!==(paymentConfirmationOwner()||'')))borrowerShareDialog.close();
+});
+downloadAcknowledgement=id=>{
+ const receipt=recentPayments.find(row=>row.id===id)?.acknowledgement;
+ if(receipt)chooseBorrowerDocument('Acknowledgement receipt',()=>({blob:acknowledgementPdf(receipt),name:receipt.number+'.pdf'}));
+ else toast('This acknowledgement is no longer available.');
+};
+downloadLoanDisclosure=()=>chooseBorrowerDocument('Loan summary',()=>{
+ const data=loanDisclosureData();return {blob:loanDisclosurePdf(data),name:data.id+'-Loan-Disclosure.pdf'};
+});
+downloadDisbursement=id=>{
+ const record=disbursementRecord(id);
+ if(record)chooseBorrowerDocument('Loan disbursement',()=>({blob:disbursementPdf(record),name:id+'.pdf'}));
+ else toast('This document is unavailable.');
+};
+downloadInvoice=id=>chooseBorrowerDocument('Invoice statement',async()=>{
+ const issued=stagingData?.invoices?.find(invoice=>invoice.invoiceNumber===id);
+ if(issued){
+  const url=mobileInvoiceUrls.get(id)||(await mobileCall('issued-invoice',{id:issued.id})).url;
+  const response=await fetch(url);if(!response.ok)throw Error();
+  return {blob:await response.blob(),name:id+'.pdf'};
+ }
+ const statement=invoiceGenerated.find(invoice=>invoice.id===id);if(!statement)throw Error();
+ return {blob:statement.blob||invoicePdf(statement,statement.rows||[]),name:id+'.pdf'};
+});
+
+const confirmationToolbarStyle=document.createElement('style');confirmationToolbarStyle.textContent='.confirmation-top-toolbar{position:sticky;top:0;z-index:3;margin:0;padding:8px;background:var(--surface,#fff)}';document.head.append(confirmationToolbarStyle);

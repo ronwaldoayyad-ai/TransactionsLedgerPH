@@ -64,3 +64,7 @@ async function loadHelpContent(){
  if(['privacy','terms'].includes(page))render();else if(page==='faq'){if(kb.status==='fulfilled')render();else renderFAQResults();}
 }
 loadHelpContent();render();
+
+const faqTopicStyle=document.createElement('style');
+faqTopicStyle.textContent='#deviceHolder .phone-screen #faqCategory,#faqCategory{border:1px solid var(--line);border-radius:12px;min-width:0;padding:7px 9px;background:var(--surface,#fff);color:var(--ink);font-size:11px}#faqCategory option{font-size:11px}';
+document.head.append(faqTopicStyle);
