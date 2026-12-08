@@ -38,7 +38,7 @@ test('due-date totals include earlier hidden and fully applied cash, plus other 
  const earlier={...posting,id:'earlier',effective_date:'2026-10-18',cash_amount:'250',allocated_amount:'250',
   allocation_rows:[{...posting.allocation_rows[0],transaction_id:two.id,before_balance:'250',amount:'250'}]}
  const [row]=model.buildPaymentAdjustments({ownerId:'u',transactions:[one,two],postings:[posting,earlier],hiddenPostingIds:[earlier.id]})
- assert.deepEqual(row.dueTotals,[{dueDate:one.dueDate,totalAmountDue:750,cashReceived:100,creditUsed:0,appliedToDues:100,totalCashReceived:350,totalBalanceAfter:400}])
+ assert.deepEqual(row.dueTotals,[{dueDate:one.dueDate,totalAmountDue:500,cashReceived:100,creditUsed:0,appliedToDues:100,totalCashReceived:350,totalBalanceAfter:400}])
 })
 
 test('multi-date funding shares reconcile and prior reversals remove cash from the running totals',()=>{
@@ -49,4 +49,16 @@ test('multi-date funding shares reconcile and prior reversals remove cash from t
   {...posting.allocation_rows[0],amount:'100'},{...posting.allocation_rows[0],transaction_id:two.id,amount:'50'}]}
  const row=build([combined,earlier,reversal],[one,two]).find(r=>r.id===combined.id)
  assert.deepEqual(row.dueTotals.map(r=>[r.totalCashReceived,r.creditUsed,r.appliedToDues,r.totalBalanceAfter]),[[66.67,33.33,100,400],[33.33,16.67,50,450]])
+})
+
+test('amount due uses outstanding balances immediately before the payment',()=>{
+ const open={...due,originalAmount:500,status:'unpaid'}
+ const partial={...open,id:'partial',remainingAmount:175}
+ const paid={...open,id:'paid',status:'paid'}
+ const earlier={...posting,id:'earlier',effective_date:'2026-10-18'}
+ const now={...posting,allocation_rows:[{...posting.allocation_rows[0],before_balance:'400'}]}
+ const [row]=build([now,earlier],[open,partial,paid])
+ assert.equal(row.dueTotals[0].totalAmountDue,575)
+ assert.equal(row.dueTotals[0].totalBalanceAfter,475)
+ assert.equal(row.dueTotals[0].totalCashReceived,200)
 })
