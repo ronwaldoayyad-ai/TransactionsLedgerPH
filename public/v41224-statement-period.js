@@ -103,13 +103,17 @@ function updateStatementDateFilters(){
  host.innerHTML='<label class="statement-field">Date selection<select id="statementDateMode">'+modes.map(([mode,label])=>'<option value="'+mode+'"'+(mode===statementDateMode?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
   (statementDateMode==='selected'?'<div class="statement-dates" role="group" aria-label="Available due dates">'+statementAvailableDates().map(date=>'<label><input type="checkbox" value="'+date+'"'+(statementSelectedDates.has(date)?' checked':'')+'> '+htmlSafe(stagingDate(date))+'</label>').join('')+'</div><small>'+selected.dates.length+' selected</small>':
   statementDateMode==='range'?'<div class="statement-range"><label class="statement-field">From due date<input type="date" id="statementFromDate" value="'+statementFrom+'"></label><label class="statement-field">To due date<input type="date" id="statementToDate" value="'+statementTo+'"></label></div><div class="statement-range-sliders"><label>Adjust start date<input type="range" id="statementFromSlider" step="1"></label><label>Adjust end date<input type="range" id="statementToSlider" step="1"></label></div><small id="statementRangeHint"></small>':
-  statementDateMode==='recent'?'<div class="statement-period-current"><span>Period</span><button type="button" id="statementPresetTrigger" aria-haspopup="dialog">'+statementMonthOptions.find(([value])=>value===statementMonths)[1]+' <span aria-hidden="true">›</span></button></div>':'');
+  statementDateMode==='recent'?'<div class="statement-period-current"><span>Period</span><button type="button" id="statementPresetTrigger" aria-haspopup="dialog">'+statementMonthOptions.find(([value])=>value===statementMonths)[1]+' <span aria-hidden="true">›</span></button></div>':
+  statementDateMode==='all'?'<div class="statement-period-current"><span>Status</span><button type="button" id="statementStatusTrigger" aria-haspopup="dialog">'+htmlSafe(invoiceStatus)+'</button></div>':'');
  host.querySelector('#statementDateMode').onchange=event=>{
   statementDateMode=event.target.value;applyStatementPeriod(true);
   if(statementDateMode==='recent')openStatementPresetMenu();
+  if(statementDateMode==='all')openStatementStatusMenu();
  };
  const presetTrigger=host.querySelector('#statementPresetTrigger');
  if(presetTrigger)presetTrigger.onclick=openStatementPresetMenu;
+ const statusTrigger=host.querySelector('#statementStatusTrigger');
+ if(statusTrigger)statusTrigger.onclick=openStatementStatusMenu;
  const allScope=document.querySelector('input[name="invoiceScope"][value="all"]');
  if(allScope)allScope.onchange=()=>{invoiceExclusion='all';applyStatementPeriod();};
  host.querySelectorAll('.statement-dates input').forEach(input=>input.onchange=()=>{
@@ -121,6 +125,17 @@ function updateStatementDateFilters(){
  if(hint)hint.textContent=selected?'Both dates are included.':'Enter a start and end date in order.';
 }
 function openStatementPresetMenu(){
+ openStatementWheel('Preset period','#statementPresetTrigger',statementMonthOptions,statementMonths,value=>{
+  statementMonths=value;applyStatementPeriod(true);
+ });
+}
+function openStatementStatusMenu(){
+ const options=['All','Paid','Unpaid','Cancelled','Refunded'].map(value=>[value,value]);
+ openStatementWheel('Transaction status','#statementStatusTrigger',options,invoiceStatus,value=>{
+  invoiceSetStatus(value);refreshStatementItems(true);
+ });
+}
+function openStatementWheel(title,trigger,options,selected,choose){
  if(document.querySelector('dialog[open]'))return;
  const dialog=document.createElement('dialog');
  dialog.className='statement-preset-dialog';dialog.setAttribute('aria-labelledby','statementPresetHeading');
@@ -128,14 +143,15 @@ function openStatementPresetMenu(){
   const radians=angle*Math.PI/180;
   return [(50+Math.cos(radians)*radius).toFixed(2),(50+Math.sin(radians)*radius).toFixed(2)];
  };
- const wedges=statementMonthOptions.map(([value,label],i)=>{
-  const angle=i*60-90;
-  const angles=Array.from({length:15},(_,step)=>angle-28+step*4);
+ const sweep=360/options.length;
+ const wedges=options.map(([value,label],i)=>{
+  const angle=i*sweep-90;
+  const angles=Array.from({length:15},(_,step)=>angle-sweep/2+2+step*(sweep-4)/14);
   const path=[...angles.map(a=>point(a,49)),...angles.reverse().map(a=>point(a,21))];
   const [left,top]=point(angle,35);
-  return '<button type="button" class="statement-preset-wedge" data-period="'+value+'" aria-pressed="'+(value===statementMonths)+'" style="clip-path:polygon('+path.map(([x,y])=>x+'% '+y+'%').join(',')+');--label-x:'+left+'%;--label-y:'+top+'%"><span>'+label+'</span></button>';
+  return '<button type="button" class="statement-preset-wedge" data-period="'+value+'" aria-pressed="'+(value===selected)+'" style="clip-path:polygon('+path.map(([x,y])=>x+'% '+y+'%').join(',')+');--label-x:'+left+'%;--label-y:'+top+'%"><span>'+label+'</span></button>';
  }).join('');
- dialog.innerHTML='<h2 id="statementPresetHeading">Preset period</h2><div class="statement-preset-wheel">'+wedges+'<button type="button" class="statement-preset-close">Close</button></div>';
+ dialog.innerHTML='<h2 id="statementPresetHeading">'+title+'</h2><div class="statement-preset-wheel">'+wedges+'<button type="button" class="statement-preset-close">Close</button></div>';
  const close=dialog.querySelector('.statement-preset-close');
  function dismiss(){
   if(dialog.classList.contains('is-closing'))return;
@@ -147,11 +163,11 @@ function openStatementPresetMenu(){
  dialog.addEventListener('cancel',event=>{event.preventDefault();dismiss();});
  dialog.querySelectorAll('[data-period]').forEach(button=>button.onclick=()=>{
   if(dialog.classList.contains('is-closing'))return;
-  statementMonths=button.dataset.period;applyStatementPeriod(true);dismiss();
+  choose(button.dataset.period);dismiss();
  });
  dialog.addEventListener('close',()=>{
   dialog.remove();
-  document.querySelector('#statementPresetTrigger')?.focus({preventScroll:true});
+  document.querySelector(trigger)?.focus({preventScroll:true});
  },{once:true});
  document.body.append(dialog);dialog.showModal();close.focus();
 }
@@ -182,7 +198,10 @@ generateInvoice=async()=>{
 };
 
 function historyDisbursementRow(record){
- const markup=transactionItem('↑',htmlSafe(record.id),htmlSafe(stagingDate(record.date)+(record.release?' · '+record.release:'')),disbursementTotals(record).net,'','Disbursement');
+ const status=record.acceptedAt?'Accepted':({assigned:'Assigned',draft:'Draft',disbursed:'Disbursed',scheduled:'Scheduled',cancelled:'Cancelled'})[String(record.release||'').toLowerCase()]||'Issued';
+ const tone=['Accepted','Disbursed'].includes(status)?'paid':status==='Cancelled'?'cancelled':'upcoming';
+ const markup=transactionItem('↑',htmlSafe(record.id),htmlSafe(stagingDate(record.date)),disbursementTotals(record).net,'','Disbursement')
+  .replace('</small></div>','</small></div><span class="transaction-status-tag status-'+tone+'">'+status+'</span>');
  return markup.replace(/^<div class="/,'<button type="button" onclick="openHistoryDisbursement('+htmlSafe(JSON.stringify(record.id))+')" class="history-disbursement-link ')
   .replace(/<\/div>$/,'</button>');
 }
