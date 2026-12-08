@@ -20,11 +20,42 @@ function dashboardBalanceStatus(view=mode){
  return {key:'on-schedule',label:'ON-SCHEDULE',description:'This current balance has no overdue unpaid charges.'};
 }
 function dashboardBalanceStatusHTML(view=mode){const status=dashboardBalanceStatus(view);return status?'<span class="balance-status-badge '+status.key+'" data-balance-status="'+status.key+'" role="status" aria-label="'+status.label+': '+status.description+'" title="'+status.description+'"><i aria-hidden="true"></i><span>'+status.label+'</span></span>':'';}
-function transferPaymentActionsHTML(){const due=transferPayByDate(),label=due?'Pay by: '+stagingDate(due):'View payment options';return '<div class="transfer-cta"><button type="button" class="transfer-pay-by" onclick="openTransferAccounts(undefined,this)" aria-label="'+label+' — view transfer accounts">'+transferSvg('arrow')+'<span class="transfer-marquee" aria-hidden="true"><span>'+Array.from({length:3},()=>'<span>'+label+' <i>•</i> </span>').join('')+'</span></span></button><button type="button" class="transfer-view" onclick="openTransferAccounts(undefined,this)">View transfer accounts <span aria-hidden="true">›</span></button></div>';}
-function transferChannelsHTML(){return '<section class="transfer-channels" aria-label="Supported transfer channels"><h2>Supported transfer channels</h2><div>'+transferAccounts.map(a=>'<button type="button" data-transfer-bank="'+a.id+'" onclick="openTransferAccounts(\''+a.id+'\',this)" aria-label="View '+a.name+' transfer account"><img src="'+transferAsset(a.logo)+'" alt="'+a.name+'" loading="lazy"></button>').join('')+'</div></section>';}
+function transferChannelsHTML(){return '<section class="transfer-channels" aria-label="Supported transfer channels"><header class="transfer-channel-heading"><h2>Supported transfer channels</h2><button type="button" class="link transfer-channel-view" onclick="openTransferAccounts(undefined,this)">View transfer accounts</button></header><div>'+transferAccounts.map(a=>'<button type="button" data-transfer-bank="'+a.id+'" onclick="openTransferAccounts(\''+a.id+'\',this)" aria-label="View '+a.name+' transfer account"><img src="'+transferAsset(a.logo)+'" alt="'+a.name+'" loading="lazy"></button>').join('')+'</div></section>';}
 const dashboardBeforeTransfers=dashboard;
-dashboard=()=>{const host=document.createElement('div');host.innerHTML=dashboardBeforeTransfers();const balance=host.querySelector('#balance');if(balance){const eyebrow=balance.querySelector('.balance-eyebrow'),heading=document.createElement('div');heading.className='balance-status-heading';eyebrow.before(heading);heading.append(eyebrow);heading.insertAdjacentHTML('beforeend',dashboardBalanceStatusHTML());balance.querySelector('.balance-foot').insertAdjacentHTML('beforebegin',transferPaymentActionsHTML());balance.insertAdjacentHTML('afterend',transferChannelsHTML());}return host.innerHTML;};
-const setmodeBeforeTransfers=setmode;setmode=value=>{setmodeBeforeTransfers(value);if(page!=='dashboard')return;const card=document.querySelector('#balance');card?.querySelector('.transfer-cta')?.replaceWith(document.createRange().createContextualFragment(transferPaymentActionsHTML()));const channels=document.querySelector('#app>.transfer-channels');if(card&&channels)card.after(channels);};
+dashboard=()=>{
+ const host=document.createElement('div');host.innerHTML=dashboardBeforeTransfers();
+ const card=host.querySelector('#balance');if(!card)return host.innerHTML;
+ const mascot=card.querySelector('#mascotBalanceAnchor'),credit=card.querySelector('.account-credit-summary');
+ const next=mode===1,label=next?'Next Balance Due':'Current Balance Due',due=transferPayByDate();
+ card.dataset.balanceArtwork=next?'next':'current';card.classList.add('dashboard-payment-card');
+ card.innerHTML='<div class="balance-content dashboard-payment-copy"><div class="label">'+label+'</div><div class="big"><span class="balance-amount-value">'+cash(stagingTotal())+'</span></div>'+
+  (due?'<div class="dashboard-payment-date">'+(next?'Next due date':'Current due date')+' · '+htmlSafe(stagingDate(due))+'</div>':'')+
+  '<button type="button" class="balance-count" onclick="go(\'balance\')">'+countLabel(stagingDue().length,'item')+' in this balance <span aria-hidden="true">›</span></button></div>';
+ if(mascot)card.append(mascot);
+ card.insertAdjacentHTML('afterend','<div class="dashboard-balance-support"><button type="button" class="due-detail-hint dashboard-balance-hint" onclick="toggleDashboardPaymentCard()" aria-label="Switch Dashboard balance view">Swipe the card to switch balances</button></div>'+transferChannelsHTML());
+ if(credit)host.querySelector('.dashboard-balance-support').append(credit);
+ return host.innerHTML;
+};
+function toggleDashboardPaymentCard(){
+ setmode(mode===1?0:1);
+ document.querySelector('.dashboard-balance-hint')?.focus({preventScroll:true});
+}
+const dashboardPaymentStyle=document.createElement('style');
+dashboardPaymentStyle.textContent=`
+#app .dashboard-payment-card{touch-action:pan-y}
+.dashboard-payment-copy{max-width:76%}
+.dashboard-payment-card.has-balance-artwork .dashboard-payment-copy{max-width:62%}
+.dashboard-payment-card .big{margin:5px 0 8px;font-size:clamp(21px,6.5vw,32px);overflow-wrap:anywhere}
+.dashboard-payment-date{font-size:11px;margin:0 0 6px}
+.dashboard-payment-card .balance-count{white-space:normal;text-align:left;max-width:100%}
+.dashboard-payment-card #mascotBalanceAnchor{position:absolute;right:10px;top:8px}
+.dashboard-payment-card.has-balance-artwork #mascotBalanceAnchor{right:7px;bottom:5px;top:auto}
+.dashboard-balance-support{margin-bottom:8px}
+.transfer-channel-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.transfer-channel-heading h2{margin:0}
+.transfer-channel-view{font-size:10px;text-align:right}
+`;
+document.head.append(dashboardPaymentStyle);
 let transferActive=0,transferDialog=null,transferReturnFocus=null,transferGesture=null,transferDragFrame=null;
 function transferPositionCards(drag=0){if(!transferDialog)return;transferDialog.querySelectorAll('.transfer-card').forEach((card,index)=>{let distance=(index-transferActive+5)%5;if(distance>2)distance-=5;const active=distance===0;card.classList.toggle('active',active);card.setAttribute('aria-hidden',String(!active));card.inert=!active;card.style.zIndex=String(5-Math.abs(distance));card.style.setProperty('--card-x',(distance*21+(active?drag:drag*.15))+'px');card.style.setProperty('--card-turn',(distance*3+(active?drag/45:0))+'deg');card.style.setProperty('--card-scale',String(1-Math.abs(distance)*.055));card.style.setProperty('--card-opacity',Math.abs(distance)>1?'.3':'.65');});transferDialog.querySelectorAll('.transfer-dot').forEach((dot,index)=>dot.setAttribute('aria-current',index===transferActive?'true':'false'));transferDialog.querySelector('.transfer-position').textContent=(transferActive+1)+' of 5';transferDialog.querySelector('.transfer-live').textContent=transferAccounts[transferActive].name+' transfer account, '+(transferActive+1)+' of 5';transferDialog.querySelector('.transfer-save').setAttribute('aria-label','Download '+transferAccounts[transferActive].name+' QR code');}
 function selectTransferCard(index){transferActive=(index+5)%5;transferPositionCards();}
