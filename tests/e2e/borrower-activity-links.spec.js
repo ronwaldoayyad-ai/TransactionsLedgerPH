@@ -37,6 +37,17 @@ test('installment activity opens its own Loan Schedule with keyboard activation'
  await fixture(page);await page.locator('[data-staging-transaction-id="activity-installment"]').press(' ')
  await expect(page.locator('#app')).toContainText('Fixture loan');await expect(page.locator('#app')).toContainText('Installment Schedule')
 })
+test('Loan Summary stays inside the disclosure card on a narrow phone',async({page})=>{
+ await page.setViewportSize({width:320,height:740})
+ await fixture(page)
+ await page.locator('[data-staging-transaction-id="activity-installment"]').press(' ')
+ const summary=page.locator('.disclosure .download-file-action')
+ await expect(summary).toBeVisible()
+ expect(await summary.evaluate(button=>{
+  const box=button.getBoundingClientRect(),card=button.closest('.disclosure').getBoundingClientRect()
+  return box.left>=card.left+8&&box.right<=card.right-8
+ })).toBe(true)
+})
 test('Installment Schedule Back restores the dashboard balance view',async({page})=>{
  await fixture(page)
  await page.evaluate(()=>{
@@ -83,15 +94,11 @@ test('Quick Access replaces the orb and opens all three existing shortcuts',asyn
  await expect(page.locator('#accountFinder.finder-compact')).toHaveCount(0)
  await trigger.click()
  const finder=menu.getByRole('button',{name:'Finder',exact:true})
- const recent=menu.getByRole('button',{name:'Recent Payments',exact:true})
- const close=menu.getByRole('button',{name:'Close Quick Access'})
  const lender=menu.getByRole('button',{name:/Message Lender/i})
  const assistant=menu.getByRole('button',{name:'Pawcheebels',exact:true})
  await expect(finder).toBeVisible()
- await expect.poll(async()=>{
-  const [a,b,c,d,e]=await Promise.all([finder,recent,lender,close,assistant].map(button=>button.boundingBox()))
-  return a.y+a.height<b.y&&c.x+c.width<d.x&&d.x+d.width<e.x
- }).toBe(true)
+ await expect(menu.getByRole('button')).toHaveCount(9)
+ await expect(menu.getByRole('button',{name:/Close/i})).toHaveCount(0)
  await finder.click()
  await expect(page.locator('#finderInput')).toBeVisible()
  await trigger.click()
@@ -102,7 +109,7 @@ test('Quick Access replaces the orb and opens all three existing shortcuts',asyn
  await expect(page.locator('#chatDraft')).toBeVisible()
 })
 
-test('Recent Payments is centered across phone sizes',async({page})=>{
+test('Quick Access opens a bottom sheet above a bordered nav across phone sizes',async({page})=>{
  await fixture(page)
  for(const width of [320,390,430]){
   await page.setViewportSize({width,height:844})
@@ -112,22 +119,26 @@ test('Recent Payments is centered across phone sizes',async({page})=>{
    const iconRect=icon.getBoundingClientRect(),barRect=bar.getBoundingClientRect()
    return {centered:Math.abs(iconRect.left+iconRect.width/2-barRect.left-barRect.width/2)<1,
     floats:iconRect.top<barRect.top,round:getComputedStyle(icon).borderRadius,
-    cutout:getComputedStyle(bar,'::before').maskImage.startsWith('radial-gradient')}
+    cutout:getComputedStyle(bar,'::before').maskImage.startsWith('radial-gradient'),border:getComputedStyle(bar,'::before').borderTopWidth}
   })
-  expect(layout).toEqual({centered:true,floats:true,round:'50%',cutout:true})
+  expect(layout).toEqual({centered:true,floats:true,round:'50%',cutout:true,border:'1px'})
   await payments.click();await expect(page.locator('#paymentFanDialog')).toHaveAttribute('data-phase','open')
-  const shortcut=page.getByRole('button',{name:'Recent Payments',exact:true})
-  await expect(shortcut).toBeVisible()
-  const recentIcon=shortcut.locator('.payment-fan-icon')
-  await expect(recentIcon).toHaveCSS('border-radius','50%')
-  await expect(recentIcon.locator('svg')).toBeVisible()
-  await expect.poll(()=>recentIcon.evaluate(el=>el.offsetWidth)).toBe(await page.locator('.payment-fan-action .payment-fan-icon').first().evaluate(el=>el.offsetWidth))
-  await expect.poll(()=>shortcut.evaluate(el=>{
-   const button=el.getBoundingClientRect(),dialog=el.closest('dialog').getBoundingClientRect()
-   return Math.abs(button.left+button.width/2-dialog.left-dialog.width/2)
-  })).toBeLessThan(1)
-  await expect(page.locator('.payment-fan-brand')).toHaveCount(0)
-  await page.locator('.payment-fan-close').click();await expect(page.locator('#paymentFanDialog')).not.toBeVisible()
+  const menu=page.getByRole('dialog',{name:'Quick Access'})
+  const icons=menu.locator('.payment-fan-icon')
+  await expect(icons).toHaveCount(9)
+  expect(await icons.evaluateAll(items=>new Set(items.map(icon=>icon.offsetWidth)).size)).toBe(1)
+  await expect.poll(()=>menu.locator('.quick-access-sheet').evaluate(el=>Math.abs(el.getBoundingClientRect().bottom-innerHeight))).toBeLessThan(1)
+  if(width===320){
+   await menu.locator('header').evaluate(header=>{
+    const touch=y=>new Touch({identifier:1,target:header,clientX:160,clientY:y})
+    for(const [type,touches] of [['touchstart',[touch(100)]],['touchmove',[touch(200)]],['touchend',[]]]){
+     header.dispatchEvent(new TouchEvent(type,{touches,bubbles:true,cancelable:true}))
+    }
+   })
+  }else await page.mouse.click(10,10)
+  await expect(menu).not.toBeVisible()
+  await expect(payments).toBeFocused()
+
  }
 })
 
