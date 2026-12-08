@@ -2,14 +2,14 @@
 const statementDatePattern=/^\d{4}-\d{2}-\d{2}$/;
 const statementMonthOptions=[3,6,12,18,24].map(month=>[String(month),month+' months']).concat([['all','All time']]);
 let statementDateOwner=null,statementDateMode='selected',statementSelectedDates=new Set();
-let statementFrom='',statementTo='',statementMonths='3';
+let statementFrom='',statementTo='',statementMonths='3',statementSort='newest';
 function statementAvailableDates(){
  return [...new Set(stagingRows().map(row=>row.dueDate).filter(date=>statementDatePattern.test(date)))].sort();
 }
 function statementDateSelection(){
  const owner=stagingData?.user?.id||null;
  if(owner!==statementDateOwner){
-  statementDateOwner=owner;statementDateMode='selected';statementFrom='';statementTo='';statementMonths='3';
+  statementDateOwner=owner;statementDateMode='selected';statementFrom='';statementTo='';statementMonths='3';statementSort='newest';expandedLists.invoiceItems=false;
   const dates=statementAvailableDates(),today=localToday();
   const first=dates.find(date=>date>=today)||dates.at(-1);
   statementSelectedDates=new Set(first?[first]:[]);
@@ -46,13 +46,63 @@ invoiceRows=()=>{
   status:labels[t.status]||stagingStatus(t),paidDate:htmlSafe(t.datePaid||'—'),dueDate:t.dueDate
  }));
 };
+renderInvoiceItems=()=>{
+ const host=document.querySelector('#invoiceItems');if(!host)return;
+ const rows=invoiceRows(),direction=statementSort==='oldest'?1:-1;
+ rows.sort((a,b)=>direction*(a.transactionDate.localeCompare(b.transactionDate)||a.dueDate.localeCompare(b.dueDate)));
+ const renderRow=row=>{
+  const tone={Paid:'paid',Unpaid:'upcoming',Refunded:'refunded',Cancelled:'cancelled'}[row.status]||'upcoming';
+  return '<div class="invoice-row statement-transaction"><div><b>'+row.description+'</b><small>Txn '+row.transactionDate+' · Due '+stagingDate(row.dueDate)+'</small>'+(row.paidDate!=='—'?'<small>Paid '+row.paidDate+'</small>':'')+'</div><div class="statement-transaction-value"><span class="transaction-status-tag status-'+tone+'">'+htmlSafe(row.status)+'</span><b>'+cash(row.amount)+'</b></div></div>';
+ };
+ document.querySelector('#invoiceCount').textContent=countLabel(rows.length,'transaction')+' included';
+ const sort='<label class="statement-sort">Sort transactions<select id="statementSort"><option value="newest"'+(statementSort==='newest'?' selected':'')+'>Newest</option><option value="oldest"'+(statementSort==='oldest'?' selected':'')+'>Oldest</option></select></label>';
+ host.innerHTML=sort+(rows.length?'<div class="invoice-table">'+pagedBorrowerRows('invoiceItems',rows,renderRow)+'</div>':'<div class="invoice-empty">No transactions match these filters. Try a different status or inclusion option.</div>');
+ host.querySelector('#statementSort').onchange=event=>{statementSort=event.target.value;refreshStatementItems();host.querySelector('#statementSort')?.focus({preventScroll:true});};
+ const paid=rows.reduce((sum,row)=>sum+(row.status==='Paid'?Number(row.amount)||0:0),0);
+ document.querySelector('#invoiceTotals').innerHTML='<div class="invoice-sum"><span>Amount paid to date</span><b>'+cash(paid)+'</b></div><div class="invoice-sum final"><span>Total amount due</span><b>'+cash(invoiceAmountDue(rows))+'</b></div>';
+ document.querySelector('#generateInvoice').disabled=!rows.length;
+};
+const statementDayMilliseconds=86400000;
+const statementDayNumber=date=>Date.parse(date+'T00:00:00Z')/statementDayMilliseconds;
+const statementDayDate=day=>new Date(day*statementDayMilliseconds).toISOString().slice(0,10);
+function bindStatementRange(host){
+ const from=host.querySelector('#statementFromDate'),to=host.querySelector('#statementToDate');
+ const lower=host.querySelector('#statementFromSlider'),upper=host.querySelector('#statementToSlider');
+ const dates=statementAvailableDates();
+ if(!dates.length){lower.disabled=true;upper.disabled=true;}
+ function sync(){
+  const min=statementDayNumber(dates[0]),max=statementDayNumber(dates.at(-1));
+  if(!Number.isFinite(min))return;
+  for(const slider of [lower,upper]){slider.min=min;slider.max=max;}
+  lower.value=from.value?statementDayNumber(from.value):min;
+  upper.value=to.value?statementDayNumber(to.value):max;
+  lower.setAttribute('aria-valuetext',stagingDate(statementDayDate(Number(lower.value))));
+  upper.setAttribute('aria-valuetext',stagingDate(statementDayDate(Number(upper.value))));
+ }
+ function commit(){
+  statementFrom=from.value;statementTo=to.value;sync();refreshStatementItems();
+ }
+ from.onchange=commit;to.onchange=commit;
+ lower.oninput=()=>{
+  from.value=statementDayDate(Math.min(Number(lower.value),Number(upper.value)));
+  if(!to.value)to.value=statementDayDate(Number(upper.value));
+  sync();
+ };
+ upper.oninput=()=>{
+  to.value=statementDayDate(Math.max(Number(upper.value),Number(lower.value)));
+  if(!from.value)from.value=statementDayDate(Number(lower.value));
+  sync();
+ };
+ lower.onchange=commit;upper.onchange=commit;
+ sync();
+}
 function updateStatementDateFilters(){
  const selected=statementDateSelection(),host=document.querySelector('#statementDateFilters');
  if(!host)return;
  const modes=[['selected','Select due dates'],['range','Custom date range'],['recent','Preset period'],['all','All due dates']];
  host.innerHTML='<label class="statement-field">Date selection<select id="statementDateMode">'+modes.map(([mode,label])=>'<option value="'+mode+'"'+(mode===statementDateMode?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
   (statementDateMode==='selected'?'<div class="statement-dates" role="group" aria-label="Available due dates">'+statementAvailableDates().map(date=>'<label><input type="checkbox" value="'+date+'"'+(statementSelectedDates.has(date)?' checked':'')+'> '+htmlSafe(stagingDate(date))+'</label>').join('')+'</div><small>'+selected.dates.length+' selected</small>':
-  statementDateMode==='range'?'<div class="statement-range"><label class="statement-field">From due date<input type="date" id="statementFromDate" value="'+statementFrom+'"></label><label class="statement-field">To due date<input type="date" id="statementToDate" value="'+statementTo+'"></label></div><small id="statementRangeHint"></small>':
+  statementDateMode==='range'?'<div class="statement-range"><label class="statement-field">From due date<input type="date" id="statementFromDate" value="'+statementFrom+'"></label><label class="statement-field">To due date<input type="date" id="statementToDate" value="'+statementTo+'"></label></div><div class="statement-range-sliders"><label>Adjust start date<input type="range" id="statementFromSlider" step="1"></label><label>Adjust end date<input type="range" id="statementToSlider" step="1"></label></div><small id="statementRangeHint"></small>':
   statementDateMode==='recent'?'<div class="statement-period-current"><span>Period</span><button type="button" id="statementPresetTrigger" aria-haspopup="dialog">'+statementMonthOptions.find(([value])=>value===statementMonths)[1]+' <span aria-hidden="true">›</span></button></div>':'');
  host.querySelector('#statementDateMode').onchange=event=>{
   statementDateMode=event.target.value;applyStatementPeriod(true);
@@ -66,11 +116,7 @@ function updateStatementDateFilters(){
   if(input.checked)statementSelectedDates.add(input.value);else statementSelectedDates.delete(input.value);
   host.querySelector('small').textContent=statementDateSelection().dates.length+' selected';refreshStatementItems();
  });
- const fromInput=host.querySelector('#statementFromDate'),toInput=host.querySelector('#statementToDate');
- if(fromInput&&toInput){
-  const refresh=()=>{statementFrom=fromInput.value;statementTo=toInput.value;refreshStatementItems();};
-  fromInput.onchange=refresh;toInput.onchange=refresh;
- }
+ if(statementDateMode==='range')bindStatementRange(host);
  const hint=host.querySelector('#statementRangeHint');
  if(hint)hint.textContent=selected?'Both dates are included.':'Enter a start and end date in order.';
 }
@@ -156,6 +202,16 @@ statementFiltersStyle.textContent=`
 .statement-preset-wedge:is([aria-pressed="true"],:hover,:focus-visible){background:var(--blue);color:#fff}
 .statement-preset-close{position:absolute;left:50%;top:50%;translate:-50% -50%;width:34%;aspect-ratio:1;border:1px solid var(--line);border-radius:50%;background:var(--surface,#fff);color:var(--ink);font-size:12px;font-weight:700}
 .statement-preset-close:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.statement-field #statementDateMode,.statement-field #statementDateMode option{font-size:11px}
+.statement-sort{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 8px;font-size:11px}
+.statement-sort select{min-height:34px;padding:4px 8px;font:inherit;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:var(--surface,#fff)}
+.invoice-row.statement-transaction{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start}
+.statement-transaction>div:first-child{overflow-wrap:anywhere}
+.statement-transaction-value{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+.statement-transaction-value .transaction-status-tag{margin:0}
+.statement-range-sliders{display:grid;gap:3px;padding:8px 10px;margin:4px 0 6px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(160deg,var(--soft,#e8effa),var(--surface,#fff))}
+.statement-range-sliders label{display:grid;gap:2px;font-size:11px}
+.statement-range-sliders input{width:100%;height:26px;margin:0;accent-color:var(--blue)}
 .statement-range{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .statement-dates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-height:150px;overflow-y:auto}
 .statement-dates label{display:flex;align-items:center;gap:4px;min-width:0;min-height:34px;border:1px solid var(--line);border-radius:9px;padding:4px 5px;font-size:11px;line-height:1.2}
