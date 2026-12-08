@@ -304,7 +304,7 @@ test('balance-card artwork follows the selected scope and respects reduced motio
  await page.evaluate(()=>{
   mobileCall=async(action,{scope})=>{
    if(action!=='balance-artwork')throw Error('Unexpected action')
-   return {artwork:scope==='current'?{data:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',color:'#de7940'}:null}
+   return {artwork:scope==='current'?{data:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==',color:'#de7940'}:null}
   }
   setmode(0)
   go('balance')
@@ -312,7 +312,9 @@ test('balance-card artwork follows the selected scope and respects reduced motio
  const card=page.locator('[data-balance-artwork="current"]')
  await expect(card.locator('img')).toBeVisible()
  await expect(card).toHaveClass(/has-balance-artwork/)
- await expect.poll(()=>card.evaluate(el=>getComputedStyle(el).backgroundImage)).toContain('rgb(18, 37, 71)')
+ await expect.poll(()=>card.evaluate(el=>el.style.getPropertyValue('--balance-artwork-color'))).toBe('#000000')
+ await expect.poll(()=>card.evaluate(el=>getComputedStyle(el).backgroundImage)).toContain('rgb(0, 0, 0) 58%')
+ await expect(card.locator('img')).toHaveCSS('opacity','1')
  await expect(card).toContainText('Current Balance Due')
  await page.evaluate(()=>{goBack();setmode(1);go('balance')})
  const next=page.locator('[data-balance-artwork="next"]')

@@ -333,18 +333,36 @@ const balanceArtworkStyle=document.createElement('style');
 balanceArtworkStyle.textContent=`
 #app .balance[data-balance-artwork]{position:relative;isolation:isolate;overflow:hidden}
 #app .balance[data-balance-artwork].has-balance-artwork{
- background:linear-gradient(110deg,#122547,color-mix(in srgb,var(--balance-artwork-color) 48%,#132844))!important;
+ background:linear-gradient(90deg,color-mix(in srgb,var(--balance-artwork-color) 25%,#101f36) 0%,color-mix(in srgb,var(--balance-artwork-color) 35%,#101f36) 37%,var(--balance-artwork-color) 58%)!important;
  color:#fff
 }
+#app .balance[data-balance-artwork].has-balance-artwork::before,
+#app .balance[data-balance-artwork].has-balance-artwork::after{display:none}
 .balance-artwork-image{
- position:absolute;inset:0 0 0 auto;width:42%;height:100%;object-fit:contain;object-position:right center;
- pointer-events:none;opacity:.85;z-index:-1;
- -webkit-mask-image:linear-gradient(to right,transparent 0%,#000 37%,#000 91%,transparent 100%);
- mask-image:linear-gradient(to right,transparent 0%,#000 37%,#000 91%,transparent 100%)
+ position:absolute;right:0;top:50%;translate:0 -50%;width:auto;height:auto;max-width:42%;max-height:100%;
+ pointer-events:none;z-index:-1;
+ -webkit-mask-image:linear-gradient(to right,transparent,#000 34%);
+ mask-image:linear-gradient(to right,transparent,#000 34%)
 }
 @media(prefers-reduced-motion:reduce){.balance-artwork-image{display:none}}
 `;
 document.head.append(balanceArtworkStyle);
+
+function balanceArtworkEdgeColor(image,fallback){
+ try{
+  const canvas=document.createElement('canvas');canvas.width=4;canvas.height=32;
+  const context=canvas.getContext('2d',{willReadFrequently:true});
+  context.drawImage(image,0,0,Math.max(1,Math.round(image.naturalWidth*.06)),image.naturalHeight,0,0,4,32);
+  const {data}=context.getImageData(0,0,4,32),channels=[[],[],[]];
+  for(let i=0;i<data.length;i+=4){
+   if(data[i+3]<224)continue;
+   for(let c=0;c<3;c++)channels[c].push(data[i+c]);
+  }
+  if(channels[0].length<16)return fallback;
+  // Median edge pixels discount bright details that touch the frame's border.
+  return '#'+channels.map(values=>values.sort((a,b)=>a-b)[Math.floor(values.length/2)].toString(16).padStart(2,'0')).join('');
+ }catch{return fallback;}
+}
 
 function updateBorrowerBalanceArtwork(){
  const owner=stagingData?.user?.id||null;
@@ -362,7 +380,7 @@ function updateBorrowerBalanceArtwork(){
   const image=document.createElement('img');image.alt='';image.className='balance-artwork-image';image.decoding='async';
   image.addEventListener('load',()=>{
    if(!card.isConnected||balanceMotionPreference.matches)return;
-   card.style.setProperty('--balance-artwork-color',artwork.color);card.classList.add('has-balance-artwork');
+   card.style.setProperty('--balance-artwork-color',balanceArtworkEdgeColor(image,artwork.color));card.classList.add('has-balance-artwork');
   },{once:true});
   image.addEventListener('error',()=>image.remove(),{once:true});
   image.src=artwork.data;card.append(image);
