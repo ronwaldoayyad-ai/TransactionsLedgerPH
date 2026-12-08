@@ -28,12 +28,13 @@ dashboard=()=>{
  const mascot=card.querySelector('#mascotBalanceAnchor'),credit=card.querySelector('.account-credit-summary');
  const next=mode===1,label=next?'Next Balance Due':'Current Balance Due',due=transferPayByDate();
  card.dataset.balanceArtwork=next?'next':'current';card.classList.add('dashboard-payment-card');
- card.innerHTML='<div class="balance-content dashboard-payment-copy"><div class="label">'+label+'</div><div class="big"><span class="balance-amount-value">'+cash(stagingTotal())+'</span></div>'+
-  (due?'<div class="dashboard-payment-date">'+(next?'Next due date':'Current due date')+' · '+htmlSafe(stagingDate(due))+'</div>':'')+
-  '<button type="button" class="balance-count" onclick="go(\'balance\')">'+countLabel(stagingDue().length,'item')+' in this balance <span aria-hidden="true">›</span></button></div>';
+ card.innerHTML='<div class="balance-content dashboard-payment-main"><div class="dashboard-payment-copy"><div class="label dashboard-payment-title">'+label+dashboardBalanceStatusHTML()+'</div><div class="big"><span class="balance-amount-value">'+cash(stagingTotal())+'</span></div>'+
+  '<button type="button" class="balance-count" onclick="go(\'balance\')">'+countLabel(stagingDue().length,'item')+' in this balance <span aria-hidden="true">›</span></button>'+
+  (due?'<div class="dashboard-payment-date">'+(next?'Next Due Date':'Current Due Date')+': <b>'+htmlSafe(stagingDate(due))+'</b></div>':'')+'</div></div>'+
+  '<div class="balance-foot dashboard-payment-footer"><span>'+borrowerAccountDisplayHTML()+'</span><button type="button" class="dashboard-balance-hint" onclick="toggleDashboardPaymentCard()" aria-label="Switch Dashboard balance view">Swipe to switch <span aria-hidden="true">↔</span></button></div>';
  if(mascot)card.append(mascot);
- card.insertAdjacentHTML('afterend','<div class="dashboard-balance-support"><button type="button" class="due-detail-hint dashboard-balance-hint" onclick="toggleDashboardPaymentCard()" aria-label="Switch Dashboard balance view">Swipe the card to switch balances</button></div>'+transferChannelsHTML());
- if(credit)host.querySelector('.dashboard-balance-support').append(credit);
+ if(credit)card.querySelector('.dashboard-payment-footer').before(credit);
+ card.insertAdjacentHTML('afterend',transferChannelsHTML());
  return host.innerHTML;
 };
 function toggleDashboardPaymentCard(){
@@ -50,7 +51,15 @@ dashboardPaymentStyle.textContent=`
 .dashboard-payment-card .balance-count{white-space:normal;text-align:left;max-width:100%}
 .dashboard-payment-card #mascotBalanceAnchor{position:absolute;right:10px;top:8px}
 .dashboard-payment-card.has-balance-artwork #mascotBalanceAnchor{right:7px;bottom:5px;top:auto}
-.dashboard-balance-support{margin-bottom:8px}
+.dashboard-payment-main{position:relative;isolation:isolate}
+.dashboard-payment-copy{position:relative;z-index:1}
+.dashboard-payment-title{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.dashboard-payment-title .balance-status-badge{font-size:8px;white-space:nowrap}
+.dashboard-payment-card .balance-count{padding:3px 0;border:0;background:none;text-decoration:underline}
+.dashboard-payment-card .dashboard-payment-footer{margin-top:9px;flex-wrap:wrap}
+.dashboard-payment-card .account-credit-summary{color:#fff}
+.dashboard-balance-hint{border:0;background:transparent;color:inherit;font:inherit;font-size:10px;padding:3px 0;cursor:pointer;white-space:nowrap}
+.dashboard-balance-hint span{font-size:13px}
 .transfer-channel-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .transfer-channel-heading h2{margin:0}
 .transfer-channel-view{font-size:10px;text-align:right}
