@@ -137,9 +137,17 @@ function openStatementPresetMenu(){
  }).join('');
  dialog.innerHTML='<h2 id="statementPresetHeading">Preset period</h2><div class="statement-preset-wheel">'+wedges+'<button type="button" class="statement-preset-close">Close</button></div>';
  const close=dialog.querySelector('.statement-preset-close');
- close.onclick=()=>dialog.close();
+ function dismiss(){
+  if(dialog.classList.contains('is-closing'))return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){dialog.close();return;}
+  dialog.classList.add('is-closing');
+  setTimeout(()=>{if(dialog.open)dialog.close();},360);
+ }
+ close.onclick=dismiss;
+ dialog.addEventListener('cancel',event=>{event.preventDefault();dismiss();});
  dialog.querySelectorAll('[data-period]').forEach(button=>button.onclick=()=>{
-  statementMonths=button.dataset.period;applyStatementPeriod(true);dialog.close();
+  if(dialog.classList.contains('is-closing'))return;
+  statementMonths=button.dataset.period;applyStatementPeriod(true);dismiss();
  });
  dialog.addEventListener('close',()=>{
   dialog.remove();
@@ -194,6 +202,15 @@ statementFiltersStyle.textContent=`
 .statement-period-current button{min-height:36px;padding:5px 10px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);font:inherit;cursor:pointer}
 .statement-preset-dialog{box-sizing:border-box;width:min(354px,calc(100vw - 24px),calc(100dvh - 80px));padding:12px;border:1px solid var(--line);border-radius:24px;background:var(--surface,#fff);color:var(--ink);text-align:center}
 .statement-preset-dialog::backdrop{background:#0f203b91;backdrop-filter:blur(5px)}
+.statement-preset-dialog[open]{animation:statement-preset-enter 440ms cubic-bezier(.2,.75,.25,1) both}
+.statement-preset-dialog[open]::backdrop{animation:statement-preset-fade 440ms ease both}
+.statement-preset-dialog[open].is-closing{animation:statement-preset-exit 360ms ease-in both}
+.statement-preset-dialog[open].is-closing::backdrop{animation:statement-preset-fade-out 360ms ease-in both}
+@keyframes statement-preset-enter{from{opacity:0;transform:translateY(8px) scale(.92)}to{opacity:1;transform:none}}
+@keyframes statement-preset-exit{from{opacity:1;transform:none}to{opacity:0;transform:translateY(8px) scale(.92)}}
+@keyframes statement-preset-fade{from{opacity:0}to{opacity:1}}
+@keyframes statement-preset-fade-out{from{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.statement-preset-dialog[open],.statement-preset-dialog[open]::backdrop{animation:none}}
 .statement-preset-dialog h2{font-size:14px;margin:0 0 6px}
 .statement-preset-wheel{position:relative;width:100%;aspect-ratio:1}
 .statement-preset-wheel button{cursor:pointer;font-family:inherit;line-height:1.15}
@@ -213,6 +230,9 @@ statementFiltersStyle.textContent=`
 .statement-range-sliders label{display:grid;gap:2px;font-size:11px}
 .statement-range-sliders input{width:100%;height:26px;margin:0;accent-color:var(--blue)}
 .statement-range{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.statement-range input[type="date"]{display:block;-webkit-appearance:none;appearance:none;min-inline-size:0;max-inline-size:100%;width:100%;font-size:12px}
+.statement-range input[type="date"]::-webkit-date-and-time-value{min-width:0;text-align:left}
+@media(max-width:360px){.statement-range{grid-template-columns:minmax(0,1fr);gap:0}}
 .statement-dates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-height:150px;overflow-y:auto}
 .statement-dates label{display:flex;align-items:center;gap:4px;min-width:0;min-height:34px;border:1px solid var(--line);border-radius:9px;padding:4px 5px;font-size:11px;line-height:1.2}
 .statement-dates input{margin:0;flex:none;width:13px;height:13px}
