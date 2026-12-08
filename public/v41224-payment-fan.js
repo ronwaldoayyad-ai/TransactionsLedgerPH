@@ -5,13 +5,16 @@
  const svg=key=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[key]+'"/></svg>';
  let dialog=null,phase='closed',owner=null,openedPage=null,trigger=null,returnFocus=null,timer=0,frame=0,generation=0,resizeFrame=0;
  const eligible=()=>borrowerShortcutsVisible()&&!!quickAccessTrigger();
- function shortcut(key,label){
-  return '<button type="button" class="payment-fan-utility utility-'+key+'" data-fan-page="'+key+'"><span class="payment-fan-icon">'+dashboardOrbitSvg(key)+(key==='lender'?'<span class="quick-access-unread" hidden aria-hidden="true"></span>':'')+'</span><span class="payment-fan-label">'+label+'</span></button>';
+ function actionButton(action,index){
+  const {page,label,icon}=action;
+  const glyph=paths[icon]?svg(icon):dashboardOrbitSvg(icon);
+  const badge=page==='lender'?'<span class="quick-access-unread" hidden aria-hidden="true"></span>':'';
+  return '<button type="button" class="payment-fan-action" data-fan-page="'+page+'" style="--fan-delay:'+index*motion.stagger+'ms"><span class="payment-fan-icon">'+glyph+badge+'</span><span class="payment-fan-label">'+label+'</span></button>';
  }
  function ensure(){
   if(dialog)return;
   dialog=document.createElement('dialog');dialog.id='paymentFanDialog';dialog.className='payment-fan-dialog';dialog.dataset.phase='closed';dialog.setAttribute('aria-labelledby','paymentFanTitle');dialog.setAttribute('aria-modal','true');
-  dialog.innerHTML='<h2 id="paymentFanTitle" class="payment-fan-sr">Quick Access</h2><nav class="payment-fan-actions" aria-label="Quick Access shortcuts">'+PaymentFanCore.actions.map((a,i)=>'<button type="button" class="payment-fan-action" data-fan-page="'+a.page+'" style="--fan-delay:'+i*motion.stagger+'ms"><span class="payment-fan-icon">'+svg(a.icon)+'</span><span class="payment-fan-label">'+a.label+'</span></button>').join('')+'</nav>'+shortcut('finder','Finder')+shortcut('lender','Message Lender')+shortcut('assistant','Pawcheebels')+'<button type="button" class="payment-fan-recent" data-fan-page="recent-payments"><span class="payment-fan-icon">'+svg('history')+'</span><span class="payment-fan-label">Recent Payments</span></button><button type="button" class="payment-fan-close" aria-label="Close Quick Access" autofocus><span class="payment-finder-border" aria-hidden="true"></span><span class="payment-fan-x" aria-hidden="true">×</span><span class="payment-fan-close-label">Close</span></button>';
+  dialog.innerHTML='<h2 id="paymentFanTitle" class="payment-fan-sr">Quick Access</h2><nav class="payment-fan-actions" aria-label="Quick Access shortcuts">'+PaymentFanCore.actions.map(actionButton).join('')+'</nav><button type="button" class="payment-fan-close" aria-label="Close Quick Access" autofocus><span class="payment-finder-border" aria-hidden="true"></span><span class="payment-fan-x" aria-hidden="true">×</span><span class="payment-fan-close-label">Close</span></button>';
   // Owner preference: the explicit × closes; neither the backdrop nor Escape dismisses.
   dialog.addEventListener('cancel',event=>event.preventDefault());
   dialog.addEventListener('keydown',event=>{if(event.key!=='Tab')return;const buttons=[dialog.querySelector('.payment-fan-close'),...dialog.querySelectorAll('[data-fan-page]')].filter(button=>!button.disabled),index=buttons.indexOf(document.activeElement);event.preventDefault();buttons[(index+(event.shiftKey?-1:1)+buttons.length)%buttons.length].focus({preventScroll:true});});
@@ -20,12 +23,20 @@
  }
  function position(){
   if(!dialog?.open||!trigger)return;
-  const rect=(trigger.querySelector('.ni')||trigger).getBoundingClientRect(),view=window.visualViewport,width=view?.width||innerWidth,height=view?.height||innerHeight;
-  const geometry=PaymentFanCore.layout({width,height,anchorX:desktop.matches?width/2:rect.left+rect.width/2,anchorY:desktop.matches?height-62:rect.top+rect.height/2});
-  dialog.classList.toggle('is-compact',geometry.compact);dialog.classList.toggle('is-tiny',geometry.tiny);
-  const set=(name,value)=>dialog.style.setProperty('--fan-'+name,value+'px');set('anchor-x',geometry.anchorX);set('anchor-y',geometry.anchorY);set('icon-size',geometry.icon);set('label-gap',geometry.labelGap);set('brand-width',Math.max(84,geometry.logoWidth));set('brand-y',geometry.logoY);set('finder-y',geometry.finderY);set('side-x',geometry.sideX);
-  [...dialog.querySelectorAll('.payment-fan-action')].forEach((element,i)=>{const item=geometry.items[i];element.style.setProperty('--fan-x',item.x+'px');element.style.setProperty('--fan-y',item.y+'px');element.style.setProperty('--fan-label-width',item.labelWidth+'px');});
-
+  const view=window.visualViewport;
+  const geometry=PaymentFanCore.layout({width:view?.width||innerWidth,height:view?.height||innerHeight});
+  dialog.classList.toggle('is-compact',geometry.compact);
+  dialog.classList.toggle('is-tiny',geometry.tiny);
+  const set=(name,value)=>dialog.style.setProperty('--fan-'+name,value+'px');
+  set('anchor-x',geometry.anchorX+(view?.offsetLeft||0));
+  set('anchor-y',geometry.anchorY+(view?.offsetTop||0));
+  set('icon-size',geometry.icon);
+  set('label-width',geometry.labelWidth);
+  set('label-gap',geometry.labelGap);
+  dialog.querySelectorAll('.payment-fan-action').forEach((button,index)=>{
+   button.style.setProperty('--fan-x',geometry.items[index].x+'px');
+   button.style.setProperty('--fan-y',geometry.items[index].y+'px');
+  });
  }
  function queuePosition(){if(!resizeFrame)resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;position();});}
  function finish(destination){
@@ -48,7 +59,7 @@
   clearTimeout(timer);cancelAnimationFrame(frame);const current=++generation;
   if(phase==='closed'){trigger=quickAccessTrigger();returnFocus=trigger;owner=stagingData.user.id;openedPage=page;document.activeElement?.matches('input,textarea,select')&&document.activeElement.blur();dialog.dataset.phase='initial';removePawProactiveBubble();dialog.showModal();document.body.classList.add('payment-fan-visible');sync();}
   phase='opening';trigger.setAttribute('aria-expanded','true');dialog.querySelectorAll('[data-fan-page]').forEach(b=>b.disabled=false);position();
-  frame=requestAnimationFrame(()=>{if(current!==generation)return;phase='open';dialog.dataset.phase='open';queuePosition();dialog.querySelector('.payment-fan-close').focus({preventScroll:true});timer=setTimeout(()=>{if(current===generation)queuePosition()},motion.enter+4*motion.stagger+20);});
+  frame=requestAnimationFrame(()=>{if(current!==generation)return;phase='open';dialog.dataset.phase='open';queuePosition();dialog.querySelector('.payment-fan-close').focus({preventScroll:true});timer=setTimeout(()=>{if(current===generation)queuePosition()},motion.enter+(PaymentFanCore.actions.length-1)*motion.stagger+20);});
  }
  function sync(){
   const button=quickAccessTrigger();
