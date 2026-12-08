@@ -5,9 +5,10 @@
 // subtotal, amountPaid, processingFee, totalDue }.
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import { addDocumentWaves } from './documentWaves'
 import { BILLED_FROM, PAYMENT_OPTIONS } from './invoice'
 
-const NAVY = [30, 58, 138] // #1e3a8a
+const NAVY = [18, 63, 91] // #1e3a8a
 const SLATE = [100, 116, 139]
 const DARK = [15, 23, 42]
 
@@ -79,6 +80,7 @@ function drawWatermark(doc) {
 
 export function buildInvoiceDoc(invoice) {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' })
+  addDocumentWaves(doc)
   const W = doc.internal.pageSize.getWidth()
   const M = 40 // margin
   let y = 48

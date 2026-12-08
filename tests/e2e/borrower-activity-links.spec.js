@@ -98,6 +98,9 @@ test('receipt PDF aligns all submitted payment values to the same right edge',as
   amount:8317,paidDate:'2026-12-03',method:'Bank Transfer',reference:'R1234567890',
   status:'approved',items:[]
  }).text())
+ expect(pdf).toContain('1 0 0 -1 0 842 cm')
+ expect(pdf).toContain('552 100 498 96 455 65 c')
+ expect(pdf).toContain('43 742 97 746 140 777 c')
  const values=['PHP 8,317.00','2026-12-03','Bank Transfer','R1234567890']
  const widths=[49.808,40.912,50.240,50.256]
  const rows=Array.from(pdf.matchAll(/BT \/F[12] 8 Tf [\d. ]+ rg 1 0 0 1 ([\d.]+) (6(?:69|51|33|15)) Tm \(([^)]+)\) Tj/g))
@@ -331,4 +334,22 @@ test('balance-card artwork follows the selected scope and respects reduced motio
  await page.emulateMedia({reducedMotion:'reduce'})
  await expect(card.locator('img')).toHaveCount(0)
  await expect(card).not.toHaveClass(/has-balance-artwork/)
+})
+
+
+test('issued document waves are drawn behind every jsPDF page',async()=>{
+ const {jsPDF}=await import('jspdf')
+ const {addDocumentWaves}=await import('../../src/lib/documentWaves.js')
+ const document=new jsPDF({unit:'pt',format:'a4'})
+ addDocumentWaves(document)
+ document.text('First page content',40,100)
+ document.addPage()
+ document.text('Second page content',40,100)
+ const pdf=document.output()
+ const streams=[...pdf.matchAll(/\bstream\n([\s\S]*?)\nendstream/g)].map(match=>match[1])
+ expect(streams).toHaveLength(2)
+ for(const [index,content] of ['First page content','Second page content'].entries()){
+  expect((streams[index].slice(0,streams[index].indexOf(content)).match(/ c$/gm)||[]).length).toBeGreaterThanOrEqual(12)
+  expect(streams[index]).toContain(content)
+ }
 })

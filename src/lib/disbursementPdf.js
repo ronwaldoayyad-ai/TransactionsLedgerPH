@@ -10,9 +10,10 @@
 //     disbursementMode, deductionItems, acknowledgedAt, acknowledgedByName }
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import { addDocumentWaves } from './documentWaves'
 import { LENDER, DISBURSEMENT_MODES } from './disbursement'
 
-const NAVY = [30, 58, 138]
+const NAVY = [18, 63, 91]
 const SLATE = [100, 116, 139]
 const DARK = [15, 23, 42]
 
@@ -69,6 +70,7 @@ function drawWatermark(doc) {
 
 export function buildDisbursementDoc(d) {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' })
+  addDocumentWaves(doc)
   const W = doc.internal.pageSize.getWidth()
   const M = 40
   let y = 48
