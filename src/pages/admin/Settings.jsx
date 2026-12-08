@@ -4,6 +4,7 @@ import { releaseAccessEnabled, releaseAccessRequest } from '../../lib/releaseAcc
 import Icon from '../../components/Icon'
 import TelegramSettings from '../../components/TelegramSettings'
 import GroupLogoSettings from '../../components/admin/GroupLogoSettings'
+import BalanceArtworkSettings from '../../components/admin/BalanceArtworkSettings'
 import { MagneticDots } from '../../components/ProcessingFeedback'
 import './release-access.css'
 
@@ -112,6 +113,7 @@ export default function Settings() {
     </div>
     <TelegramSettings />
     <GroupLogoSettings />
+    <BalanceArtworkSettings />
     {change && <ReviewChange change={change} saving={saving} onCancel={() => setChange(null)} onConfirm={save} />}
   </div>
 }

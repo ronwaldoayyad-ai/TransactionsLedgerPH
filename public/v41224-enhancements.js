@@ -52,7 +52,7 @@ goBack=()=>{
  }
 };
 transactionBreakdownItems=()=>(page==='balance'?stagingBalanceRows():stagingDue()).map(t=>{const index=stagingIndex().loanIndexes.get(t.loanId);return payableBreakdownItem(htmlSafe(t.description),'Due '+stagingDate(t.dueDate),cash(t.amount),t.dueDate,'',index??null,'▣').replace(/<(div|button) /,'<$1 data-staging-transaction-id="'+htmlSafe(t.id)+'" ');});
-balance=()=>{const rows=stagingBalanceRows(),label=stagingBalanceScope==='all'?'Outstanding Balance':stagingBalanceScope?'Next Balance Due':'Current Balance Due';return '<button type="button" class="screen-back" onclick="goBack()"><span aria-hidden="true">‹</span> Back</button>'+head(label,'Items included in this balance view')+'<div class="glass balance"><div class="label">'+label+'</div><div class="big">'+cash(rows.reduce((sum,t)=>sum+t.amount,0))+'</div><div class="due">'+countLabel(rows.length,'item')+' in this balance</div></div><section class="section"><h2 style="margin-bottom:10px">Transactions Detailed Breakdown</h2><div class="glass">'+(rows.length?expandableRowsHTML('balanceBreakdown',transactionBreakdownItems(),5):'<div class="empty-state">No items in this balance view.</div>')+'</div></section><button class="primary" style="margin-top:18px" onclick="go(\'payment\')">Attach Proof of Payment</button>';};
+balance=()=>{const rows=stagingBalanceRows(),label=stagingBalanceScope==='all'?'Outstanding Balance':stagingBalanceScope?'Next Balance Due':'Current Balance Due';return '<button type="button" class="screen-back" onclick="goBack()"><span aria-hidden="true">‹</span> Back</button>'+head(label,'Items included in this balance view')+'<div class="glass balance"'+(stagingBalanceScope==='all'?'':' data-balance-artwork="'+(stagingBalanceScope?'next':'current')+'"')+'><div class="label">'+label+'</div><div class="big">'+cash(rows.reduce((sum,t)=>sum+t.amount,0))+'</div><div class="due">'+countLabel(rows.length,'item')+' in this balance</div></div><section class="section"><h2 style="margin-bottom:10px">Transactions Detailed Breakdown</h2><div class="glass">'+(rows.length?expandableRowsHTML('balanceBreakdown',transactionBreakdownItems(),5):'<div class="empty-state">No items in this balance view.</div>')+'</div></section><button class="primary" style="margin-top:18px" onclick="go(\'payment\')">Attach Proof of Payment</button>';};
 dashboardDueListHTML=()=>{
  const dates=[...new Set(stagingDue().map(t=>t.dueDate))].sort((a,b)=>b.localeCompare(a)),shown=dashboardDuesExpanded?dates:dates.slice(0,2);
  return '<div class="balance-due-list" aria-label="Due dates">'+shown.map(d=>'<div class="balance-due-row '+(d<localToday()?'past-due':'')+'"><span class="balance-due-dot"></span><span class="balance-due-label">'+(d<localToday()?'Past due':d===localToday()?'Due today':mode?'Next due':'Current due')+'</span><b>'+stagingDate(d)+'</b></div>').join('')+'</div>'+(dates.length>2?'<button type="button" class="balance-due-toggle" aria-expanded="'+dashboardDuesExpanded+'" onclick="toggleDashboardDues()">'+(dashboardDuesExpanded?'Show fewer due dates':'Show '+countLabel(dates.length-2,'more due date'))+'</button>':'');
@@ -325,3 +325,60 @@ render=()=>{
 };
 window.addEventListener('message',event=>{if(event.origin===location.origin&&event.source===parent&&event.data?.channel==='loanledger-v41224'&&event.data.type==='avatar-saved'){closeProfileAvatarPicker();profilePhotoMessage='Avatar preference saved.';toast('Avatar preference saved.');}});
 render();
+
+const balanceMotionPreference=matchMedia('(prefers-reduced-motion: reduce)');
+const balanceArtworkCache=new Map();
+let balanceArtworkOwner=null;
+const balanceArtworkStyle=document.createElement('style');
+balanceArtworkStyle.textContent=`
+#app .balance[data-balance-artwork]{position:relative;isolation:isolate;overflow:hidden}
+#app .balance[data-balance-artwork].has-balance-artwork{
+ background:linear-gradient(110deg,#122547,color-mix(in srgb,var(--balance-artwork-color) 48%,#132844))!important;
+ color:#fff
+}
+.balance-artwork-image{
+ position:absolute;inset:0 0 0 auto;width:42%;height:100%;object-fit:contain;object-position:right center;
+ pointer-events:none;opacity:.85;z-index:-1;
+ -webkit-mask-image:linear-gradient(to right,transparent 0%,#000 37%,#000 91%,transparent 100%);
+ mask-image:linear-gradient(to right,transparent 0%,#000 37%,#000 91%,transparent 100%)
+}
+@media(prefers-reduced-motion:reduce){.balance-artwork-image{display:none}}
+`;
+document.head.append(balanceArtworkStyle);
+
+function updateBorrowerBalanceArtwork(){
+ const owner=stagingData?.user?.id||null;
+ if(owner!==balanceArtworkOwner){balanceArtworkCache.clear();balanceArtworkOwner=owner;}
+ const card=page==='balance'?document.querySelector('#app [data-balance-artwork]'):null,scope=card?.dataset.balanceArtwork;
+ if(!owner||!scope)return;
+ if(balanceMotionPreference.matches){
+  card.querySelector('.balance-artwork-image')?.remove();
+  card.classList.remove('has-balance-artwork');
+  card.style.removeProperty('--balance-artwork-color');
+  return;
+ }
+ const paint=artwork=>{
+  if(!artwork||card.querySelector('.balance-artwork-image'))return;
+  const image=document.createElement('img');image.alt='';image.className='balance-artwork-image';image.decoding='async';
+  image.addEventListener('load',()=>{
+   if(!card.isConnected||balanceMotionPreference.matches)return;
+   card.style.setProperty('--balance-artwork-color',artwork.color);card.classList.add('has-balance-artwork');
+  },{once:true});
+  image.addEventListener('error',()=>image.remove(),{once:true});
+  image.src=artwork.data;card.append(image);
+ };
+ const cached=balanceArtworkCache.get(scope);
+ if(cached?.expires>Date.now()){paint(cached.artwork);return;}
+ if(cached?.pending)return;
+ const pending={pending:true};
+ balanceArtworkCache.set(scope,pending);
+ mobileCall('balance-artwork',{scope},{timeoutMs:20000}).then(({artwork})=>{
+  if(owner!==balanceArtworkOwner||balanceArtworkCache.get(scope)!==pending)return;
+  const valid=artwork&&typeof artwork.data==='string'&&/^data:image\/gif;base64,[a-z0-9+/=]+$/i.test(artwork.data)&&/^#[0-9a-f]{6}$/i.test(artwork.color);
+  balanceArtworkCache.set(scope,{artwork:valid?artwork:null,expires:Date.now()+60000});
+  updateBorrowerBalanceArtwork();
+ }).catch(()=>{if(balanceArtworkCache.get(scope)===pending)balanceArtworkCache.set(scope,{artwork:null,expires:Date.now()+15000});});
+}
+const renderBeforeBalanceArtwork=render;
+render=()=>{renderBeforeBalanceArtwork();updateBorrowerBalanceArtwork();};
+balanceMotionPreference.addEventListener('change',updateBorrowerBalanceArtwork);
