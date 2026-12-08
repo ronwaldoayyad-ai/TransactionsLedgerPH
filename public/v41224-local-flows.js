@@ -158,7 +158,7 @@ render=()=>{
  localFlowRender();mobileRestoreForm(formDraft);flowRenderedPage=page;mobileReadVisibleMessages();
  if(stagingData){
   if(page==='personalInfo'){const email=$('#info-email');if(email){email.disabled=true;email.title='Your lender manages the login email.';}document.querySelector('.info-profile-card small').innerHTML=borrowerAccountDisplayHTML('Account no.');}
-  if(page==='invoices'){document.querySelectorAll('button').forEach(b=>{if(b.getAttribute('onclick')==='generateInvoice()')b.textContent='Generate statement';});}
+  if(page==='invoices'){document.querySelectorAll('button').forEach(b=>{if(b.getAttribute('onclick')==='generateInvoice()')b.textContent='Generate and Download';});}
   if(page==='loan'&&!loanRequestsVisible())renderLoanRequestHistory();
   if(page==='loan'){const terms=$('#loanTermsModal p:nth-of-type(2)');if(terms)terms.textContent='Monthly add-on rates: '+loanTerms.map(t=>t.months+' months '+Number(t.rate).toFixed(4)+'%').join(', ')+'.';}
   document.querySelectorAll('.chat-image-attachment').forEach(a=>{const row=a.closest('.chat-row'),id=row?.id.replace('chat-','');if(id){a.onclick=e=>{e.preventDefault();downloadChatAttachment(id)};const cached=mobileAttachmentUrls.get(id);if(cached&&cached.until>Date.now()){a.href=cached.url;a.querySelector('img').src=cached.url;}else mobileCall('attachment-url',{id}).then(r=>{mobileAttachmentUrls.set(id,{url:r.url,until:Date.now()+840000});if(a.isConnected){a.href=r.url;a.querySelector('img').src=r.url}}).catch(()=>{});}});
