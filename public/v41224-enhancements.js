@@ -333,7 +333,7 @@ const balanceArtworkStyle=document.createElement('style');
 balanceArtworkStyle.textContent=`
 #app .balance[data-balance-artwork]{position:relative;isolation:isolate;overflow:hidden}
 #app .balance[data-balance-artwork].has-balance-artwork{
- background:linear-gradient(110deg,#122547,color-mix(in srgb,var(--balance-artwork-color) 48%,#132844));
+ background:linear-gradient(110deg,#122547,color-mix(in srgb,var(--balance-artwork-color) 48%,#132844))!important;
  color:#fff
 }
 .balance-artwork-image{

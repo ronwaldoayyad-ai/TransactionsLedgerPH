@@ -312,6 +312,7 @@ test('balance-card artwork follows the selected scope and respects reduced motio
  const card=page.locator('[data-balance-artwork="current"]')
  await expect(card.locator('img')).toBeVisible()
  await expect(card).toHaveClass(/has-balance-artwork/)
+ await expect.poll(()=>card.evaluate(el=>getComputedStyle(el).backgroundImage)).toContain('rgb(18, 37, 71)')
  await expect(card).toContainText('Current Balance Due')
  await page.evaluate(()=>{goBack();setmode(1);go('balance')})
  const next=page.locator('[data-balance-artwork="next"]')
