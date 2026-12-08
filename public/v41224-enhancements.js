@@ -376,14 +376,22 @@ balanceArtworkStyle.textContent=`
 .balance-artwork-layer{position:absolute!important;inset:0;pointer-events:none;z-index:0!important}
 .balance-artwork-layer::after{content:"";position:absolute;inset:0 0 0 58%;background:linear-gradient(90deg,var(--balance-artwork-color),transparent 38%)}
 .balance-artwork-image{position:absolute;right:0;top:50%;transform:translateY(-50%);width:auto;height:auto;max-width:42%;max-height:100%}
-/* Keep the full artwork inside an inset, 75%-height area on the right. */
+/* Keep the artwork uncropped and feather the fitted image bounds. */
 #app .dashboard-payment-card.has-balance-artwork{
  background:linear-gradient(90deg,color-mix(in srgb,var(--balance-artwork-color) 25%,#101f36),color-mix(in srgb,var(--balance-artwork-color) 42%,#101f36) 36%,var(--balance-artwork-color) 53%)!important
 }
-.dashboard-payment-card .balance-artwork-layer{inset:12.5% 3% 12.5% 53%}
-.dashboard-payment-card .balance-artwork-layer::after{inset:0;background:linear-gradient(90deg,var(--balance-artwork-color),transparent 28%)}
-.dashboard-payment-card .balance-artwork-layer:has(canvas)::after{display:none}
-.dashboard-payment-card .balance-artwork-image{inset:0;width:100%;height:100%;max-width:none;max-height:none;transform:none;object-fit:contain;object-position:center right}
+.dashboard-payment-card .balance-artwork-layer{inset:7% 3% 18% 53%;container-type:size}
+.dashboard-payment-card .balance-artwork-layer::after{display:none}
+.dashboard-payment-card .balance-artwork-image{
+ width:min(100%,calc(100cqh * var(--balance-artwork-ratio)));height:auto;
+ max-width:100%;max-height:100%;object-fit:contain;object-position:center right;
+ --balance-artwork-fade-x:linear-gradient(to right,transparent,rgba(0,0,0,.38) 10%,#000 30%,#000 86%,transparent);
+ --balance-artwork-fade-y:linear-gradient(to bottom,transparent,#000 17%,#000 80%,transparent);
+ -webkit-mask-image:var(--balance-artwork-fade-x),var(--balance-artwork-fade-y);
+ -webkit-mask-composite:source-in;
+ mask-image:var(--balance-artwork-fade-x),var(--balance-artwork-fade-y);
+ mask-composite:intersect
+}
 @media(prefers-reduced-motion:reduce){.balance-artwork-layer{display:none}}
 `;
 document.head.append(balanceArtworkStyle);
@@ -421,6 +429,7 @@ function updateBorrowerBalanceArtwork(){
   const image=document.createElement('img');image.alt='';image.className='balance-artwork-image';
   image.addEventListener('load',()=>{
    if(!card.isConnected||balanceMotionPreference.matches)return;
+   layer.style.setProperty('--balance-artwork-ratio',String(image.naturalWidth/(entry.height||image.naturalHeight)));
    if(entry.delays)drawBalanceArtworkFrames(layer,image,entry);
    card.style.setProperty('--balance-artwork-color',balanceArtworkEdgeColor(image,entry.color,entry.height||image.naturalHeight));card.classList.add('has-balance-artwork');
   },{once:true});
