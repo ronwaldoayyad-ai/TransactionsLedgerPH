@@ -21,10 +21,10 @@ const renderBeforeRetailBrands=render;
 render=()=>{renderBeforeRetailBrands();decorateRetailLogos()};
 function proofSubmissionLogoHTML(){const svg=stagingData?.branding?.groupLogos?.find(r=>r.group_key==='payment_proof_submitted')?.svg,url=typeof GroupLogos!=='undefined'?GroupLogos.groupLogoUrl(svg):null;return retailLogoHTML({status:'group',name:'Payment Proof Submitted',url});}
 function proofSubmissionHistoryHTML(){
- if(!stagingData||!['All','Payments'].includes(hf))return '';
+ if(!stagingData||!['All','Proof of Payment'].includes(hf))return '';
  const proofs=(stagingData.payments||[]).filter(p=>!p.userId||p.userId===stagingData.user.id).slice().sort((a,b)=>String(b.submittedAt||'').localeCompare(String(a.submittedAt||''))||String(a.id).localeCompare(String(b.id)));if(!proofs.length)return '';
- const logo=proofSubmissionLogoHTML(),rows=proofs.map(p=>proofSubmissionActivityRow(p,logo||'▣'));
- return '<section class="section proof-submission-history" aria-label="Payment proof submissions"><div class="sectiontitle"><div><h2>Payment proof submissions</h2><small class="muted">Submission records only. Posted payments are listed separately.</small></div><span class="count">'+proofs.length+'</span></div><div class="glass">'+expandableRowsHTML('proof-submission-history',rows,5)+'</div></section>';
+ const logo=proofSubmissionLogoHTML();
+ return '<section class="section proof-submission-history" aria-label="Payment proof submissions"><div class="sectiontitle"><div><h2>Payment proof submissions</h2><small class="muted">Submission records only. Posted payments are listed separately.</small></div><span class="count">'+proofs.length+'</span></div><div class="glass">'+pagedBorrowerRows('proof-submission-history',proofs,p=>proofSubmissionActivityRow(p,logo||'▣'))+'</div></section>';
 }
-if(typeof history==='function'){const historyBeforeProofArtwork=history;history=()=>historyBeforeProofArtwork()+proofSubmissionHistoryHTML();}
+if(typeof history==='function'){const historyBeforeProofArtwork=history;history=()=>{const html=historyBeforeProofArtwork()+proofSubmissionHistoryHTML();return html.includes('<section')?html:html+'<p class="glass empty-state">No matching history records.</p>';};}
 if(stagingData)render();

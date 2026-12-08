@@ -198,3 +198,62 @@ test('the Payments shortcut focuses the newest submitted proof',async({page})=>{
  await page.getByRole('button',{name:'Recent Payments',exact:true}).click()
  await expect(page.locator('.activity-payment-target')).toContainText('MOST-RECENT')
 })
+
+async function checkBorrowerListPaging(panel,rowSelector){
+ const rows=panel.locator(rowSelector)
+ await expect(rows).toHaveCount(5)
+ for(const count of [15,25]){
+  await panel.getByRole('button',{name:'View More',exact:true}).click()
+  await expect(rows).toHaveCount(count)
+ }
+ await panel.getByRole('button',{name:'View All',exact:true}).click()
+ await expect(rows).toHaveCount(28)
+ await expect(panel.getByRole('button',{name:'View More',exact:true})).toHaveCount(0)
+ await panel.getByRole('button',{name:'Collapse All',exact:true}).click()
+ await expect(rows).toHaveCount(5)
+}
+test('History filters scroll in order and proof records paginate',async({page})=>{
+ await page.setViewportSize({width:390,height:740})
+ await fixture(page)
+ await page.evaluate(()=>{
+  const seed=stagingData.payments[0],txn=stagingData.transactions[0]
+  stagingData={...stagingData,payments:Array.from({length:28},(_,i)=>({...seed,id:'history-proof-'+i})),transactions:[
+   txn,{...txn,id:'history-straight',loanId:null,type:'Straight',description:'Direct fixture payment'}
+  ]}
+  disbursementRecords=[{id:'FIXTURE-DISBURSEMENT',date:'2026-11-02',release:'Disbursed',gross:1000,deductions:[]}]
+  go('history')
+ })
+ const filters=page.getByRole('group',{name:'Filter history'})
+ await expect(filters.getByRole('button')).toHaveText(['All','Payments','Fees','Account Credit','Proof of Payment','Installment Transactions','Straight Transactions','Disbursements'])
+ expect(await filters.evaluate(el=>({overflow:el.scrollWidth>el.clientWidth,oneLine:new Set([...el.children].map(b=>b.offsetTop)).size===1}))).toEqual({overflow:true,oneLine:true})
+ await filters.getByRole('button',{name:'Proof of Payment',exact:true}).click()
+ await checkBorrowerListPaging(page.locator('.proof-submission-history'),'[data-payment-proof-id]')
+ await filters.getByRole('button',{name:'Installment Transactions',exact:true}).click()
+ await expect(page.locator('#app')).toContainText('Fixture installment')
+ await expect(page.locator('#app')).not.toContainText('Direct fixture payment')
+ await filters.getByRole('button',{name:'Straight Transactions',exact:true}).click()
+ await expect(page.locator('#app')).toContainText('Direct fixture payment')
+ await expect(page.locator('#app')).not.toContainText('Fixture installment')
+ await filters.getByRole('button',{name:'Disbursements',exact:true}).click()
+ await expect(page.locator('#app')).toContainText('FIXTURE-DISBURSEMENT')
+ await expect(page.locator('#app')).not.toContainText('Direct fixture payment')
+})
+test('Installment and Straight Transactions open in batches and can collapse',async({page})=>{
+ await fixture(page)
+ await page.evaluate(()=>{
+  const seed=stagingData.transactions[0],loan=stagingData.loans[0]
+  stagingData={...stagingData,
+   loans:Array.from({length:28},(_,i)=>({...loan,id:'page-loan-'+i,label:'Cash Loan '+i,loanCategory:'cash_loan'})),
+   transactions:[
+    ...Array.from({length:28},(_,i)=>({...seed,id:'page-installment-'+i,loanId:'page-loan-'+i})),
+    ...Array.from({length:28},(_,i)=>({...seed,id:'page-straight-'+i,loanId:null,type:'Straight',description:'Straight transaction '+i}))
+   ]
+  }
+  excludeFullyPaidInstallments=false
+  go('installment')
+  setInstallmentPresentation('list')
+ })
+ await checkBorrowerListPaging(page.locator('[data-loan-category="cash_loan"]'),'.installment-group-row')
+ await page.evaluate(()=>go('straight'))
+ await checkBorrowerListPaging(page.locator('[data-transaction-group="straight"]'),'.transaction-row')
+})

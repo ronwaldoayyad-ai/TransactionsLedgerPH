@@ -153,7 +153,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-hm6h+sm2Pio1+s1ndZ7ZFE39x7+BDMs5sIpVPD1PudU='; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.brandfetch.io https://upload.wikimedia.org https://ckbpdrucyogsjatnmvvu.supabase.co https://lzprybrxhwktfxqvsbjk.supabase.co; font-src 'self' data: blob:; connect-src 'self' https://api.brandfetch.io https://cdn.brandfetch.io https://ckbpdrucyogsjatnmvvu.supabase.co https://lzprybrxhwktfxqvsbjk.supabase.co wss://ckbpdrucyogsjatnmvvu.supabase.co wss://lzprybrxhwktfxqvsbjk.supabase.co; worker-src 'self' blob:; frame-src 'self' blob:; media-src 'self' blob: data:; form-action 'self'; upgrade-insecure-requests"
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-0aLDnmYC4hdZrBog8Q+7EaJs+mLd3FBguAGfoXwJbQI='; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.brandfetch.io https://upload.wikimedia.org https://ckbpdrucyogsjatnmvvu.supabase.co https://lzprybrxhwktfxqvsbjk.supabase.co; font-src 'self' data: blob:; connect-src 'self' https://api.brandfetch.io https://cdn.brandfetch.io https://ckbpdrucyogsjatnmvvu.supabase.co https://lzprybrxhwktfxqvsbjk.supabase.co wss://ckbpdrucyogsjatnmvvu.supabase.co wss://lzprybrxhwktfxqvsbjk.supabase.co; worker-src 'self' blob:; frame-src 'self' blob:; media-src 'self' blob: data:; form-action 'self'; upgrade-insecure-requests"
         },
         {
           "key": "X-Content-Type-Options",
