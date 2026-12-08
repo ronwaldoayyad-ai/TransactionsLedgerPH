@@ -192,7 +192,14 @@ transactionItem=(icon,title,sub,amount,color='',kind='',status='',extraClass='',
  const value=cash(Math.abs(Number(amount)||0)),negative=Number(amount)<0;
  let markup=item(icon,title,sub,value,color).replace('<span class="amt">'+value+'</span>','<span class="amt'+(negative?' transaction-amount':'')+'">'+(negative?'-':'')+value+'</span>');
  if(negative)markup=markup.replace(/class="item\b/,'class="item payment-credit');
- if(extraClass)markup=markup.replace(/class="item\b([^"]*)"/,'class="item$1 '+extraClass+'"');return markup;
+ if(extraClass)markup=markup.replace(/class="item\b([^"]*)"/,'class="item$1 '+extraClass+'"');
+ const ledgerStatus=({'Payments':'Paid','Past Dues':'Past Due','Payment Received':'Paid','Refund Processed':'Refunded'})[status]||status||({'Payment Received':'Paid','Refund Processed':'Refunded'})[kind];
+ const statusTone=({'Paid':'paid','Upcoming':'upcoming','Past Due':'past-dues','Refunded':'refunded','Cancelled':'cancelled'})[ledgerStatus];
+ // Straight transaction list already inserts its own status tag.
+ if(statusTone&&!(page==='transactions'&&extraClass==='transaction-row')){
+  markup=markup.replace('</small></div>','</small></div><span class="transaction-status-tag status-'+statusTone+'">'+ledgerStatus+'</span>');
+ }
+ return markup;
 };
 // Sort raw dates and amounts; missing dates stay last in either date direction.
 function stagingCompareValues(a,b,sort=txSort){
@@ -223,8 +230,26 @@ installmentGroupCards=()=>{
   return '<section class="installment-category-section" data-loan-category="'+id+'"><div class="sectiontitle"><div class="transaction-group-heading"><h3>'+title+'</h3>'+transactionTotalHTML(displayedAmountTotal(bucket.map(entry=>entry.loan.principal)))+'</div><span class="count">'+bucket.length+'</span></div><div class="glass">'+(rows.length?expandableRowsHTML('installmentGroups-'+id,rows,5):'<div class="empty-state">No '+title.toLowerCase()+' to show.</div>')+'</div></section>';
  }).join('');return control+tabs+sections;
 };
+/* Match proof activity status/amount alignment for ledger rows. */
+const ledgerPillStyle=document.createElement('style');
+ledgerPillStyle.textContent=`
+.item:has(>.transaction-status-tag):not([data-payment-proof-id]){display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"icon title status" "icon dates amount";column-gap:10px;row-gap:3px}
+.item:has(>.transaction-status-tag):not([data-payment-proof-id])>.ico{grid-area:icon}
+.item:has(>.transaction-status-tag):not([data-payment-proof-id])>.itext{display:contents}
+.item:has(>.transaction-status-tag):not([data-payment-proof-id])>.itext>b{grid-area:title;min-width:0;overflow-wrap:anywhere}
+.item:has(>.transaction-status-tag):not([data-payment-proof-id])>.itext>small{grid-area:dates;margin:0}
+.item:has(>.transaction-status-tag):not([data-payment-proof-id])>.amt{grid-area:amount;justify-self:end;align-self:start}
+.item:has(>.transaction-status-tag):not([data-payment-proof-id])>.transaction-status-tag{grid-area:status;justify-self:end;margin:0}
+.item:has(>.transaction-status-tag):not([data-payment-proof-id])>.arrow{grid-column:3;justify-self:end}
+body.dark .transaction-status-tag.status-paid{background:#164337;color:#75e0bc}
+body.dark .transaction-status-tag.status-upcoming,body.dark .transaction-status-tag.status-past-dues{background:#49391e;color:#ffd390}
+body.dark .transaction-status-tag.status-refunded{background:#382950;color:#d6b6ff}
+body.dark .transaction-status-tag.status-cancelled{background:#472735;color:#ffaec1}
+`;
+document.head.append(ledgerPillStyle);
+
 const oldTransactions=transactions;
-transactions=()=>{const container=document.createElement('div');container.innerHTML=oldTransactions();const sections=[...container.querySelectorAll(':scope > .transaction-group')],straight=sections[0],installment=sections[1];if(straight&&installment){container.insertBefore(installment,straight);installment.querySelector('.transaction-count').textContent=stagingVisibleGroups().length;}return container.innerHTML;};
+transactions=()=>{const container=document.createElement('div');container.innerHTML=oldTransactions();const sections=[...container.querySelectorAll(':scope > .transaction-group')],straight=sections[0],installment=sections[1];if(straight&&installment){straight.querySelectorAll('.transaction-status-tag.status-past-dues').forEach(p=>{p.textContent='Past Due'});container.insertBefore(installment,straight);installment.querySelector('.transaction-count').textContent=stagingVisibleGroups().length;}return container.innerHTML;};
 straightTransactions=()=>{const host=document.createElement('div');host.innerHTML=transactions();return '<button type="button" class="screen-back" onclick="goBack()"><span aria-hidden="true">‹</span> Back</button>'+head('Straight Transactions','Your direct transactions')+host.querySelector('.transaction-tools').outerHTML+host.querySelector('.transaction-group[data-transaction-group="straight"]').outerHTML;};
 const oldHead=head;
 head=(title,subtitle='')=>oldHead(title,subtitle).replace('<i class="notification-unread-dot"></i>',unreadNotificationCount()?'<span class="notification-unread-count" aria-hidden="true">'+unreadNotificationCount()+'</span>':'');
