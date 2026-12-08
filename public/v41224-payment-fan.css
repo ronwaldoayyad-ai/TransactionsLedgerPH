@@ -13,7 +13,7 @@ body.payment-fan-visible{overflow:hidden}.payment-fan-sr{position:absolute;width
 .payment-fan-action:focus-visible{outline:0}.payment-fan-action:focus-visible .payment-fan-icon,.payment-fan-close:focus-visible{outline:3px solid #fff;outline-offset:5px}
 .payment-fan-dialog[data-phase=closing] :is(.payment-fan-action,.payment-fan-recent,.payment-fan-x){transition-duration:var(--fan-exit);transition-timing-function:ease-in;transition-delay:0ms}
 .payment-fan-dialog.is-compact .payment-fan-label{font-size:10px;line-height:12px}.payment-fan-dialog.is-tiny .payment-fan-label{font-size:9px;line-height:11px}
-.payment-fan-dialog.is-compact .payment-fan-close-label{left:68px;top:22px;white-space:nowrap}
+
 @media(prefers-reduced-motion:reduce){.payment-fan-dialog .payment-fan-action{transform:translate(var(--fan-x),var(--fan-y))!important;transition:opacity 120ms linear!important}.payment-fan-dialog .payment-fan-recent{transform:translate(-50%,-50%)!important;transition:opacity 120ms linear!important}.payment-fan-dialog .payment-fan-x{transform:none!important;transition:none!important}.payment-fan-dialog::backdrop{transition-duration:120ms}.payment-fan-close .payment-finder-border{animation:none!important}}
 
 /* Mask the bar surface only, so the center control and focus ring can float over it. */
@@ -63,3 +63,25 @@ body.payment-fan-visible{overflow:hidden}.payment-fan-sr{position:absolute;width
 .payment-fan-dialog[data-phase=open] .payment-fan-recent{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
 .payment-fan-recent:focus-visible{outline:0}
 .payment-fan-recent:focus-visible .payment-fan-icon{outline:3px solid #fff;outline-offset:5px}
+
+.payment-fan-utility{
+ position:absolute;left:var(--fan-anchor-x);top:var(--fan-anchor-y);width:92px;
+ margin:-22px 0 0 -46px;padding:0;border:0;background:none;color:#fff;
+ display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;
+ opacity:0;pointer-events:none;transform:translate(var(--utility-x,0px),var(--utility-y,0px)) scale(.85);
+ transition:opacity var(--fan-enter) ease,transform var(--fan-enter) var(--fan-easing);
+}
+.payment-fan-utility .payment-fan-icon{width:44px;height:44px;position:relative}
+.payment-fan-utility .payment-fan-icon svg{width:22px;height:22px}
+.utility-finder{--utility-y:var(--fan-finder-y)}
+.utility-lender{--utility-x:calc(-1 * var(--fan-side-x))}
+.utility-assistant{--utility-x:var(--fan-side-x)}
+.utility-lender .payment-fan-icon{background:linear-gradient(140deg,#17a9a2,#16766d)}
+.utility-assistant .payment-fan-icon{background:linear-gradient(140deg,#b955bd,#763baa)}
+.payment-fan-dialog[data-phase=open] .payment-fan-utility{opacity:1;pointer-events:auto;transform:translate(var(--utility-x,0px),var(--utility-y,0px)) scale(1)}
+.payment-fan-dialog[data-phase=closing] .payment-fan-utility{transition-duration:var(--fan-exit);transition-timing-function:ease-in}
+.payment-fan-utility:focus-visible{outline:0}
+.payment-fan-utility:focus-visible .payment-fan-icon{outline:3px solid #fff;outline-offset:5px}
+.quick-access-unread{position:absolute;top:-3px;right:-7px;min-width:18px;padding:3px;border-radius:12px;background:#ba173e;color:white;font:700 10px/1 system-ui}
+@media(max-height:339px){.payment-fan-utility{margin-top:-18px}.payment-fan-utility .payment-fan-icon{width:36px;height:36px}}
+@media(prefers-reduced-motion:reduce){.payment-fan-utility{transition:opacity 120ms linear!important;transform:translate(var(--utility-x,0px),var(--utility-y,0px))!important}}

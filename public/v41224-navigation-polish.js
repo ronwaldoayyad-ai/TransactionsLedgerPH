@@ -1,6 +1,4 @@
 // Notify the optional GPU border after the complete borrower/desktop render.
-const positionFinderBeforeNavigationPolish=positionFinder;
-positionFinder=()=>{if(finderCompact&&dashboardOrbitEligible())return;positionFinderBeforeNavigationPolish();};
 const renderBeforeNavigationPolish=render;
 function markCurrentBorrowerTab(){
  document.querySelectorAll('#nav button[data-page]').forEach(button=>{
