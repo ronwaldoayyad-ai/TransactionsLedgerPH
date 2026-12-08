@@ -272,6 +272,8 @@ ledgerPillStyle.textContent=`
 .item:has(>.transaction-status-tag):not([data-payment-proof-id])>.amt{grid-area:amount;justify-self:end;align-self:start}
 .item:has(>.transaction-status-tag):not([data-payment-proof-id])>.transaction-status-tag{grid-area:status;justify-self:end;margin:0}
 .item:has(>.transaction-status-tag):not([data-payment-proof-id])>.arrow{grid-column:3;justify-self:end}
+#app .history-installment-link{padding-block:10px}
+#app .history-installment-link>.arrow{display:none}
 body.dark .transaction-status-tag.status-paid{background:#164337;color:#75e0bc}
 body.dark .transaction-status-tag.status-upcoming,body.dark .transaction-status-tag.status-past-dues{background:#49391e;color:#ffd390}
 body.dark .transaction-status-tag.status-refunded{background:#382950;color:#d6b6ff}
