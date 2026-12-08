@@ -235,6 +235,6 @@ export default function VersionedBorrower({ children }) {
       <span className="min-w-0 break-words">Viewing as <strong>{app.session.user.name}</strong></span>
       <button type="button" className="min-h-10 shrink-0 rounded-lg bg-amber-900 px-3 py-2 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-900" onClick={()=>{app.stopViewAs();navigate('/admin/users')}}>Return to Admin view</button>
     </section>}
-    <iframe ref={frame} onLoad={()=>setReady(true)} title="LoanLedger PH · v4.12.24" allow="web-share" src="/borrower-v4.12.24.html" style={{flex:1,minHeight:0,width:'100%',border:0,background:'#101a31'}} />
+    <iframe ref={frame} onLoad={()=>setReady(true)} title="LoanLedger PH · v4.12.26" allow="web-share" src="/borrower-v4.12.24.html" style={{flex:1,minHeight:0,width:'100%',border:0,background:'#101a31'}} />
   </div>
 }
