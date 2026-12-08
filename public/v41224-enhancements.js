@@ -24,7 +24,7 @@ enhancementStyle.textContent=`
 `;
 document.head.appendChild(enhancementStyle);
 let installmentCategoryFilter='all';
-let stagingBalanceScope='all';
+let stagingBalanceScope='all',stagingBalanceOrigin='dashboard',returningToStagingBalance=false;
 const stagingBalanceRows=()=>stagingBalanceScope==='all'?stagingRows().filter(stagingOwed):stagingDue(stagingBalanceScope);
 const approvedPayableBreakdownItem=payableBreakdownItem;
 payableBreakdownItem=(...args)=>{
@@ -32,7 +32,25 @@ payableBreakdownItem=(...args)=>{
  return amount<0?html.replace(/\bbreakdown-past-due\s*/g,'').replace(/class="item\b/,'class="item payment-credit'):html;
 };
 const approvedGo=go;
-go=destination=>{if(destination==='balance'){stagingBalanceScope=page==='dashboard'?mode:'all';expandedLists.balanceBreakdown=false;}approvedGo(destination);};
+go=destination=>{
+ if(destination==='balance'&&page!=='balance'&&!returningToStagingBalance){
+  stagingBalanceOrigin=page;
+  stagingBalanceScope=page==='dashboard'?mode:'all';
+  expandedLists.balanceBreakdown=false;
+ }
+ approvedGo(destination);
+};
+const approvedGoBack=goBack;
+goBack=()=>{
+ if(page!=='installmentDetail'||previousPage!=='balance')return approvedGoBack();
+ returningToStagingBalance=true;
+ try{
+  approvedGoBack();
+  if(page==='balance')previousPage=stagingBalanceOrigin;
+ }finally{
+  returningToStagingBalance=false;
+ }
+};
 transactionBreakdownItems=()=>(page==='balance'?stagingBalanceRows():stagingDue()).map(t=>{const index=stagingIndex().loanIndexes.get(t.loanId);return payableBreakdownItem(htmlSafe(t.description),'Due '+stagingDate(t.dueDate),cash(t.amount),t.dueDate,'',index??null,'▣').replace(/<(div|button) /,'<$1 data-staging-transaction-id="'+htmlSafe(t.id)+'" ');});
 balance=()=>{const rows=stagingBalanceRows(),label=stagingBalanceScope==='all'?'Outstanding Balance':stagingBalanceScope?'Next Balance Due':'Current Balance Due';return '<button type="button" class="screen-back" onclick="goBack()"><span aria-hidden="true">‹</span> Back</button>'+head(label,'Items included in this balance view')+'<div class="glass balance"><div class="label">'+label+'</div><div class="big">'+cash(rows.reduce((sum,t)=>sum+t.amount,0))+'</div><div class="due">'+countLabel(rows.length,'item')+' in this balance</div></div><section class="section"><h2 style="margin-bottom:10px">Transactions Detailed Breakdown</h2><div class="glass">'+(rows.length?expandableRowsHTML('balanceBreakdown',transactionBreakdownItems(),5):'<div class="empty-state">No items in this balance view.</div>')+'</div></section><button class="primary" style="margin-top:18px" onclick="go(\'payment\')">Attach Proof of Payment</button>';};
 dashboardDueListHTML=()=>{
