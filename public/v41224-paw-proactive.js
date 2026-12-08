@@ -15,7 +15,7 @@ const pawProactiveMessages={
  ]
 };
 const pawProactiveStorage='loanledger-paw-proactive-v1';
-function pawProactiveLauncher(){return document.querySelector('#dashboardOrbitTrigger')||document.querySelector('.chat-widget-launcher');}
+function pawProactiveLauncher(){return typeof quickAccessTrigger==='function'?quickAccessTrigger():null;}
 let pawProactiveOwner=null,pawProactiveState=null,pawProactiveBridgeReady=!!stagingData,
  pawProactiveTimer=0,pawProactiveFrame=0,pawProactiveActive=null,
  pawProactiveWelcomeAt=0,pawProactiveLastActivity=Date.now(),pawProactiveLastMove=0;

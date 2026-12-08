@@ -74,6 +74,34 @@ test('the borrower navigation underlines the selected tab',async({page})=>{
  expect(await history.evaluate(button=>getComputedStyle(button,'::after').height)).toBe('3px')
 })
 
+test('Quick Access replaces the orb and opens all three existing shortcuts',async({page})=>{
+ await fixture(page)
+ const trigger=page.locator('#nav button[data-page="payment"]')
+ const menu=page.locator('#paymentFanDialog')
+ await expect(trigger).toHaveAccessibleName('Q.Access')
+ await expect(page.locator('#dashboardOrbit')).toHaveCount(0)
+ await expect(page.locator('#accountFinder.finder-compact')).toHaveCount(0)
+ await trigger.click()
+ const finder=menu.getByRole('button',{name:'Finder',exact:true})
+ const recent=menu.getByRole('button',{name:'Recent Payments',exact:true})
+ const close=menu.getByRole('button',{name:'Close Quick Access'})
+ const lender=menu.getByRole('button',{name:/Message Lender/i})
+ const assistant=menu.getByRole('button',{name:'Pawcheebels',exact:true})
+ await expect(finder).toBeVisible()
+ await expect.poll(async()=>{
+  const [a,b,c,d,e]=await Promise.all([finder,recent,lender,close,assistant].map(button=>button.boundingBox()))
+  return a.y+a.height<b.y&&c.x+c.width<d.x&&d.x+d.width<e.x
+ }).toBe(true)
+ await finder.click()
+ await expect(page.locator('#finderInput')).toBeVisible()
+ await trigger.click()
+ await assistant.click()
+ await expect(page.locator('#pawQuestion')).toBeVisible()
+ await trigger.click()
+ await lender.click()
+ await expect(page.locator('#chatDraft')).toBeVisible()
+})
+
 test('Recent Payments is centered across phone sizes',async({page})=>{
  await fixture(page)
  for(const width of [320,390,430]){
