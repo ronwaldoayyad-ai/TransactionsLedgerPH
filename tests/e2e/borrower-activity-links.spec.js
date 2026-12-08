@@ -257,3 +257,43 @@ test('Installment and Straight Transactions open in batches and can collapse',as
  await page.evaluate(()=>go('straight'))
  await checkBorrowerListPaging(page.locator('[data-transaction-group="straight"]'),'.transaction-row')
 })
+
+test('saved proof and confirmation offer in-app viewing and explicit downloads',async({page})=>{
+ await page.setViewportSize({width:390,height:740})
+ await fixture(page)
+ await page.evaluate(()=>{
+  const proof=stagingData.payments[0],receipt=recentPayments[0].acknowledgement
+  const url=URL.createObjectURL(acknowledgementPdf(receipt))
+  mobileCall=async(action,{id})=>{
+   if(action!=='proof-download'||id!==proof.id)throw Error('Unexpected document request')
+   return {url,name:'fixture-proof.pdf'}
+  }
+  openActivityPayment(proof.id)
+ })
+ const row=page.locator('.activity-payment-target')
+ await expect(row).toBeVisible()
+ const downloads=[]
+ page.on('download',download=>downloads.push(download.suggestedFilename()))
+ for(const [name,preview,filename] of [
+  ['Proof','canvas','fixture-proof.pdf'],
+  ['Confirmation','img','Payment-submission-AR-TEST.png']
+ ]){
+  const trigger=row.getByRole('button',{name:name+' options',exact:true})
+  await trigger.click()
+  const dialog=page.getByRole('dialog')
+  await expect(dialog.getByRole('button',{name:'View',exact:true})).toBeFocused()
+  await expect(dialog.getByRole('button',{name:'Download',exact:true})).toBeVisible()
+  await dialog.getByRole('button',{name:'View',exact:true}).click()
+  const media=dialog.locator(preview)
+  await expect(media).toBeVisible()
+  if(preview==='img')await expect.poll(()=>media.evaluate(el=>el.naturalWidth)).toBeGreaterThan(0)
+  else await expect(dialog.locator('.payment-document-pages [role=status]')).toHaveText('Page 1 of 1')
+  expect(downloads).toHaveLength(name==='Proof'?0:1)
+  await dialog.getByRole('button',{name:'Close'}).click()
+  await expect(trigger).toBeFocused()
+  await trigger.click()
+  const [download]=await Promise.all([page.waitForEvent('download'),dialog.getByRole('button',{name:'Download',exact:true}).click()])
+  expect(download.suggestedFilename()).toBe(filename)
+ }
+ expect(downloads).toHaveLength(2)
+})

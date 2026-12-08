@@ -29,7 +29,18 @@ downloadAppFile=async(source,name,typeHint='application/pdf',_preview=null,isCur
  await new Promise(resolve=>setTimeout(resolve,Math.max(0,600-(performance.now()-fileDownloadStartedAt))));
  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(!isCurrent()){anchor.remove();URL.revokeObjectURL(url);return false;}toast('Download started.');anchor.click();anchor.remove();return true;}catch(error){toast(error.message||'Unable to download. Please retry.');return false;}
 };
-downloadRecentPayment=async id=>{try{const result=await mobileCall('proof-download',{id}),response=await fetch(result.url);if(!response.ok)throw Error('Unable to download this proof.');return downloadAppFile(await response.blob(),result.name||'payment-proof');}catch(e){toast(e.message);return false;}};
+async function fetchSavedPaymentProof(id,signal){
+ const result=await mobileCall('proof-download',{id}),response=await fetch(result.url,{signal});
+ if(!response.ok)throw Error('Unable to open this proof.');
+ return {blob:await response.blob(),name:result.name||'payment-proof'};
+}
+downloadRecentPayment=async id=>{
+ const owner=paymentConfirmationOwner(),current=()=>owner&&owner===paymentConfirmationOwner();
+ try{
+  const {blob,name}=await fetchSavedPaymentProof(id);
+  return current()?downloadAppFile(blob,name,blob.type,null,current):false;
+ }catch(e){if(current())toast(e.message);return false;}
+};
 viewRecentPayment=downloadRecentPayment;
 showAcknowledgement=id=>{const record=recentPayments.find(p=>p.id===id);if(!record?.acknowledgement)return;closeAcknowledgement();const dialog=document.createElement('dialog');dialog.id='acknowledgementDialog';dialog.className='acknowledgement-dialog';dialog.dataset.recordId=id;dialog.innerHTML='<button class="ack-close" aria-label="Close acknowledgement" onclick="closeAcknowledgement()">×</button><h2>Acknowledgement receipt</h2><p>'+htmlSafe(record.acknowledgement.number)+'</p><p>This receipt acknowledges the submitted proof. Submission status: '+htmlSafe(record.status)+'.</p><button class="primary" onclick="downloadAcknowledgement(\''+htmlSafe(id)+'\')">Download PDF</button>';document.body.append(dialog);dialog.showModal();};
 viewAcknowledgement=downloadAcknowledgement;
