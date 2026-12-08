@@ -456,10 +456,10 @@
       "steps": [
         "On Dashboard, choose Current Balance Due or Next Balance Due, or swipe the card.",
         "Open View All to see the contributing transactions.",
-        "On either balance detail screen, tap the other balance above the card or swipe left for Next and right for Current. The amount, item count, and breakdown update together.",
+        "On either balance detail screen, swipe left for Next or right for Current, or tap the swipe hint below the card. The amount, item count, and breakdown update together.",
         "Use Back to return to the Dashboard."
       ],
-      "answer": "These are separate configured sets of dues; Next does not guarantee every listed date is in the future.\n\n1. On Dashboard, choose Current Balance Due or Next Balance Due, or swipe the card.\n2. Open View All to see the contributing transactions.\n3. On either balance detail screen, tap the other balance above the card or swipe left for Next and right for Current. The amount, item count, and breakdown update together.\n4. Use Back to return to the Dashboard.\n\nRemember: Your lender can configure included dates. Read the actual due dates rather than relying on the label alone.",
+      "answer": "These are separate configured sets of dues; Next does not guarantee every listed date is in the future.\n\n1. On Dashboard, choose Current Balance Due or Next Balance Due, or swipe the card.\n2. Open View All to see the contributing transactions.\n3. On either balance detail screen, swipe left for Next or right for Current, or tap the swipe hint below the card. The amount, item count, and breakdown update together.\n4. Use Back to return to the Dashboard.\n\nRemember: Your lender can configure included dates. Read the actual due dates rather than relying on the label alone.",
       "keywords": [
         "current",
         "next",

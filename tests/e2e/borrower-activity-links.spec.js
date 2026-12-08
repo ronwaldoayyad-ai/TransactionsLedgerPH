@@ -289,6 +289,10 @@ test('saved proof and confirmation offer in-app viewing and explicit downloads',
  })
  const row=page.locator('.activity-payment-target')
  await expect(row).toBeVisible()
+ await page.evaluate(()=>{
+  Object.defineProperty(navigator,'canShare',{configurable:true,value:({files})=>files.length===1})
+  Object.defineProperty(navigator,'share',{configurable:true,value:async({files})=>{window.sharedPayment={name:files[0].name,type:files[0].type,size:files[0].size}}})
+ })
  const downloads=[]
  page.on('download',download=>downloads.push(download.suggestedFilename()))
  for(const [name,preview,filename] of [
@@ -305,6 +309,12 @@ test('saved proof and confirmation offer in-app viewing and explicit downloads',
   await expect(media).toBeVisible()
   if(preview==='img')await expect.poll(()=>media.evaluate(el=>el.naturalWidth)).toBeGreaterThan(0)
   else await expect(dialog.locator('.payment-document-pages [role=status]')).toHaveText('Page 1 of 1')
+  const toolbar=dialog.locator('.payment-document-toolbar')
+  await expect(toolbar.getByRole('button')).toHaveText(['Share','Download','Close'])
+  await toolbar.getByRole('button',{name:'Share'}).click()
+  const shared=await page.evaluate(()=>window.sharedPayment)
+  expect(shared.name).toBe(filename)
+  expect(shared.size).toBeGreaterThan(0)
   expect(downloads).toHaveLength(name==='Proof'?0:1)
   await dialog.getByRole('button',{name:'Close'}).click()
   await expect(trigger).toBeFocused()
@@ -437,6 +447,7 @@ test('all due dates and all transactions clear a previous status filter and down
  await expect(page.locator('#invoiceCount')).toHaveText('33 transactions included')
  const downloadPromise=page.waitForEvent('download')
  await page.locator('#generateInvoice').click()
+ await page.getByRole('dialog',{name:'Invoice statement'}).getByRole('button',{name:'Download',exact:true}).click()
  const download=await downloadPromise
  const pdf=readFileSync(await download.path(),'utf8')
  expect(download.suggestedFilename()).toBe('BST-ALL-FIXTURE.pdf')
@@ -516,9 +527,9 @@ test('balance detail switches in both directions and retains its Back destinatio
   ],overrides:[{dueDates:['2026-11-25'],nextDueDates:['2026-12-10']}]}
   setmode(0);go('balance')
  })
- const tabs=page.getByRole('group',{name:'Balance view'})
+ const hint=page.getByRole('button',{name:'Switch balance view'})
  await expect(page.getByRole('heading',{name:'Current Balance Due',exact:true})).toBeVisible()
- await tabs.getByRole('button',{name:'Next Balance Due'}).click()
+ await hint.click()
  await expect(page.getByRole('heading',{name:'Next Balance Due',exact:true})).toBeVisible()
  await expect(page.locator('[data-staging-transaction-id="detail-next"]')).toBeVisible()
  await expect(page.locator('[data-staging-transaction-id="detail-current"]')).toHaveCount(0)
