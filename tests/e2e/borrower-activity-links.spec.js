@@ -613,6 +613,10 @@ test('iPhone balance artwork advances between decoded frames',async({page})=>{
   return [...samples].sort()
  })
  expect(colors).toEqual(['green','red'])
+ await expect.poll(()=>canvas.evaluate(el=>{
+  const ctx=el.getContext('2d')
+  return ctx.getImageData(0,0,1,1).data[3]<ctx.getImageData(4,4,1,1).data[3]
+ })).toBe(true)
  await page.emulateMedia({reducedMotion:'reduce'})
  await expect(canvas).toHaveCount(0)
 })

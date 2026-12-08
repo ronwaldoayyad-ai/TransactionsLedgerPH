@@ -341,12 +341,22 @@ function drawBalanceArtworkFrames(layer,image,entry){
  const canvas=document.createElement('canvas');
  canvas.className='balance-artwork-image';canvas.width=entry.width;canvas.height=entry.height;
  const ctx=canvas.getContext('2d');if(!ctx)return;
+ // Feather the actual frame bounds while keeping the center fully opaque.
+ const mask=document.createElement('canvas');mask.width=entry.width;mask.height=entry.height;
+ const blend=mask.getContext('2d');if(!blend)return;
+ const fade=(w,h)=>{
+  const gradient=blend.createLinearGradient(0,0,w,h);
+  for(const [offset,alpha] of [[0,0],[.07,.55],[.18,1],[.82,1],[.93,.55],[1,0]])gradient.addColorStop(offset,'rgba(0,0,0,'+alpha+')');
+  blend.fillStyle=gradient;blend.fillRect(0,0,mask.width,mask.height);
+ };
+ fade(mask.width,0);blend.globalCompositeOperation='destination-in';fade(0,mask.height);
  layer.append(canvas);
  let index=0;
  function draw(){
   if(!canvas.isConnected||balanceMotionPreference.matches)return;
   ctx.clearRect(0,0,entry.width,entry.height);
   ctx.drawImage(image,0,index*entry.height,entry.width,entry.height,0,0,entry.width,entry.height);
+  ctx.globalCompositeOperation='destination-in';ctx.drawImage(mask,0,0);ctx.globalCompositeOperation='source-over';
   const delay=entry.delays[index];
   index=(index+1)%entry.delays.length;
   setTimeout(draw,delay);
@@ -370,11 +380,11 @@ balanceArtworkStyle.textContent=`
 `;
 document.head.append(balanceArtworkStyle);
 
-function balanceArtworkEdgeColor(image,fallback){
+function balanceArtworkEdgeColor(image,fallback,frameHeight=image.naturalHeight){
  try{
   const canvas=document.createElement('canvas');canvas.width=4;canvas.height=32;
   const context=canvas.getContext('2d',{willReadFrequently:true});
-  context.drawImage(image,0,0,Math.max(1,Math.round(image.naturalWidth*.06)),image.naturalHeight,0,0,4,32);
+  context.drawImage(image,0,0,Math.max(1,Math.round(image.naturalWidth*.06)),frameHeight,0,0,4,32);
   const {data}=context.getImageData(0,0,4,32),channels=[[],[],[]];
   for(let i=0;i<data.length;i+=4){
    if(data[i+3]<224)continue;
@@ -404,7 +414,7 @@ function updateBorrowerBalanceArtwork(){
   image.addEventListener('load',()=>{
    if(!card.isConnected||balanceMotionPreference.matches)return;
    if(entry.delays)drawBalanceArtworkFrames(layer,image,entry);
-   card.style.setProperty('--balance-artwork-color',entry.delays?entry.color:balanceArtworkEdgeColor(image,entry.color));card.classList.add('has-balance-artwork');
+   card.style.setProperty('--balance-artwork-color',balanceArtworkEdgeColor(image,entry.color,entry.height||image.naturalHeight));card.classList.add('has-balance-artwork');
   },{once:true});
   image.addEventListener('error',()=>layer.remove(),{once:true});
   image.src=entry.url;if(!entry.delays)layer.append(image);(card.querySelector('.dashboard-payment-main')||card).append(layer);
