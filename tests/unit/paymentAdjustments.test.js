@@ -32,3 +32,21 @@ test('deleted breakdowns are filtered without changing postings, credits or allo
  const credit={...posting,credit_used:'10'}
  assert.equal(model.buildCreditActivity({ownerId:'u',postings:[credit],transactions:[due],hiddenPostingIds:['p']}).length,1)
 })
+
+test('due-date totals include earlier hidden and fully applied cash, plus other dues on the date',()=>{
+ const one={...due,originalAmount:500},two={...one,id:'other',originalAmount:250}
+ const earlier={...posting,id:'earlier',effective_date:'2026-10-18',cash_amount:'250',allocated_amount:'250',
+  allocation_rows:[{...posting.allocation_rows[0],transaction_id:two.id,before_balance:'250',amount:'250'}]}
+ const [row]=model.buildPaymentAdjustments({ownerId:'u',transactions:[one,two],postings:[posting,earlier],hiddenPostingIds:[earlier.id]})
+ assert.deepEqual(row.dueTotals,[{dueDate:one.dueDate,totalAmountDue:750,cashReceived:100,creditUsed:0,appliedToDues:100,totalCashReceived:350,totalBalanceAfter:400}])
+})
+
+test('multi-date funding shares reconcile and prior reversals remove cash from the running totals',()=>{
+ const one={...due,originalAmount:500},two={...due,id:'second',dueDate:'2026-12-19',originalAmount:500}
+ const earlier={...posting,id:'earlier',created_at:'2026-10-16'}
+ const reversal={...earlier,id:'undo',created_at:'2026-10-17',reversal_of:earlier.id}
+ const combined={...posting,created_at:'2026-10-18',credit_used:'50',allocated_amount:'150',allocation_rows:[
+  {...posting.allocation_rows[0],amount:'100'},{...posting.allocation_rows[0],transaction_id:two.id,amount:'50'}]}
+ const row=build([combined,earlier,reversal],[one,two]).find(r=>r.id===combined.id)
+ assert.deepEqual(row.dueTotals.map(r=>[r.totalCashReceived,r.creditUsed,r.appliedToDues,r.totalBalanceAfter]),[[66.67,33.33,100,400],[33.33,16.67,50,450]])
+})

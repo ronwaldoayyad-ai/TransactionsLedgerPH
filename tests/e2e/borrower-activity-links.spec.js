@@ -603,7 +603,7 @@ test('Dashboard payment cards use shared artwork, switch views and move transfer
  })
  const card=page.locator('#balance')
  await expect(card).toContainText('Current Balance Due')
- await expect(card).toContainText('Current Due Date: Dec 10, 2026')
+ await expect(card).toContainText('Due Date: Dec 10, 2026')
  const artwork=card.locator('.balance-artwork-image')
  await expect(artwork).toBeVisible()
  await expect(artwork).toHaveAttribute('src',/^blob:/)

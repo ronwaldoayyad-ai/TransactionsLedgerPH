@@ -30,7 +30,7 @@ dashboard=()=>{
  card.dataset.balanceArtwork=next?'next':'current';card.classList.add('dashboard-payment-card');
  card.innerHTML='<div class="balance-content dashboard-payment-main"><div class="dashboard-payment-copy"><div class="label dashboard-payment-title">'+label+dashboardBalanceStatusHTML()+'</div><div class="big"><span class="balance-amount-value">'+cash(stagingTotal())+'</span></div>'+
   '<button type="button" class="balance-count" onclick="go(\'balance\')">'+countLabel(stagingDue().length,'item')+' in this balance <span aria-hidden="true">›</span></button>'+
-  (due?'<div class="dashboard-payment-date">'+(next?'Next Due Date':'Current Due Date')+': <b>'+htmlSafe(stagingDate(due))+'</b></div>':'')+'</div></div>'+
+  (due?'<div class="dashboard-payment-date">'+(next?'Next Due Date':'Due Date')+': <b>'+htmlSafe(stagingDate(due))+'</b></div>':'')+'</div></div>'+
   '<div class="balance-foot dashboard-payment-footer"><span>'+borrowerAccountDisplayHTML()+'</span><button type="button" class="dashboard-balance-hint" onclick="toggleDashboardPaymentCard()" aria-label="Switch Dashboard balance view">Swipe to switch <span aria-hidden="true">↔</span></button></div>';
  if(mascot)card.append(mascot);
  if(credit)card.querySelector('.dashboard-payment-footer').before(credit);
@@ -53,7 +53,7 @@ dashboardPaymentStyle.textContent=`
 .dashboard-payment-card.has-balance-artwork #mascotBalanceAnchor{right:7px;bottom:5px;top:auto}
 .dashboard-payment-main{position:relative;isolation:isolate}
 .dashboard-payment-copy{position:relative;z-index:1}
-.dashboard-payment-title{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.dashboard-payment-title{text-transform:uppercase;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .dashboard-payment-title .balance-status-badge{font-size:8px;white-space:nowrap}
 .dashboard-payment-card .balance-count{padding:3px 0;border:0;background:none;text-decoration:underline}
 .dashboard-payment-card .dashboard-payment-footer{margin-top:9px;flex-wrap:wrap}
