@@ -112,6 +112,37 @@ renderFinder=()=>{
  if(input){input.placeholder='Search loans, payments…';input.setAttribute('aria-label','Search your loans, payments and more');}
 };
 let stagingListOwner=null,stagingMessageVisible=20;
+const borrowerListBatchSize=10;
+function pagedBorrowerRows(key,items,renderRow,initial=5){
+ const state=expandedLists[key],visible=state===true?items.length:Math.max(initial,Number(state)||0);
+ const action=(name,label)=>'<button type="button" class="list-more-button" data-list-action="'+name+'" onclick="pageBorrowerRows(this,'+initial+')">'+label+'</button>';
+ const controls=items.length<=initial?'':visible<items.length?action('more','View More')+action('all','View All'):action('collapse','Collapse All');
+ return items.slice(0,visible).map(renderRow).join('')+(controls?'<div class="list-more-wrap borrower-list-actions" data-paged-list="'+key+'">'+controls+'</div>':'');
+}
+function pageBorrowerRows(button,initial){
+ const key=button.parentElement.dataset.pagedList,action=button.dataset.listAction;
+ expandedLists[key]=action==='all'?true:action==='collapse'?false:Math.max(initial,Number(expandedLists[key])||0)+borrowerListBatchSize;
+ render();
+ const controls=document.querySelector('[data-paged-list="'+key+'"]');
+ (controls?.querySelector('[data-list-action="'+action+'"]')||controls?.querySelector('button'))?.focus({preventScroll:true});
+}
+const historyFilters=['All','Payments','Fees','Account Credit','Proof of Payment','Installment Transactions','Straight Transactions','Disbursements'];
+function setBorrowerHistoryFilter(index){
+ if(!historyFilters[index]||hf===historyFilters[index])return;
+ const scroll=document.querySelector('.history-filters')?.scrollLeft||0;
+ hf=historyFilters[index];
+ for(const key of Object.keys(expandedLists))if(key.startsWith('history-')||key==='fee-history'||key==='proof-submission-history')delete expandedLists[key];
+ render();
+ const filters=document.querySelector('.history-filters');
+ if(filters){filters.scrollLeft=scroll;filters.querySelector('.sel')?.focus({preventScroll:true});}
+}
+const borrowerHistoryListStyle=document.createElement('style');
+borrowerHistoryListStyle.textContent=`
+.history-filters.filter{display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:100%;min-width:0;overscroll-behavior-x:contain;padding-bottom:5px;scrollbar-width:thin}
+.history-filters.filter button{flex:0 0 auto;white-space:nowrap}
+.borrower-list-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+`;
+document.head.append(borrowerHistoryListStyle);
 const approvedExpandableRows=expandableRowsHTML;
 expandableRowsHTML=(key,rows,limit=3)=>approvedExpandableRows(key,rows,Math.max(1,Math.min(5,limit)));
 const approvedRecentRender=renderRecentPayments;
@@ -226,8 +257,8 @@ installmentGroupCards=()=>{
  const sections=[['cash_loan','Cash Loan'],['retail_installment','Retail Installments'],['unclassified','Unclassified']].filter(([id])=>id!=='unclassified'||cards.some(x=>stagingCategory(x.loan)===id)).map(([id,title])=>{
   const bucket=cards.filter(x=>stagingCategory(x.loan)===id);
   if(installmentCategoryFilter!=='all'&&installmentCategoryFilter!==id)return '';
-  const rows=bucket.map(({group:c,index:idx})=>{const past=installmentPastDueCount(c);return '<div class="item installment-click installment-group-row" role="button" tabindex="0" onclick="openInstallment('+idx+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \')openInstallment('+idx+')"><div class="ico">▣</div><div class="itext"><b>'+c[0]+(past?'<span class="schedule-overdue-label">'+past+' PAST DUE</span>':'')+'</b><small><strong class="installment-principal">'+c[1]+'</strong> · '+c[2]+'</small><small class="transaction-date-label">Transaction Date · '+c[4]+'</small><div class="group-progress" role="progressbar" aria-label="'+c[0]+' payment progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+c[3]+'"><span style="width:'+c[3]+'%"></span></div><div class="group-progress-label"><span>'+c[3]+'% paid</span><span>View schedule ›</span></div></div><span class="arrow">›</span></div>'});
-  return '<section class="installment-category-section" data-loan-category="'+id+'"><div class="sectiontitle"><div class="transaction-group-heading"><h3>'+title+'</h3>'+transactionTotalHTML(displayedAmountTotal(bucket.map(entry=>entry.loan.principal)))+'</div><span class="count">'+bucket.length+'</span></div><div class="glass">'+(rows.length?expandableRowsHTML('installmentGroups-'+id,rows,5):'<div class="empty-state">No '+title.toLowerCase()+' to show.</div>')+'</div></section>';
+  const renderRow=({group:c,index:idx})=>{const past=installmentPastDueCount(c);return '<div class="item installment-click installment-group-row" role="button" tabindex="0" onclick="openInstallment('+idx+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \')openInstallment('+idx+')"><div class="ico">▣</div><div class="itext"><b>'+c[0]+(past?'<span class="schedule-overdue-label">'+past+' PAST DUE</span>':'')+'</b><small><strong class="installment-principal">'+c[1]+'</strong> · '+c[2]+'</small><small class="transaction-date-label">Transaction Date · '+c[4]+'</small><div class="group-progress" role="progressbar" aria-label="'+c[0]+' payment progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+c[3]+'"><span style="width:'+c[3]+'%"></span></div><div class="group-progress-label"><span>'+c[3]+'% paid</span><span>View schedule ›</span></div></div><span class="arrow">›</span></div>'};
+  return '<section class="installment-category-section" data-loan-category="'+id+'"><div class="sectiontitle"><div class="transaction-group-heading"><h3>'+title+'</h3>'+transactionTotalHTML(displayedAmountTotal(bucket.map(entry=>entry.loan.principal)))+'</div><span class="count">'+bucket.length+'</span></div><div class="glass">'+(bucket.length?pagedBorrowerRows('installmentGroups-'+id,bucket,renderRow):'<div class="empty-state">No '+title.toLowerCase()+' to show.</div>')+'</div></section>';
  }).join('');return control+tabs+sections;
 };
 /* Match proof activity status/amount alignment for ledger rows. */
