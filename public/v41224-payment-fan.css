@@ -5,16 +5,15 @@
 body.payment-fan-visible{overflow:hidden}.payment-fan-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .payment-fan-action{position:absolute;left:var(--fan-anchor-x);top:var(--fan-anchor-y);width:var(--fan-label-width);margin:calc(var(--fan-icon-size)/-2) 0 0 calc(var(--fan-label-width)/-2);padding:0;border:0;background:transparent;color:#fff;display:flex;flex-direction:column;align-items:center;gap:var(--fan-label-gap);text-align:center;cursor:pointer;opacity:0;transform:translate(0,0) scale(.2);transform-origin:50% calc(var(--fan-icon-size)/2);transition:transform var(--fan-enter) var(--fan-easing) var(--fan-delay),opacity var(--fan-enter) ease var(--fan-delay);pointer-events:none;z-index:2}
 .payment-fan-dialog[data-phase=open] .payment-fan-action{opacity:1;transform:translate(var(--fan-x),var(--fan-y)) scale(1);pointer-events:auto}
-.payment-fan-icon{flex:none;display:grid;place-items:center;width:var(--fan-icon-size);height:var(--fan-icon-size);border-radius:50%;background:linear-gradient(140deg,#1cbbef,#2779ed 80%);border:1px solid #c4efff96;box-shadow:0 7px 20px #07182d55,inset 0 1px 1px #ffffff38}
-.payment-fan-action:nth-child(2) .payment-fan-icon{background:linear-gradient(140deg,#8095ff,#4468e7)}.payment-fan-action:nth-child(3) .payment-fan-icon{background:linear-gradient(140deg,#28c4de,#1689ea)}.payment-fan-action:nth-child(5) .payment-fan-icon{background:linear-gradient(140deg,#4c8dff,#2c56d7)}
-.payment-fan-icon svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.payment-fan-label{display:block;max-width:100%;font-size:11px;line-height:14px;font-weight:650;text-shadow:0 1px 4px #000b;overflow-wrap:normal}
-.payment-fan-recent{position:absolute;left:var(--fan-anchor-x);top:calc(var(--fan-anchor-y) + var(--fan-brand-y));width:var(--fan-brand-width);max-width:var(--fan-brand-width);text-align:center;opacity:0;transform:translate(-50%,-50%) scale(.85);transition:opacity var(--fan-enter) ease 90ms,transform var(--fan-enter) var(--fan-easing) 90ms;pointer-events:none;z-index:1}
-.payment-fan-close{position:absolute;left:var(--fan-anchor-x);top:var(--fan-anchor-y);width:58px;height:58px;margin:-29px 0 0 -29px;padding:0;border:0;border-radius:50%;background:linear-gradient(145deg,#438cf6,#3564df 48%,#654aca);color:white;box-shadow:0 8px 22px #07182d66,inset 0 1px 0 #fff6;display:grid;place-items:center;cursor:pointer;isolation:isolate;z-index:3}.payment-fan-close .payment-finder-border{border-radius:inherit;z-index:1}.payment-fan-x{font-size:42px;font-weight:350;line-height:1;transform:rotate(-90deg) scale(.85);transition:transform var(--fan-enter) var(--fan-easing);z-index:2}.payment-fan-dialog[data-phase=open] .payment-fan-x{transform:rotate(0) scale(1)}.payment-fan-close-label{position:absolute;top:65px;font-size:10px;line-height:14px;font-weight:600;color:#fff;text-shadow:0 1px 3px #000a}
+.payment-fan-icon{position:relative;box-sizing:border-box;flex:none;display:grid;place-items:center;width:var(--fan-icon-size);height:var(--fan-icon-size);border-radius:50%;background:linear-gradient(140deg,#1cbbef,#2779ed 80%);border:1px solid #c4efff96;box-shadow:0 7px 20px #07182d55,inset 0 1px 1px #ffffff38}
+.payment-fan-action[data-fan-page="straight"] .payment-fan-icon{background:linear-gradient(140deg,#8095ff,#4468e7)}.payment-fan-action[data-fan-page="payment"] .payment-fan-icon{background:linear-gradient(140deg,#28c4de,#1689ea)}.payment-fan-action[data-fan-page="loanProfile"] .payment-fan-icon{background:linear-gradient(140deg,#4c8dff,#2c56d7)}
+.payment-fan-icon svg{width:48%;height:48%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.payment-fan-label{display:block;max-width:100%;font-size:11px;line-height:14px;font-weight:650;text-shadow:0 1px 4px #000b;overflow-wrap:normal}
+.payment-fan-close{position:absolute;left:var(--fan-anchor-x);top:var(--fan-anchor-y);width:var(--fan-icon-size);height:var(--fan-icon-size);margin:calc(var(--fan-icon-size)/-2) 0 0 calc(var(--fan-icon-size)/-2);padding:0;border:0;border-radius:50%;background:linear-gradient(145deg,#438cf6,#3564df 48%,#654aca);color:white;box-shadow:0 8px 22px #07182d66,inset 0 1px 0 #fff6;display:grid;place-items:center;cursor:pointer;isolation:isolate;z-index:3}.payment-fan-close .payment-finder-border{border-radius:inherit;z-index:1}.payment-fan-x{font-size:calc(var(--fan-icon-size)*.72);font-weight:350;line-height:1;transform:rotate(-90deg) scale(.85);transition:transform var(--fan-enter) var(--fan-easing);z-index:2}.payment-fan-dialog[data-phase=open] .payment-fan-x{transform:rotate(0) scale(1)}.payment-fan-close-label{position:absolute;top:calc(100% + var(--fan-label-gap));font-size:10px;line-height:14px;font-weight:600;color:#fff;text-shadow:0 1px 3px #000a}
 .payment-fan-action:focus-visible{outline:0}.payment-fan-action:focus-visible .payment-fan-icon,.payment-fan-close:focus-visible{outline:3px solid #fff;outline-offset:5px}
-.payment-fan-dialog[data-phase=closing] :is(.payment-fan-action,.payment-fan-recent,.payment-fan-x){transition-duration:var(--fan-exit);transition-timing-function:ease-in;transition-delay:0ms}
+.payment-fan-dialog[data-phase=closing] :is(.payment-fan-action,.payment-fan-x){transition-duration:var(--fan-exit);transition-timing-function:ease-in;transition-delay:0ms}
 .payment-fan-dialog.is-compact .payment-fan-label{font-size:10px;line-height:12px}.payment-fan-dialog.is-tiny .payment-fan-label{font-size:9px;line-height:11px}
 
-@media(prefers-reduced-motion:reduce){.payment-fan-dialog .payment-fan-action{transform:translate(var(--fan-x),var(--fan-y))!important;transition:opacity 120ms linear!important}.payment-fan-dialog .payment-fan-recent{transform:translate(-50%,-50%)!important;transition:opacity 120ms linear!important}.payment-fan-dialog .payment-fan-x{transform:none!important;transition:none!important}.payment-fan-dialog::backdrop{transition-duration:120ms}.payment-fan-close .payment-finder-border{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.payment-fan-dialog .payment-fan-action{transform:translate(var(--fan-x),var(--fan-y))!important;transition:opacity 120ms linear!important}.payment-fan-dialog .payment-fan-x{transform:none!important;transition:none!important}.payment-fan-dialog::backdrop{transition-duration:120ms}.payment-fan-close .payment-finder-border{animation:none!important}}
 
 /* Mask the bar surface only, so the center control and focus ring can float over it. */
 @media(max-width:1023px){
@@ -57,31 +56,7 @@ body.payment-fan-visible{overflow:hidden}.payment-fan-sr{position:absolute;width
   box-shadow:0 7px 17px #173c8755,0 0 0 3px #83acfc55;
  }
 }
-
-.payment-fan-recent{display:flex;flex-direction:column;align-items:center;gap:var(--fan-label-gap);width:max-content;padding:0;border:0;background:transparent;color:#fff;cursor:pointer}
-.payment-fan-recent .payment-fan-icon{background:linear-gradient(140deg,#37abd9,#305bdc 80%)}
-.payment-fan-dialog[data-phase=open] .payment-fan-recent{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
-.payment-fan-recent:focus-visible{outline:0}
-.payment-fan-recent:focus-visible .payment-fan-icon{outline:3px solid #fff;outline-offset:5px}
-
-.payment-fan-utility{
- position:absolute;left:var(--fan-anchor-x);top:var(--fan-anchor-y);width:92px;
- margin:-22px 0 0 -46px;padding:0;border:0;background:none;color:#fff;
- display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;
- opacity:0;pointer-events:none;transform:translate(var(--utility-x,0px),var(--utility-y,0px)) scale(.85);
- transition:opacity var(--fan-enter) ease,transform var(--fan-enter) var(--fan-easing);
-}
-.payment-fan-utility .payment-fan-icon{width:44px;height:44px;position:relative}
-.payment-fan-utility .payment-fan-icon svg{width:22px;height:22px}
-.utility-finder{--utility-y:var(--fan-finder-y)}
-.utility-lender{--utility-x:calc(-1 * var(--fan-side-x))}
-.utility-assistant{--utility-x:var(--fan-side-x)}
-.utility-lender .payment-fan-icon{background:linear-gradient(140deg,#17a9a2,#16766d)}
-.utility-assistant .payment-fan-icon{background:linear-gradient(140deg,#b955bd,#763baa)}
-.payment-fan-dialog[data-phase=open] .payment-fan-utility{opacity:1;pointer-events:auto;transform:translate(var(--utility-x,0px),var(--utility-y,0px)) scale(1)}
-.payment-fan-dialog[data-phase=closing] .payment-fan-utility{transition-duration:var(--fan-exit);transition-timing-function:ease-in}
-.payment-fan-utility:focus-visible{outline:0}
-.payment-fan-utility:focus-visible .payment-fan-icon{outline:3px solid #fff;outline-offset:5px}
+.payment-fan-action[data-fan-page="recent-payments"] .payment-fan-icon{background:linear-gradient(140deg,#37abd9,#305bdc 80%)}
+.payment-fan-action[data-fan-page="lender"] .payment-fan-icon{background:linear-gradient(140deg,#17a9a2,#16766d)}
+.payment-fan-action[data-fan-page="assistant"] .payment-fan-icon{background:linear-gradient(140deg,#b955bd,#763baa)}
 .quick-access-unread{position:absolute;top:-3px;right:-7px;min-width:18px;padding:3px;border-radius:12px;background:#ba173e;color:white;font:700 10px/1 system-ui}
-@media(max-height:339px){.payment-fan-utility{margin-top:-18px}.payment-fan-utility .payment-fan-icon{width:36px;height:36px}}
-@media(prefers-reduced-motion:reduce){.payment-fan-utility{transition:opacity 120ms linear!important;transform:translate(var(--utility-x,0px),var(--utility-y,0px))!important}}
