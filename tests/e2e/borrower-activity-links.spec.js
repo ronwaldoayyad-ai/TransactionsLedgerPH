@@ -244,7 +244,10 @@ test('Installment and Straight Transactions open in batches and can collapse',as
   const seed=stagingData.transactions[0],loan=stagingData.loans[0]
   stagingData={...stagingData,
    loans:Array.from({length:28},(_,i)=>({...loan,id:'page-loan-'+i,label:'Cash Loan '+i,loanCategory:'cash_loan'})),
-   transactions:Array.from({length:28},(_,i)=>({...seed,id:'page-straight-'+i,loanId:null,type:'Straight',description:'Straight transaction '+i}))
+   transactions:[
+    ...Array.from({length:28},(_,i)=>({...seed,id:'page-installment-'+i,loanId:'page-loan-'+i})),
+    ...Array.from({length:28},(_,i)=>({...seed,id:'page-straight-'+i,loanId:null,type:'Straight',description:'Straight transaction '+i}))
+   ]
   }
   excludeFullyPaidInstallments=false
   go('installment')
