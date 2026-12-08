@@ -62,6 +62,7 @@ async function guestSupport(req,body){
  }catch(error){await client.query('rollback');if(uploaded)await fetch(api+'/storage/v1/object/mobile-attachments',{method:'DELETE',headers:{...supabaseHeaders(jwt('anon'),jwt('service_role')),'Content-Type':'application/json'},body:JSON.stringify({prefixes:[uploaded]})}).catch(()=>{});throw error;}finally{client.release();}
 }
 const telegram=require('./telegram.cjs')({db,active,origin,...telegramConfig});
+const balanceArtworkHandler=require('./balance-artwork.cjs').balanceArtworkHandler({db,active,origin});
 const groupLogoModule=require('./group-logos.cjs');
 const groupLogoHandler=groupLogoModule.createGroupLogoHandler({service:groupLogoModule.createGroupLogos({db,active}),origin});
 const retailLogoModule=require('./retail-logos.cjs');
@@ -81,6 +82,7 @@ const localHandler=async(req,res)=>{
   }catch(error){respondError(res,error);}return;
  }
  if(req.url.startsWith('/telegram/'))return telegramHandler(req,res);
+ if(req.url.startsWith('/balance-artwork/'))return balanceArtworkHandler(req,res);
  if(req.url.startsWith('/group-logos/'))return groupLogoHandler(req,res);
  if(req.url.startsWith('/retail-logos/'))return retailLogoHandler(req,res);
  if(req.url.startsWith('/release-access/'))return releaseAccessHandler(req,res);

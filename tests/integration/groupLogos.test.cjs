@@ -38,3 +38,30 @@ test('transparent PNG saves through existing metadata, retries safely and leaves
  const saved=await f.service.save(f.req,p);assert.match(saved.svg,/<image.*data:image\/png;base64,/);assert.ok(Buffer.byteLength(saved.svg)<=65536);assert.equal(saved.svg,await sanitizeGroupLogoImage(p.svg));
  assert.deepEqual(JSON.parse(JSON.stringify(await f.service.save(f.req,p))),JSON.parse(JSON.stringify(saved)));const canonical={...await payload('fees'),svg:saved.svg,filename:'transparent.png'};assert.equal((await f.service.save(f.req,canonical)).svg,saved.svg);assert.deepEqual(await finance(),before);
 });
+
+test('balance GIFs use borrower overrides, fall back globally and never change financial records',async()=>{
+ const {createBalanceArtwork}=require('../../server/balance-artwork.cjs');
+ const f=await fixture(),before=await finance(),service=createBalanceArtwork({db,active:f.active});
+ await db.query(fs.readFileSync('supabase/migrations/20261208064640_borrower_balance_artwork.sql','utf8'));
+ const animation=(first,second)=>'data:image/gif;base64,'+Buffer.from('47494638396101000100800000ff880000bbff21f904000a0000002c0000000001000100000202'+first+'010021f904000a0000002c0000000001000100000202'+second+'01003b','hex').toString('base64');
+ const global={scopes:['current','next'],audience:'all',borrowerIds:[],gif:animation('44','4c'),filename:'global.gif'};
+ const selected={scopes:['next'],audience:'selected',borrowerIds:[people[1].id],gif:animation('4c','44'),filename:'selected.gif'};
+ const first={person:people[1]},second={person:people[2]};
+ await assert.rejects(service.save(first,global),error=>error.status===403);
+ await assert.rejects(service.list(first),error=>error.status===403);
+ await assert.rejects(service.save(f.req,{...global,gif:'data:image/gif;base64,AAAA'}),error=>error.status===400);
+ await service.save(f.req,global);
+ await service.save(f.req,selected);
+ assert.equal((await service.list(f.req)).assignments.length,3);
+ const shared=(await service.read(second,{scope:'next'})).artwork;
+ assert.match(shared.data,/^data:image\/gif;base64,/);
+ assert.match(shared.color,/^#[0-9a-f]{6}$/);
+ assert.equal((await service.read(first,{scope:'current'})).artwork.data,shared.data);
+ assert.notEqual((await service.read(first,{scope:'next'})).artwork.data,shared.data);
+ assert.notEqual((await service.read(first,{scope:'next'})).artwork.color,shared.color);
+ await service.save(f.req,{...selected,gif:null});
+ assert.deepEqual((await service.read(first,{scope:'next'})).artwork,shared);
+ await service.save(f.req,{...global,gif:null});
+ assert.equal((await service.read(first,{scope:'next'})).artwork,null);
+ assert.deepEqual(await finance(),before);
+});

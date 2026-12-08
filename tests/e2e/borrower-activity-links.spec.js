@@ -297,3 +297,29 @@ test('saved proof and confirmation offer in-app viewing and explicit downloads',
  }
  expect(downloads).toHaveLength(2)
 })
+
+test('balance-card artwork follows the selected scope and respects reduced motion',async({page})=>{
+ await page.setViewportSize({width:390,height:740})
+ await fixture(page)
+ await page.evaluate(()=>{
+  mobileCall=async(action,{scope})=>{
+   if(action!=='balance-artwork')throw Error('Unexpected action')
+   return {artwork:scope==='current'?{data:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',color:'#de7940'}:null}
+  }
+  setmode(0)
+  go('balance')
+ })
+ const card=page.locator('[data-balance-artwork="current"]')
+ await expect(card.locator('img')).toBeVisible()
+ await expect(card).toHaveClass(/has-balance-artwork/)
+ await expect(card).toContainText('Current Balance Due')
+ await page.evaluate(()=>{goBack();setmode(1);go('balance')})
+ const next=page.locator('[data-balance-artwork="next"]')
+ await expect(next).toContainText('Next Balance Due')
+ await expect(next.locator('img')).toHaveCount(0)
+ await page.evaluate(()=>{goBack();setmode(0);go('balance')})
+ await expect(card.locator('img')).toBeVisible()
+ await page.emulateMedia({reducedMotion:'reduce'})
+ await expect(card.locator('img')).toHaveCount(0)
+ await expect(card).not.toHaveClass(/has-balance-artwork/)
+})
