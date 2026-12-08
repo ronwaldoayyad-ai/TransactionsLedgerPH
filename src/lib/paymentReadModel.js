@@ -6,18 +6,26 @@ function comparePostingOrder(a,b) {
 }
 
 function postingDueTotals(ownerId,postings,dues) {
-  const scheduled=new Map(), balances=new Map(), cashToDate=new Map(), cashByPosting=new Map(), summaries=new Map()
+  const orderedPostings=[...postings].sort(comparePostingOrder)
+  const openingByDue=new Map()
+  for(const posting of orderedPostings){
+    for(const allocation of posting.allocation_rows||[]){
+      if(allocation.user_id!==ownerId||openingByDue.has(allocation.transaction_id))continue
+      const before=moneyCents(allocation.before_balance)
+      openingByDue.set(allocation.transaction_id,posting.reversal_of?before-moneyCents(allocation.amount):before)
+    }
+  }
+  const balances=new Map(), cashToDate=new Map(), cashByPosting=new Map(), summaries=new Map()
   const remainingByDue=new Map()
   for(const due of dues.values()){
     const amount=Number(due.originalAmount??due.amount)
     if(!due.dueDate||amount<=0||!Number.isFinite(amount)||['cancelled','refunded'].includes(due.status))continue
-    const cents=moneyCents(due.originalAmount??due.amount)
-    scheduled.set(due.dueDate,(scheduled.get(due.dueDate)??0)+cents)
+    const cents=openingByDue.get(due.id)??(due.status==='paid'?0:moneyCents(due.remainingAmount??due.amount??due.originalAmount))
     remainingByDue.set(due.dueDate,(remainingByDue.get(due.dueDate)??0)+cents)
     balances.set(due.id,cents)
   }
-  for(const posting of [...postings].sort(comparePostingOrder)){
-    const appliedByDate=new Map()
+  for(const posting of orderedPostings){
+    const appliedByDate=new Map(), dueBeforePosting=new Map()
     for(const allocation of posting.allocation_rows||[]){
       if(allocation.user_id!==ownerId)continue
       const due=dues.get(allocation.transaction_id),date=due?.dueDate??null
@@ -25,6 +33,10 @@ function postingDueTotals(ownerId,postings,dues) {
       appliedByDate.set(date,(appliedByDate.get(date)??0)+applied)
       const previous=balances.get(due?.id)
       if(previous===undefined)continue
+      const remaining=remainingByDue.get(date)
+      // Use the saved pre-payment balance for touched items and the running
+      // unpaid balance for the rest of this due date.
+      if(!posting.reversal_of)dueBeforePosting.set(date,(dueBeforePosting.get(date)??remaining)+before-previous)
       const after=posting.reversal_of?before:before-applied
       balances.set(due.id,after)
       remainingByDue.set(date,remainingByDue.get(date)+after-previous)
@@ -53,7 +65,8 @@ function postingDueTotals(ownerId,postings,dues) {
         cashShares.set(date,cashShare)
         cashToDate.set(date,(cashToDate.get(date)??0)+cashShare)
       }
-      rows.push({dueDate:date,totalAmountDue:scheduled.has(date)?scheduled.get(date)/100:null,
+      const before=dueBeforePosting.get(date)??remainingByDue.get(date)
+      rows.push({dueDate:date,totalAmountDue:before==null?null:before/100,
         cashReceived:cashShare/100,creditUsed:creditShare/100,appliedToDues:amount/100,
         totalCashReceived:date?cashToDate.get(date)/100:null,
         totalBalanceAfter:remainingByDue.has(date)?remainingByDue.get(date)/100:null})
