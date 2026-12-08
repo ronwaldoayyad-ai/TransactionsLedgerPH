@@ -90,7 +90,7 @@ const demoDisbNumber = () =>
   `DISB-${new Date().getFullYear()}-${String(demoDisbursements.length + 1).padStart(4, '0')}`
 
 export function DisbursementsProvider({ children }) {
-  const { realSession, session } = useApp()
+  const { realSession, session, transactions } = useApp()
   const isLive = realSession?.source === 'supabase'
   const me = session?.user ?? null
   const meId = me?.id ?? null
@@ -106,10 +106,17 @@ export function DisbursementsProvider({ children }) {
     if (!meId) return []
     const base = isLive ? liveDisbursements : demoDisbursements
     const scoped = isAdmin || isLive ? base : base.filter((d) => d.userId === meId)
-    return [...scoped].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+    const byId = new Map(transactions.map(t => [t.id, t]))
+    return scoped.map(d => ({
+      ...d,
+      deductionItems: d.deductionItems.map(item => {
+        const match = byId.get(item.transactionId || item.id)
+        return { ...item, txnDate: item.txnDate || item.transactionDate || (match?.userId === d.userId ? match.txnDate : '') }
+      }),
+    })).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
     // demoVersion forces recompute after in-memory mutations.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLive, liveDisbursements, demoVersion, meId, isAdmin])
+  }, [isLive, liveDisbursements, demoVersion, meId, isAdmin, transactions])
 
   const fetchAll = useCallback(async () => {
     if (!isLive || !meId) return

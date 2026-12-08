@@ -244,8 +244,10 @@ test('History filters scroll in order and proof records paginate',async({page})=
  await expect(page.locator('#app')).toContainText('Direct fixture payment')
  await expect(page.locator('#app')).not.toContainText('Fixture installment')
  await filters.getByRole('button',{name:'Disbursements',exact:true}).click()
- await expect(page.locator('#app')).toContainText('FIXTURE-DISBURSEMENT')
  await expect(page.locator('#app')).not.toContainText('Direct fixture payment')
+ await page.getByRole('button',{name:/FIXTURE-DISBURSEMENT/}).click()
+ await expect(page.getByRole('heading',{name:'My Disbursements',exact:true})).toBeFocused()
+ await expect(page.locator('.disbursement-search input')).toHaveValue('FIXTURE-DISBURSEMENT')
 })
 test('Installment and Straight Transactions open in batches and can collapse',async({page})=>{
  await fixture(page)
@@ -352,4 +354,43 @@ test('issued document waves are drawn behind every jsPDF page',async()=>{
   expect((streams[index].slice(0,streams[index].indexOf(content)).match(/ c$/gm)||[]).length).toBeGreaterThanOrEqual(12)
   expect(streams[index]).toContain(content)
  }
+})
+
+test('statement due-date modes preview and submit the matching period',async({page})=>{
+ await fixture(page)
+ await page.evaluate(()=>{
+  const row=stagingData.transactions[0]
+  stagingData={...stagingData,transactions:['2026-10-25','2026-11-25','2026-12-25'].map((dueDate,i)=>({...row,id:'statement-'+i,dueDate}))}
+  localToday=()=> '2026-12-08'
+  mobileSave=async(action,payload)=>{window.lastStatement={action,payload}}
+  go('invoices')
+ })
+ const count=page.locator('#invoiceCount'),mode=page.locator('#statementDateMode')
+ await expect(count).toHaveText('1 transaction included')
+ await page.locator('.statement-dates input[value="2026-10-25"]').check()
+ await expect(count).toHaveText('2 transactions included')
+ await page.locator('#generateInvoice').click()
+ const request=await page.evaluate(()=>window.lastStatement)
+ expect(request.payload.dateFilter).toEqual({mode:'selected',dates:['2026-10-25','2026-12-25']})
+ await mode.selectOption('range')
+ await page.locator('#statementFromDate').fill('2026-10-25')
+ await page.locator('#statementToDate').fill('2026-11-25')
+ await expect(count).toHaveText('2 transactions included')
+ await mode.selectOption('recent')
+ await expect(page.locator('#statementMonths option')).toHaveText(['Last 3 months','Last 6 months','Last 12 months','Last 18 months','Last 24 months','All time'])
+ await expect(count).toHaveText('2 transactions included')
+ await page.locator('#statementMonths').selectOption('all')
+ await expect(count).toHaveText('3 transactions included')
+ await mode.selectOption('all')
+ await expect(count).toHaveText('3 transactions included')
+})
+test('disbursement PDF uses the saved transaction date of a deduction',async({page})=>{
+ await fixture(page)
+ const pdf=await page.evaluate(()=>disbursementPdf({
+  id:'DISB-DATE',date:'2026-12-01',issued:'2026-12-01',agreementDate:'2026-12-01',
+  borrower:'Test Borrower',release:'assigned',receivingBank:{},gross:900,
+  deductions:[{txnDate:'2026-08-17',dueDate:'2026-11-25',description:'Test deduction',amount:100}]
+ }).text())
+ expect(pdf).toContain('(2026-08-17) Tj')
+ expect(pdf).toContain('(2026-11-25) Tj')
 })
