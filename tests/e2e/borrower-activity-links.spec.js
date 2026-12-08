@@ -62,6 +62,18 @@ test('Installment Schedule Back restores the dashboard balance view',async({page
   await expect(page.locator('#app.dashboard-view')).toBeVisible()
  }
 })
+test('the borrower navigation underlines the selected tab',async({page})=>{
+ await page.setViewportSize({width:390,height:844})
+ await fixture(page)
+ const dashboard=page.locator('#nav button[data-page="dashboard"]')
+ const history=page.locator('#nav button[data-page="history"]')
+ await expect(dashboard).toHaveAttribute('aria-current','page')
+ await history.click()
+ await expect(history).toHaveAttribute('aria-current','page')
+ await expect(dashboard).not.toHaveAttribute('aria-current','page')
+ expect(await history.evaluate(button=>getComputedStyle(button,'::after').height)).toBe('3px')
+})
+
 test('Recent Payments is centered across phone sizes',async({page})=>{
  await fixture(page)
  for(const width of [320,390,430]){

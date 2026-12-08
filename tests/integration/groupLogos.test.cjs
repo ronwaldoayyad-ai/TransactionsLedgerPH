@@ -43,6 +43,7 @@ test('balance GIFs use borrower overrides, fall back globally and never change f
  const {createBalanceArtwork}=require('../../server/balance-artwork.cjs');
  const f=await fixture(),before=await finance(),service=createBalanceArtwork({db,active:f.active});
  await db.query(fs.readFileSync('supabase/migrations/20261208064640_borrower_balance_artwork.sql','utf8'));
+ await db.query(fs.readFileSync('supabase/migrations/20261208141500_larger_balance_artwork.sql','utf8'));
  const animation=(first,second)=>'data:image/gif;base64,'+Buffer.from('47494638396101000100800000ff880000bbff21f904000a0000002c0000000001000100000202'+first+'010021f904000a0000002c0000000001000100000202'+second+'01003b','hex').toString('base64');
  const global={scopes:['current','next'],audience:'all',borrowerIds:[],gif:animation('44','4c'),filename:'global.gif'};
  const selected={scopes:['next'],audience:'selected',borrowerIds:[people[1].id],gif:animation('4c','44'),filename:'selected.gif'};
@@ -62,6 +63,35 @@ test('balance GIFs use borrower overrides, fall back globally and never change f
  assert.equal(metadata.height,strip.height*strip.delays.length);
  assert.match(shared.data,/^data:image\/gif;base64,/);
  assert.match(shared.color,/^#[0-9a-f]{6}$/);
+ const original=Buffer.from(global.gif.split(',')[1],'base64');
+ const block=Buffer.alloc(256,65);block[0]=255;
+ const comments=Buffer.alloc(13*1024*1024-original.length-3);
+ let cursor=0;
+ while(cursor+block.length<=comments.length){block.copy(comments,cursor);cursor+=block.length;}
+ if(cursor<comments.length){comments[cursor]=comments.length-cursor-1;comments.fill(65,cursor+1);}
+ // A comment block can fill out the GIF without changing the animation.
+ const gif=Buffer.concat([original.subarray(0,-1),Buffer.from([0x21,0xfe]),comments,Buffer.from([0,0x3b])]);
+ assert.equal(gif.length,13*1024*1024);
+ const uploadId=crypto.randomUUID(),partSize=2097150;
+ await assert.rejects(service.upload(first,{uploadId,offset:0,part:'AAAA'}),error=>error.status===403);
+ for(let offset=0;offset<gif.length;offset+=partSize){
+  const part=gif.subarray(offset,offset+partSize).toString('base64');
+  await service.upload(f.req,{uploadId,offset,part});
+ }
+ await assert.rejects(service.upload(f.req,{uploadId,offset:gif.length-gif.length%partSize,part:'AAAA'}),error=>error.status===409);
+ await service.save(f.req,{...global,gif:undefined,uploadId,bytes:gif.length});
+ assert.equal((await service.read(second,{scope:'next',frames:true})).artwork.delays.length,2);
+ const {rows:[largeAsset]}=await db.query("update mobile_private.balance_artwork_assets set gif=$1 where filename='global.gif' returning id",[gif]);
+ const manifest=(await service.read(second,{scope:'next'})).artwork;
+ assert.equal(manifest.assetId,largeAsset.id);
+ assert.equal(manifest.bytes,gif.length);
+ await assert.rejects(service.read(first,{scope:'next',assetId:manifest.assetId,offset:partSize}),error=>error.status===409);
+ const parts=[manifest.firstPart];
+ for(let offset=partSize;offset<manifest.bytes;offset+=partSize){
+  parts.push((await service.read(second,{scope:'next',assetId:manifest.assetId,offset})).part);
+ }
+ assert.ok(Buffer.from(parts.join(''),'base64').equals(gif));
+ await service.save(f.req,global);
  assert.equal((await service.read(first,{scope:'current'})).artwork.data,shared.data);
  assert.notEqual((await service.read(first,{scope:'next'})).artwork.data,shared.data);
  assert.notEqual((await service.read(first,{scope:'next'})).artwork.color,shared.color);

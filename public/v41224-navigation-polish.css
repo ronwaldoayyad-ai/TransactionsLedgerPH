@@ -4,3 +4,21 @@
 
 /* Keep the navigation over all scrolling page content and below dialogs. */
 #nav{z-index:16}
+
+/* Use the selected tab's foreground color in both light and dark themes. */
+.phone-screen>#nav button.sel::after{
+ content:"";
+ position:absolute;
+ inset:auto auto 1px 50%;
+ translate:-50% 0;
+ width:22px;
+ height:3px;
+ border-radius:3px;
+ background:currentColor;
+ pointer-events:none;
+}
+.borrower-desktop-sidebar button[aria-current="page"]>span{
+ text-decoration:underline;
+ text-decoration-thickness:2px;
+ text-underline-offset:4px;
+}
