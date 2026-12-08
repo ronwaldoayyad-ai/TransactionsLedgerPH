@@ -88,7 +88,7 @@ setmode=value=>{
  const newCard=template.content.querySelector('#balance');
  card.querySelector('.balance-content').replaceWith(newCard.querySelector('.balance-content'));
  card.dataset.balanceArtwork=newCard.dataset.balanceArtwork;
- card.querySelector('.balance-artwork-image')?.remove();
+ card.querySelector('.balance-artwork-layer')?.remove();
  card.classList.remove('has-balance-artwork');
  card.style.removeProperty('--balance-artwork-color');
  updateBorrowerBalanceArtwork();
@@ -346,13 +346,10 @@ balanceArtworkStyle.textContent=`
 }
 #app .balance[data-balance-artwork].has-balance-artwork::before,
 #app .balance[data-balance-artwork].has-balance-artwork::after{display:none}
-.balance-artwork-image{
- position:absolute;right:0;top:50%;translate:0 -50%;width:auto;height:auto;max-width:42%;max-height:100%;
- pointer-events:none;z-index:-1;
- -webkit-mask-image:linear-gradient(to right,transparent,#000 34%);
- mask-image:linear-gradient(to right,transparent,#000 34%)
-}
-@media(prefers-reduced-motion:reduce){.balance-artwork-image{display:none}}
+.balance-artwork-layer{position:absolute!important;inset:0;pointer-events:none;z-index:0!important}
+.balance-artwork-layer::after{content:"";position:absolute;inset:0 0 0 58%;background:linear-gradient(90deg,var(--balance-artwork-color),transparent 38%)}
+.balance-artwork-image{position:absolute;right:0;top:50%;transform:translateY(-50%);width:auto;height:auto;max-width:42%;max-height:100%}
+@media(prefers-reduced-motion:reduce){.balance-artwork-layer{display:none}}
 `;
 document.head.append(balanceArtworkStyle);
 
@@ -374,36 +371,39 @@ function balanceArtworkEdgeColor(image,fallback){
 
 function updateBorrowerBalanceArtwork(){
  const owner=stagingData?.user?.id||null;
- if(owner!==balanceArtworkOwner){balanceArtworkCache.clear();balanceArtworkOwner=owner;}
+ if(owner!==balanceArtworkOwner){for(const cached of balanceArtworkCache.values())if(cached.url)URL.revokeObjectURL(cached.url);balanceArtworkCache.clear();balanceArtworkOwner=owner;}
  const card=['dashboard','balance'].includes(page)?document.querySelector('#app [data-balance-artwork]'):null,scope=card?.dataset.balanceArtwork;
  if(!owner||!scope)return;
  if(balanceMotionPreference.matches){
-  card.querySelector('.balance-artwork-image')?.remove();
+  card.querySelector('.balance-artwork-layer')?.remove();
   card.classList.remove('has-balance-artwork');
   card.style.removeProperty('--balance-artwork-color');
   return;
  }
- const paint=artwork=>{
-  if(!artwork||card.querySelector('.balance-artwork-image'))return;
-  const image=document.createElement('img');image.alt='';image.className='balance-artwork-image';image.decoding='async';
+ const paint=entry=>{
+  if(!entry?.url||card.querySelector('.balance-artwork-layer'))return;
+  const layer=document.createElement('span');layer.className='balance-artwork-layer';layer.setAttribute('aria-hidden','true');
+  const image=document.createElement('img');image.alt='';image.className='balance-artwork-image';
   image.addEventListener('load',()=>{
    if(!card.isConnected||balanceMotionPreference.matches)return;
-   card.style.setProperty('--balance-artwork-color',balanceArtworkEdgeColor(image,artwork.color));card.classList.add('has-balance-artwork');
+   card.style.setProperty('--balance-artwork-color',balanceArtworkEdgeColor(image,entry.color));card.classList.add('has-balance-artwork');
   },{once:true});
-  image.addEventListener('error',()=>image.remove(),{once:true});
-  image.src=artwork.data;card.append(image);
+  image.addEventListener('error',()=>layer.remove(),{once:true});
+  image.src=entry.url;layer.append(image);(card.querySelector('.dashboard-payment-main')||card).append(layer);
  };
  const cached=balanceArtworkCache.get(scope);
- if(cached?.expires>Date.now()){paint(cached.artwork);return;}
+ if(cached?.expires>Date.now()){paint(cached);return;}
  if(cached?.pending)return;
- const pending={pending:true};
+ const pending={pending:true,url:cached?.url};
  balanceArtworkCache.set(scope,pending);
  mobileCall('balance-artwork',{scope},{timeoutMs:20000}).then(({artwork})=>{
   if(owner!==balanceArtworkOwner||balanceArtworkCache.get(scope)!==pending)return;
   const valid=artwork&&typeof artwork.data==='string'&&/^data:image\/gif;base64,[a-z0-9+/=]+$/i.test(artwork.data)&&/^#[0-9a-f]{6}$/i.test(artwork.color);
-  balanceArtworkCache.set(scope,{artwork:valid?artwork:null,expires:Date.now()+60000});
+  const url=valid?URL.createObjectURL(new Blob([Uint8Array.from(atob(artwork.data.split(',')[1]),character=>character.charCodeAt(0))],{type:'image/gif'})):null;
+  if(pending.url)URL.revokeObjectURL(pending.url);
+  balanceArtworkCache.set(scope,{url,color:valid?artwork.color:null,expires:Date.now()+60000});
   updateBorrowerBalanceArtwork();
- }).catch(()=>{if(balanceArtworkCache.get(scope)===pending)balanceArtworkCache.set(scope,{artwork:null,expires:Date.now()+15000});});
+ }).catch(()=>{if(balanceArtworkCache.get(scope)===pending)balanceArtworkCache.set(scope,{url:pending.url,color:cached?.color,expires:Date.now()+15000});});
 }
 const renderBeforeBalanceArtwork=render;
 render=()=>{renderBeforeBalanceArtwork();updateBorrowerBalanceArtwork();};
