@@ -454,11 +454,12 @@
       "question": "What is the difference between Current Balance Due and Next Balance Due?",
       "summary": "These are separate configured sets of dues; Next does not guarantee every listed date is in the future.",
       "steps": [
-        "Choose Current Balance Due or Next Balance Due, or swipe the card.",
-        "Check the active card’s amount, dates and item count.",
-        "Open its item count/breakdown to inspect contributing records."
+        "On Dashboard, choose Current Balance Due or Next Balance Due, or swipe the card.",
+        "Open View All to see the contributing transactions.",
+        "On either balance detail screen, tap the other balance above the card or swipe left for Next and right for Current. The amount, item count, and breakdown update together.",
+        "Use Back to return to the Dashboard."
       ],
-      "answer": "These are separate configured sets of dues; Next does not guarantee every listed date is in the future.\n\n1. Choose Current Balance Due or Next Balance Due, or swipe the card.\n2. Check the active card’s amount, dates and item count.\n3. Open its item count/breakdown to inspect contributing records.\n\nRemember: Your lender can configure included dates. Read the actual due dates rather than relying on the label alone.",
+      "answer": "These are separate configured sets of dues; Next does not guarantee every listed date is in the future.\n\n1. On Dashboard, choose Current Balance Due or Next Balance Due, or swipe the card.\n2. Open View All to see the contributing transactions.\n3. On either balance detail screen, tap the other balance above the card or swipe left for Next and right for Current. The amount, item count, and breakdown update together.\n4. Use Back to return to the Dashboard.\n\nRemember: Your lender can configure included dates. Read the actual due dates rather than relying on the label alone.",
       "keywords": [
         "current",
         "next",
@@ -1786,11 +1787,11 @@
       "question": "How do I generate an invoice or remove one I created?",
       "summary": "My Invoices contains due-date generation and document history.",
       "steps": [
-        "Open My Invoices from the Payments fan, More or the sidebar.",
-        "Choose the relevant year, month and due date, then generate/review the document.",
-        "Download it. Remove a user-generated invoice only through its permitted confirmation flow; lender-issued invoices are managed by the lender."
+        "Open My Invoices from the Payments menu, More or the sidebar.",
+        "Select one or more due dates, use the custom date fields or sliders, choose a preset period, or select All due dates and pick a status.",
+        "Check and sort the matching transactions, then choose Generate and Download. To remove a statement you created, use its removal action in Generated invoices."
       ],
-      "answer": "My Invoices contains due-date generation and document history.\n\n1. Open My Invoices from the Payments fan, More or the sidebar.\n2. Choose the relevant year, month and due date, then generate/review the document.\n3. Download it. Remove a user-generated invoice only through its permitted confirmation flow; lender-issued invoices are managed by the lender.\n\nRemember: Generating/deleting a document does not erase a due or settle a payment.",
+      "answer": "My Invoices contains due-date generation and document history.\n\n1. Open My Invoices from the Payments menu, More or the sidebar.\n2. Select one or more due dates, use the custom date fields or sliders, choose a preset period, or select All due dates and pick a status.\n3. Check and sort the matching transactions, then choose Generate and Download. To remove a statement you created, use its removal action in Generated invoices.\n\nRemember: Generating/deleting a document does not erase a due or settle a payment.",
       "keywords": [
         "invoice",
         "generate",
@@ -1807,11 +1808,11 @@
       "question": "How do I find invoices for older due dates?",
       "summary": "Use the date selectors to navigate beyond the initially visible month.",
       "steps": [
-        "Open My Invoices and choose the relevant year/month.",
-        "Select the due date for the records you need.",
-        "Check document dates and item list before downloading."
+        "Open My Invoices and choose Select due dates, Custom date range, or Preset period.",
+        "Select older dates directly, adjust the custom date fields or sliders, or choose All time in the preset menu.",
+        "Check the matching transactions before selecting Generate and Download."
       ],
-      "answer": "Use the date selectors to navigate beyond the initially visible month.\n\n1. Open My Invoices and choose the relevant year/month.\n2. Select the due date for the records you need.\n3. Check document dates and item list before downloading.\n\nRemember: If no matching date exists, ask whether underlying records were corrected or archived.",
+      "answer": "Use the date selectors to navigate beyond the initially visible month.\n\n1. Open My Invoices and choose Select due dates, Custom date range, or Preset period.\n2. Select older dates directly, adjust the custom date fields or sliders, or choose All time in the preset menu.\n3. Check the matching transactions before selecting Generate and Download.\n\nRemember: If no matching date exists, ask whether underlying records were corrected or archived.",
       "keywords": [
         "invoice",
         "old",
@@ -1850,11 +1851,11 @@
       "question": "Where can I review a loan disbursement?",
       "summary": "Disbursements contains recorded release details and documents available to you.",
       "steps": [
-        "Open Disbursements from More/sidebar.",
-        "Choose the correct record and inspect gross amount, deductions, net proceeds, bank and dates.",
-        "Read the acknowledgement terms before accepting and download available records."
+        "Open My Disbursements from More or the sidebar, or tap a record in History → Disbursements to open the matching item.",
+        "Check the gross amount, itemized deductions, net proceeds, bank details, and dates.",
+        "Read the acknowledgement terms before accepting and download the document as needed."
       ],
-      "answer": "Disbursements contains recorded release details and documents available to you.\n\n1. Open Disbursements from More/sidebar.\n2. Choose the correct record and inspect gross amount, deductions, net proceeds, bank and dates.\n3. Read the acknowledgement terms before accepting and download available records.\n\nRemember: A request status or acknowledgement alone does not independently prove funds arrived in your bank.",
+      "answer": "Disbursements contains recorded release details and documents available to you.\n\n1. Open My Disbursements from More or the sidebar, or tap a record in History → Disbursements to open the matching item.\n2. Check the gross amount, itemized deductions, net proceeds, bank details, and dates.\n3. Read the acknowledgement terms before accepting and download the document as needed.\n\nRemember: A request status or acknowledgement alone does not independently prove funds arrived in your bank.",
       "keywords": [
         "disbursement",
         "release",

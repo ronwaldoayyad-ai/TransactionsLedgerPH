@@ -504,3 +504,31 @@ test('payment confirmation waves appear in the dialog and the exported PNG',asyn
  })
  expect(result).toEqual({texture:true,top:[18,63,91,255],bottom:[18,63,91,255]})
 })
+
+test('balance detail switches in both directions and retains its Back destination',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'})
+ await fixture(page)
+ await page.evaluate(()=>{
+  const seed=stagingData.transactions[0]
+  stagingData={...stagingData,transactions:[
+   {...seed,id:'detail-current',description:'Current balance fixture',status:'unpaid',dueDate:'2026-11-25'},
+   {...seed,id:'detail-next',description:'Next balance fixture',status:'unpaid',dueDate:'2026-12-10'}
+  ],overrides:[{dueDates:['2026-11-25'],nextDueDates:['2026-12-10']}]}
+  setmode(0);go('balance')
+ })
+ const tabs=page.getByRole('group',{name:'Balance view'})
+ await expect(page.getByRole('heading',{name:'Current Balance Due',exact:true})).toBeVisible()
+ await tabs.getByRole('button',{name:'Next Balance Due'}).click()
+ await expect(page.getByRole('heading',{name:'Next Balance Due',exact:true})).toBeVisible()
+ await expect(page.locator('[data-staging-transaction-id="detail-next"]')).toBeVisible()
+ await expect(page.locator('[data-staging-transaction-id="detail-current"]')).toHaveCount(0)
+ await page.locator('.balance[data-balance-artwork]').evaluate(card=>{
+  card.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,isPrimary:true,pointerId:1,clientX:10,clientY:40}))
+  card.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,isPrimary:true,pointerId:1,clientX:100,clientY:40}))
+ })
+ await expect(page.getByRole('heading',{name:'Current Balance Due',exact:true})).toBeVisible()
+ await expect(page.locator('[data-staging-transaction-id="detail-current"]')).toBeVisible()
+ await page.locator('#app .screen-back').click()
+ await expect(page.locator('#app.dashboard-view')).toBeVisible()
+ await expect(page.locator('.footer-brand')).toHaveText('LoanLedger PH · v4.12.26')
+})

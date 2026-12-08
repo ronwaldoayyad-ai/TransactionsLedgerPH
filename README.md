@@ -67,3 +67,8 @@ backend in Phase 2:
 
 Payment gateways, OCR receipt scanning, and in-app chat are intentionally absent.
 File uploads capture metadata only (no storage); email invitations are simulated.
+
+
+## Borrower portal v4.12.26
+
+On the Dashboard, open **View All** for **Current Balance Due** or **Next Balance Due**. Use the two balance buttons above the detail card, or swipe left for Next and right for Current. The detail screen updates the amount, item count, and transaction breakdown together. **Back** returns to the Dashboard. The card transition follows the device’s reduced-motion preference.
