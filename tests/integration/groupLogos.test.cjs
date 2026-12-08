@@ -54,6 +54,12 @@ test('balance GIFs use borrower overrides, fall back globally and never change f
  await service.save(f.req,selected);
  assert.equal((await service.list(f.req)).assignments.length,3);
  const shared=(await service.read(second,{scope:'next'})).artwork;
+ const strip=(await service.read(second,{scope:'next',frames:true})).artwork;
+ assert.match(strip.data,/^data:image\/webp;base64,/);
+ assert.equal(strip.delays.length,2);
+ const metadata=await require('sharp')(Buffer.from(strip.data.split(',')[1],'base64')).metadata();
+ assert.equal(metadata.width,strip.width);
+ assert.equal(metadata.height,strip.height*strip.delays.length);
  assert.match(shared.data,/^data:image\/gif;base64,/);
  assert.match(shared.color,/^#[0-9a-f]{6}$/);
  assert.equal((await service.read(first,{scope:'current'})).artwork.data,shared.data);

@@ -26,6 +26,17 @@ async function prepareGif(value){
  }catch{throw fail('Choose a valid animated GIF, up to 720 × 720 pixels and 120 frames. Try reducing its size or duration.');}
 }
 
+// Return a compact still-image strip for devices that freeze native GIF playback.
+async function balanceArtworkFrames(gif){
+ const image=sharp(gif,{animated:true,limitInputPixels:16000000});
+ const {pages,delay}=await image.metadata();
+ if(!Number.isInteger(pages)||pages<2||pages>120)return null;
+ const {data,info}=await image.resize({width:128,height:128,fit:'inside',withoutEnlargement:true}).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+ const frameHeight=info.height/pages;
+ if(!Number.isInteger(frameHeight)||frameHeight<1||frameHeight>128||info.width>128)return null;
+ const bytes=await sharp(data,{raw:{width:info.width,height:info.height,channels:info.channels}}).webp({quality:85}).toBuffer();
+ return {data:'data:image/webp;base64,'+bytes.toString('base64'),width:info.width,height:frameHeight,delays:Array.from({length:pages},(_,index)=>Math.min(10000,Math.max(30,delay?.[index]||100)))};
+}
 function createBalanceArtwork({db,active}){
  async function admin(req){const user=await active(req,true);if(user.role!=='admin'||user.status!=='active')throw fail('An active admin is required.',403);}
  async function read(req,body){
@@ -37,6 +48,9 @@ function createBalanceArtwork({db,active}){
    from mobile_private.balance_artwork_assignments s join mobile_private.balance_artwork_assets a on a.id=s.asset_id
    where s.scope=$1 and (s.borrower_id=$2 or s.borrower_id is null)
    order by (s.borrower_id is null) limit 1`,[body.scope,user.id])).rows[0];
+  if(artwork&&body.frames===true){
+   try{const frames=await balanceArtworkFrames(artwork.gif);if(frames)return {artwork:{...frames,color:artwork.color}};}catch{/* Fall back to the uploaded GIF. */}
+  }
   return {artwork:artwork?{data:'data:image/gif;base64,'+artwork.gif.toString('base64'),color:artwork.color}:null};
  }
  async function list(req){
