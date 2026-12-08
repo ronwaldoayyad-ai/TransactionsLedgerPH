@@ -1,5 +1,69 @@
 import {moneyCents} from './paymentAllocation.js'
 
+function comparePostingOrder(a,b) {
+  return String(a.created_at??a.effective_date).localeCompare(String(b.created_at??b.effective_date))||
+    String(a.id).localeCompare(String(b.id))
+}
+
+function postingDueTotals(ownerId,postings,dues) {
+  const scheduled=new Map(), balances=new Map(), cashToDate=new Map(), cashByPosting=new Map(), summaries=new Map()
+  const remainingByDue=new Map()
+  for(const due of dues.values()){
+    const amount=Number(due.originalAmount??due.amount)
+    if(!due.dueDate||amount<=0||!Number.isFinite(amount)||['cancelled','refunded'].includes(due.status))continue
+    const cents=moneyCents(due.originalAmount??due.amount)
+    scheduled.set(due.dueDate,(scheduled.get(due.dueDate)??0)+cents)
+    remainingByDue.set(due.dueDate,(remainingByDue.get(due.dueDate)??0)+cents)
+    balances.set(due.id,cents)
+  }
+  for(const posting of [...postings].sort(comparePostingOrder)){
+    const appliedByDate=new Map()
+    for(const allocation of posting.allocation_rows||[]){
+      if(allocation.user_id!==ownerId)continue
+      const due=dues.get(allocation.transaction_id),date=due?.dueDate??null
+      const applied=moneyCents(allocation.amount),before=moneyCents(allocation.before_balance)
+      appliedByDate.set(date,(appliedByDate.get(date)??0)+applied)
+      const previous=balances.get(due?.id)
+      if(previous===undefined)continue
+      const after=posting.reversal_of?before:before-applied
+      balances.set(due.id,after)
+      remainingByDue.set(date,remainingByDue.get(date)+after-previous)
+    }
+    if(posting.reversal_of){
+      for(const [date,cash] of cashByPosting.get(posting.reversal_of)||[]){
+        cashToDate.set(date,(cashToDate.get(date)??0)-cash)
+      }
+      continue
+    }
+    const cash=moneyCents(posting.cash_amount??0),credit=moneyCents(posting.credit_used??0)
+    const applied=[...appliedByDate.values()].reduce((sum,value)=>sum+value,0)
+    const cashShares=new Map(), rows=[]
+    let appliedSoFar=0,cashAssigned=0,creditAssigned=0
+    // Multi-date postings store funding only at posting level. Split by each
+    // date's share of allocations, keeping all centavos in the posting totals.
+    if(!appliedByDate.size)appliedByDate.set(null,0)
+    for(const [date,amount] of [...appliedByDate].sort(([a],[b])=>String(a??'').localeCompare(String(b??'')))){
+      appliedSoFar+=amount
+      const cashThroughDate=applied?Math.round(cash*(appliedSoFar/applied)):cash
+      const creditThroughDate=applied?Math.round(credit*(appliedSoFar/applied)):credit
+      const cashShare=cashThroughDate-cashAssigned,creditShare=creditThroughDate-creditAssigned
+      cashAssigned=cashThroughDate
+      creditAssigned=creditThroughDate
+      if(date){
+        cashShares.set(date,cashShare)
+        cashToDate.set(date,(cashToDate.get(date)??0)+cashShare)
+      }
+      rows.push({dueDate:date,totalAmountDue:scheduled.has(date)?scheduled.get(date)/100:null,
+        cashReceived:cashShare/100,creditUsed:creditShare/100,appliedToDues:amount/100,
+        totalCashReceived:date?cashToDate.get(date)/100:null,
+        totalBalanceAfter:remainingByDue.has(date)?remainingByDue.get(date)/100:null})
+    }
+    cashByPosting.set(posting.id,cashShares)
+    summaries.set(posting.id,rows)
+  }
+  return summaries
+}
+
 // Presentation only: these rows are never added to transactions or balance totals.
 export function buildPaymentAdjustments({ownerId,postings=[],transactions=[],logs=[],hiddenPostingIds=[]}) {
   if(!ownerId)return []
@@ -8,6 +72,7 @@ export function buildPaymentAdjustments({ownerId,postings=[],transactions=[],log
   const dues=new Map(transactions.filter(t=>t.userId===ownerId).map(t=>[t.id,t]))
   const references=new Map(logs.filter(l=>l.userId===ownerId).map(l=>[l.sourcePostingId,l.reference]))
   const hidden=new Set(hiddenPostingIds)
+  const dueTotals=postingDueTotals(ownerId,own.values(),dues)
   return [...own.values()].filter(p=>!hidden.has(p.id)&&!p.reversal_of&&moneyCents(p.cash_amount??0)>0).flatMap(p=>{
     const allocations=(p.allocation_rows||[]).filter(a=>a.user_id===ownerId).map(a=>{
       const t=dues.get(a.transaction_id),amount=moneyCents(a.amount),before=moneyCents(a.before_balance)
@@ -19,7 +84,7 @@ export function buildPaymentAdjustments({ownerId,postings=[],transactions=[],log
       date:p.effective_date,recordedAt:p.created_at,reference:references.get(p.id)||'',note:p.note||'',
       status:reversed.has(p.id)?'reversed':'applied',cashReceived:moneyCents(p.cash_amount)/100,
       creditUsed:moneyCents(p.credit_used??0)/100,totalApplied:moneyCents(p.allocated_amount??0)/100,
-      dueDates:[...new Set(allocations.map(a=>a.dueDate).filter(Boolean))].sort(),allocations}]
+      dueDates:[...new Set(allocations.map(a=>a.dueDate).filter(Boolean))].sort(),allocations,dueTotals:dueTotals.get(p.id)}]
   }).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.recordedAt).localeCompare(String(a.recordedAt))||String(a.id).localeCompare(String(b.id)))
 }
 
