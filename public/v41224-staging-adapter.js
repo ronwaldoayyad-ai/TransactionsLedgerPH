@@ -45,7 +45,7 @@ function borrowerProofStatusLabel(proof){
 function proofSubmissionActivityDetails(proof){
   const submitted='Submitted on '+htmlSafe(paymentConfirmationDate(proof.submittedAt,true)||'Not recorded');
   if(proof.retractedAt||proof.status!=='approved')return submitted;
-  return submitted+'<br><span>Approved date</span> · '+htmlSafe(paymentConfirmationApprovalDate(proof));
+  return submitted+'<br><span>Approved on</span> '+htmlSafe(paymentConfirmationApprovalDate(proof));
 }
 function proofSubmissionActivityRow(proof,icon='▣'){
   const approved=!proof.retractedAt&&proof.status==='approved';

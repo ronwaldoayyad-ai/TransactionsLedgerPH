@@ -16,8 +16,7 @@ test('proof activity in Dashboard and History opens the exact Recent Payments ca
   await page.evaluate(screen=>go(screen),screen)
   const item=page.locator('[data-payment-proof-id="activity-proof"]');await expect(item).toHaveAttribute('role','button')
   await expect(item.locator('.itext>small')).toContainText(/Submitted on Nov 2, 2026, 8:00\s*AM/)
-  await expect(item).toContainText('Approved date')
-  await expect(item).toContainText('Nov 3, 2026')
+  await expect(item.locator('.itext>small')).toContainText(/Approved on Nov 3, 2026, 10:00\s*AM/)
   const heading=item.locator('.itext>b')
   await expect(heading).toContainText('Payment Proof Submitted')
   await expect(item.locator(':scope > .transaction-status-tag.status-paid')).toHaveText('Approved')
@@ -37,6 +36,31 @@ test('proof activity in Dashboard and History opens the exact Recent Payments ca
 test('installment activity opens its own Loan Schedule with keyboard activation',async({page})=>{
  await fixture(page);await page.locator('[data-staging-transaction-id="activity-installment"]').press(' ')
  await expect(page.locator('#app')).toContainText('Fixture loan');await expect(page.locator('#app')).toContainText('Installment Schedule')
+})
+test('Installment Schedule Back restores the dashboard balance view',async({page})=>{
+ await fixture(page)
+ await page.evaluate(()=>{
+  const seed=stagingData.transactions[0]
+  stagingData={...stagingData,transactions:[
+   {...seed,id:'current-due',description:'Current fixture installment',status:'unpaid',dueDate:'2026-11-25'},
+   {...seed,id:'next-due',description:'Next fixture installment',status:'unpaid',dueDate:'2026-12-10',n:2}
+  ],overrides:[{dueDates:['2026-11-25'],nextDueDates:['2026-12-10']}]}
+ })
+ for(const [mode,heading,id,otherId] of [[0,'Current Balance Due','current-due','next-due'],[1,'Next Balance Due','next-due','current-due']]){
+  await page.evaluate(value=>setmode(value),mode)
+  await page.locator(`#app button.link[onclick="go('balance')"]`).click()
+  const balanceHeading=page.getByRole('heading',{name:heading,exact:true})
+  await expect(balanceHeading).toBeVisible()
+  const item=page.locator(`[data-staging-transaction-id="${id}"]`)
+  await item.click()
+  await expect(page.getByRole('heading',{name:'Installment Schedule',exact:true})).toBeVisible()
+  await page.getByRole('button',{name:'Go back to previous screen'}).click()
+  await expect(balanceHeading).toBeVisible()
+  await expect(item).toBeVisible()
+  await expect(page.locator(`[data-staging-transaction-id="${otherId}"]`)).toHaveCount(0)
+  await page.getByRole('button',{name:/Back/}).first().click()
+  await expect(page.locator('#app.dashboard-view')).toBeVisible()
+ }
 })
 test('Recent Payments is centered across phone sizes',async({page})=>{
  await fixture(page)

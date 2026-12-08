@@ -38,7 +38,7 @@ function decorateConfirmationDownloads(){
   if(record&&details){
    const submitted=paymentConfirmationDate(record.submittedAt,true)||'—';
    const approved=proofStatusKey(record.status)==='approved'&&!record.retractedAt;
-   const reviewed=approved?' · Approved date: '+paymentConfirmationApprovalDate(record):record.reviewedAt?' · Reviewed date: '+paymentConfirmationDate(record.reviewedAt,true):'';
+   const reviewed=approved?' · Approved on '+paymentConfirmationApprovalDate(record):record.reviewedAt?' · Reviewed date: '+paymentConfirmationDate(record.reviewedAt,true):'';
    details.textContent='Submitted date: '+submitted+reviewed;
   }
   let group=actions.querySelector('.recent-downloads');
