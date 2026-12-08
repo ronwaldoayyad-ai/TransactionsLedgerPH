@@ -287,7 +287,7 @@ test('saved proof and confirmation offer in-app viewing and explicit downloads',
   const media=dialog.locator(preview)
   await expect(media).toBeVisible()
   if(preview==='img')await expect.poll(()=>media.evaluate(el=>el.naturalWidth)).toBeGreaterThan(0)
-  else await expect(dialog.getByRole('status')).toHaveText(/Page 1 of/)
+  else await expect(dialog.locator('.payment-document-pages [role=status]')).toHaveText('Page 1 of 1')
   expect(downloads).toHaveLength(name==='Proof'?0:1)
   await dialog.getByRole('button',{name:'Close'}).click()
   await expect(trigger).toBeFocused()
