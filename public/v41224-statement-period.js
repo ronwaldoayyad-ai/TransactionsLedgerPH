@@ -219,7 +219,7 @@ statementFiltersStyle.textContent=`
 .statement-preset-wedge:is([aria-pressed="true"],:hover,:focus-visible){background:var(--blue);color:#fff}
 .statement-preset-close{position:absolute;left:50%;top:50%;translate:-50% -50%;width:34%;aspect-ratio:1;border:1px solid var(--line);border-radius:50%;background:var(--surface,#fff);color:var(--ink);font-size:12px;font-weight:700}
 .statement-preset-close:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.statement-field #statementDateMode,.statement-field #statementDateMode option{font-size:11px}
+#deviceHolder .phone-screen #statementDateMode,.statement-field #statementDateMode option{font-size:11px}
 .statement-sort{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 8px;font-size:11px}
 .statement-sort select{min-height:34px;padding:4px 8px;font:inherit;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:var(--surface,#fff)}
 .invoice-row.statement-transaction{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start}

@@ -476,3 +476,19 @@ test('custom invoice dates can be adjusted with sliders on mobile',async({page})
  await expect(page.locator('#statementToDate')).toHaveValue('2026-11-02')
  await expect(page.locator('#invoiceCount')).toHaveText('1 transaction included')
 })
+
+test('payment confirmation waves appear in the dialog and the exported PNG',async({page})=>{
+ await fixture(page)
+ const result=await page.evaluate(async()=>{
+  const model=paymentConfirmationModel({id:'wave-fixture',status:'approved',amount:1234,allocations:[]})
+  const dialog=document.createElement('div')
+  dialog.className='payment-confirmation-dialog';dialog.innerHTML=paymentConfirmationHTML(model);document.body.append(dialog)
+  const content=dialog.querySelector('.payment-confirmation-content')
+  const texture=getComputedStyle(content,'::before').backgroundImage
+  const bitmap=await createImageBitmap(await paymentConfirmationImage(model))
+  const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height
+  const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0);bitmap.close()
+  return {texture:texture.startsWith('url("data:image/png'),top:[...ctx.getImageData(4,4,1,1).data],bottom:[...ctx.getImageData(canvas.width-5,canvas.height-5,1,1).data]}
+ })
+ expect(result).toEqual({texture:true,top:[18,63,91,255],bottom:[18,63,91,255]})
+})

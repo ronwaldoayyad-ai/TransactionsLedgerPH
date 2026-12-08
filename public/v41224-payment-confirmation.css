@@ -9,3 +9,11 @@ body.dark .payment-confirmation-dialog{background:#102035}body.dark .payment-con
 .payment-confirmation-meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:start;gap:8px 12px;text-align:left}
 .payment-confirmation-meta>span{margin:0;line-height:1.5}
 .payment-confirmation-meta>b{justify-self:end;text-align:right}
+
+.payment-confirmation-content{position:relative;isolation:isolate;padding-bottom:34px}
+.payment-confirmation-content::before,.payment-confirmation-content::after{content:"";position:absolute;left:0;right:0;height:68px;z-index:-1;pointer-events:none;background:var(--confirmation-wave) center top/100% 68px no-repeat}
+.payment-confirmation-content::before{top:0}
+.payment-confirmation-content::after{bottom:0;transform:rotate(180deg)}
+.payment-confirmation-close{background:#fff;border-radius:50%;box-shadow:0 2px 8px #102c4833;color:#123f5b}
+body.dark .payment-confirmation-content::before,body.dark .payment-confirmation-content::after{opacity:.4}
+body.dark .payment-confirmation-close{background:#1c314a}
