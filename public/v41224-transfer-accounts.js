@@ -28,7 +28,7 @@ dashboard=()=>{
  const mascot=card.querySelector('#mascotBalanceAnchor'),credit=card.querySelector('.account-credit-summary');
  const next=mode===1,label=next?'Next Balance Due':'Current Balance Due',due=transferPayByDate();
  card.dataset.balanceArtwork=next?'next':'current';card.classList.add('dashboard-payment-card');
- card.innerHTML='<div class="dashboard-payment-copy"><div class="label">'+label+'</div><div class="big"><span class="balance-amount-value">'+cash(stagingTotal())+'</span></div>'+
+ card.innerHTML='<div class="balance-content dashboard-payment-copy"><div class="label">'+label+'</div><div class="big"><span class="balance-amount-value">'+cash(stagingTotal())+'</span></div>'+
   (due?'<div class="dashboard-payment-date">'+(next?'Next due date':'Current due date')+' · '+htmlSafe(stagingDate(due))+'</div>':'')+
   '<button type="button" class="balance-count" onclick="go(\'balance\')">'+countLabel(stagingDue().length,'item')+' in this balance <span aria-hidden="true">›</span></button></div>';
  if(mascot)card.append(mascot);

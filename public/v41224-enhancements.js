@@ -85,7 +85,13 @@ setmode=value=>{
  const template=document.createElement('template');template.innerHTML=dashboard();
  card.classList.toggle('next-due',!!mode);
  card.querySelectorAll('.switch button').forEach((button,index)=>{button.classList.toggle('sel',index===mode);button.setAttribute('aria-pressed',String(index===mode));});
- card.querySelector('.balance-content').replaceWith(template.content.querySelector('.balance-content'));
+ const newCard=template.content.querySelector('#balance');
+ card.querySelector('.balance-content').replaceWith(newCard.querySelector('.balance-content'));
+ card.dataset.balanceArtwork=newCard.dataset.balanceArtwork;
+ card.querySelector('.balance-artwork-image')?.remove();
+ card.classList.remove('has-balance-artwork');
+ card.style.removeProperty('--balance-artwork-color');
+ updateBorrowerBalanceArtwork();
  document.querySelector('#app .dashboard-due-advisory')?.remove();
  const advisory=template.content.querySelector('.dashboard-due-advisory');if(advisory)card.after(advisory);
  const breakdown=document.querySelector('#app .section .glass');if(breakdown)breakdown.innerHTML=expandableRowsHTML('dashboardTransactionBreakdown',transactionBreakdownItems(),5);
