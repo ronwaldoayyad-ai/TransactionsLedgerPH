@@ -65,3 +65,27 @@ test('balance GIFs use borrower overrides, fall back globally and never change f
  assert.equal((await service.read(first,{scope:'next'})).artwork,null);
  assert.deepEqual(await finance(),before);
 });
+
+test('saved statements match due periods and only include the signed-in borrower',async()=>{
+ await fixture();
+ await db.query(fs.readFileSync('supabase/migrations/20261208081249_borrower_statement_due_periods.sql','utf8'));
+ const person=people[1],client=await db.connect();
+ try{
+  await client.query('begin');
+  await client.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify({sub:person.id,role:'authenticated',session_id:person.sid})]);
+  await client.query('set local role authenticated');
+  const create=async payload=>(await client.query("select public.mobile_action('statement-create',$1::jsonb) value",[{key:crypto.randomUUID(),status:'All',scope:'all',...payload}])).rows[0].value;
+  const selected=await create({dateFilter:{mode:'selected',dates:['2026-11-01','2026-12-01']}});
+  const range=await create({dateFilter:{mode:'range',from:'2026-11-01',to:'2026-11-01'}});
+  const all=await create({dateFilter:{mode:'all'}});
+  const recent=await create({dateFilter:{mode:'recent',months:24}});
+  const legacy=await create({dueDate:'2026-11-01'});
+  assert.deepEqual(range.rows,selected.rows);
+  assert.deepEqual(legacy.rows,selected.rows);
+  assert.deepEqual(all.rows,selected.rows);
+  assert.deepEqual(recent.rows,selected.rows);
+  assert.deepEqual(all.rows.map(row=>row.id),['group-adjustment-row','group-cash-row','group-fee-row']);
+  assert.equal(all.total_due,1900);
+  assert.equal(recent.date_filter.months,24);
+ }finally{await client.query('rollback');client.release();}
+});
