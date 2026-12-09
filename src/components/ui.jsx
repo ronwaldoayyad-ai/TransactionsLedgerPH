@@ -266,7 +266,7 @@ export function CurrencyInput({ value, onValueChange, allowNegative = false, cla
 }
 
 // Multi-select filter dropdown: checkbox options, empty selection = "All".
-export function MultiSelect({ label, options, selected, onChange, className = '' }) {
+export function MultiSelect({ label, options, selected, onChange, className = '', showSelectedLabels = false }) {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const ref = useRef(null)
@@ -303,7 +303,9 @@ export function MultiSelect({ label, options, selected, onChange, className = ''
     onChange(next)
   }
 
-  const summary = selected.size === 0 ? `All` : `${selected.size} selected`
+  const summary = showSelectedLabels
+    ? options.filter(({ value }) => selected.has(value)).map(({ label }) => label).join(', ') || `Select ${label}…`
+    : selected.size === 0 ? 'All' : `${selected.size} selected`
   const q = search.trim().toLowerCase()
   const shown = q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options
 
@@ -314,12 +316,12 @@ export function MultiSelect({ label, options, selected, onChange, className = ''
         onClick={handleToggleOpen}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={`Filter by ${label}`}
+        aria-label={showSelectedLabels ? `${label}: ${summary}` : `Filter by ${label}`}
         className={`${inputClass} flex cursor-pointer items-center justify-between gap-2 text-left ${
           selected.size > 0 ? '!border-navy-400 !bg-navy-50/50' : ''
         }`}
       >
-        <span className={`truncate ${selected.size === 0 ? 'text-slate-500' : 'font-medium text-navy-900'}`}>
+        <span className={`${showSelectedLabels ? 'min-w-0 wrap-break-word' : 'truncate'} ${selected.size === 0 ? 'text-slate-500' : 'font-medium text-navy-900'}`}>
           {summary}
         </span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true">
