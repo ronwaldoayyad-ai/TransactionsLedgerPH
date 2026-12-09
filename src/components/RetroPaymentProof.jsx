@@ -135,6 +135,10 @@ export default function RetroPaymentProof({actor,borrowers,borrowerId,transactio
  return <dialog ref={dialogRef} className="retro-proof-dialog" aria-labelledby={formId+'-title'} onCancel={event=>{
   event.preventDefault()
   if(!busy)onClose()
+ }} onClick={event=>{
+  if(busy||event.target!==event.currentTarget)return
+  const bounds=event.currentTarget.getBoundingClientRect()
+  if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)onClose()
  }}>
   <header className="retro-proof-header">
    <h2 id={formId+'-title'} ref={titleRef} tabIndex={-1}>Attach proof to paid transactions</h2>
