@@ -844,7 +844,7 @@ test('retroactive proof saves one receipt and a date-only audit for multiple pai
  const before=(await db.query("select amount_applied::text,status from public.transactions where id=$1",[f.due])).rows[0];
  async function upload(){
   const key=crypto.randomUUID(),bucket='retroactive-payment-proofs',uploadPath=actor.id+'/'+key+'.png';
-  const object=(await db.query("insert into storage.objects(bucket_id,name,metadata) values($1,$2,$3) returning id,updated_at",[bucket,uploadPath,{mimetype:'image/png',size:100}])).rows[0];
+  const object=(await db.query("insert into storage.objects(bucket_id,name,metadata) values($1,$2,$3) returning id,updated_at::text",[bucket,uploadPath,{mimetype:'image/png',size:100}])).rows[0];
   await db.query("insert into mobile_private.verified_uploads(object_id,owner_id,bucket,path,updated_at,sha256,mime,size) values($1,$2,$3,$4,$5,$6,'image/png',100)",[object.id,actor.id,bucket,uploadPath,object.updated_at,'a'.repeat(64)]);
   return {key,path:uploadPath};
  }
