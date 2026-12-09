@@ -3,6 +3,9 @@
  const desktop=matchMedia('(min-width:1024px)'),reduced=matchMedia('(prefers-reduced-motion: reduce)'),motion=PaymentFanCore.motion;
  const paths={calendar:'M5 5h14v16H5Zm3-3v6m8-6v6M5 11h14',arrows:'M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4',qr:'M3 3h6v6H3Zm12 0h6v6h-6ZM3 15h6v6H3Zm12 0h3v3h-3Zm3 3h3v3h-3ZM12 3v3m0 6h3m-3 3v6m6-9h3',document:'M6 3h8l4 4v14H6Zm8 0v5h4M9 12h6m-6 4h6',card:'M3 6h18v14H3Zm0 4h18m-14 6h3m3 0h3',history:'M3 12a9 9 0 1 1 2.64 6.36M3 5v7h7m2-5v5l3 2'};
  const svg=key=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[key]+'"/></svg>';
+ let pointerModality=false;
+ document.addEventListener('pointerdown',()=>{pointerModality=true;document.body.classList.add('quick-access-pointer');},true);
+ document.addEventListener('keydown',()=>{pointerModality=false;document.body.classList.remove('quick-access-pointer');},true);
  let dialog=null,phase='closed',owner=null,openedPage=null,trigger=null,returnFocus=null,timer=0,frame=0,generation=0;
  const eligible=()=>borrowerShortcutsVisible()&&!!quickAccessTrigger();
  function actionButton(action){
@@ -68,7 +71,7 @@
    return;
   }
   if(destination&&eligible()){go(destination);const heading=document.querySelector('#app h1');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}}
-  else if(focus?.isConnected&&page!=='login')focus.focus({preventScroll:true});
+  else if(focus?.isConnected&&page!=='login'){focus.focus({preventScroll:true});if(pointerModality)focus.blur();}
  }
  function close(destination){if(phase==='closed'||phase==='closing')return;clearTimeout(timer);cancelAnimationFrame(frame);const current=++generation;phase='closing';dialog.dataset.phase='closing';dialog.querySelectorAll('[data-fan-page]').forEach(b=>b.disabled=true);timer=setTimeout(()=>{if(current===generation)finish(destination)},reduced.matches?motion.reduced:motion.exit);}
  function open(){
