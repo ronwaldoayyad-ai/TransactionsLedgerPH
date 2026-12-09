@@ -96,12 +96,15 @@ function bindStatementRange(host){
  lower.onchange=commit;upper.onchange=commit;
  sync();
 }
+function statementDateSummary(dates){
+ return dates.map(date=>stagingDate(date)).join(', ')||'No due dates selected';
+}
 function updateStatementDateFilters(){
  const selected=statementDateSelection(),host=document.querySelector('#statementDateFilters');
  if(!host)return;
  const modes=[['selected','Select due dates'],['range','Custom date range'],['recent','Preset period'],['all','All due dates']];
  host.innerHTML='<label class="statement-field">Date selection<select id="statementDateMode">'+modes.map(([mode,label])=>'<option value="'+mode+'"'+(mode===statementDateMode?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
-  (statementDateMode==='selected'?'<div class="statement-dates" role="group" aria-label="Available due dates">'+statementAvailableDates().map(date=>'<label><input type="checkbox" value="'+date+'"'+(statementSelectedDates.has(date)?' checked':'')+'> '+htmlSafe(stagingDate(date))+'</label>').join('')+'</div><small>'+selected.dates.length+' selected</small>':
+  (statementDateMode==='selected'?'<div class="statement-dates" role="group" aria-label="Available due dates">'+statementAvailableDates().map(date=>'<label><input type="checkbox" value="'+date+'"'+(statementSelectedDates.has(date)?' checked':'')+'> '+htmlSafe(stagingDate(date))+'</label>').join('')+'</div><small id="statementSelectedDatesSummary" aria-live="polite">'+htmlSafe(statementDateSummary(selected.dates))+'</small>':
   statementDateMode==='range'?'<div class="statement-range"><label class="statement-field">From due date<input type="date" id="statementFromDate" value="'+statementFrom+'"></label><label class="statement-field">To due date<input type="date" id="statementToDate" value="'+statementTo+'"></label></div><div class="statement-range-sliders"><label>Adjust start date<input type="range" id="statementFromSlider" step="1"></label><label>Adjust end date<input type="range" id="statementToSlider" step="1"></label></div><small id="statementRangeHint"></small>':
   statementDateMode==='recent'?'<div class="statement-period-current"><span>Period</span><button type="button" id="statementPresetTrigger" aria-haspopup="dialog">'+statementMonthOptions.find(([value])=>value===statementMonths)[1]+' <span aria-hidden="true">›</span></button></div>':
   statementDateMode==='all'?'<div class="statement-period-current"><span>Status</span><button type="button" id="statementStatusTrigger" aria-haspopup="dialog">'+htmlSafe(invoiceStatus)+'</button></div>':'');
@@ -118,7 +121,7 @@ function updateStatementDateFilters(){
  if(allScope)allScope.onchange=()=>{invoiceExclusion='all';applyStatementPeriod();};
  host.querySelectorAll('.statement-dates input').forEach(input=>input.onchange=()=>{
   if(input.checked)statementSelectedDates.add(input.value);else statementSelectedDates.delete(input.value);
-  host.querySelector('small').textContent=statementDateSelection().dates.length+' selected';refreshStatementItems();
+  host.querySelector('#statementSelectedDatesSummary').textContent=statementDateSummary(statementDateSelection().dates);refreshStatementItems();
  });
  if(statementDateMode==='range')bindStatementRange(host);
  const hint=host.querySelector('#statementRangeHint');
