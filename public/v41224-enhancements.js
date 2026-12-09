@@ -52,7 +52,24 @@ goBack=()=>{
  }
 };
 transactionBreakdownItems=()=>(page==='balance'?stagingBalanceRows():stagingDue()).map(t=>{const index=stagingIndex().loanIndexes.get(t.loanId);return payableBreakdownItem(htmlSafe(t.description),'Due '+stagingDate(t.dueDate),cash(t.amount),t.dueDate,'',index??null,'▣').replace(/<(div|button) /,'<$1 data-staging-transaction-id="'+htmlSafe(t.id)+'" ');});
-balance=()=>{const rows=stagingBalanceRows(),label=stagingBalanceScope==='all'?'Outstanding Balance':stagingBalanceScope?'Next Balance Due':'Current Balance Due';return '<button type="button" class="screen-back" onclick="goBack()"><span aria-hidden="true">‹</span> Back</button>'+head(label,'Items included in this balance view')+'<div class="glass balance"'+(stagingBalanceScope==='all'?'':' data-balance-artwork="'+(stagingBalanceScope?'next':'current')+'"')+'><div class="label">'+label+'</div><div class="big">'+cash(rows.reduce((sum,t)=>sum+t.amount,0))+'</div><div class="due">'+countLabel(rows.length,'item')+' in this balance</div></div>'+(stagingBalanceScope==='all'?'':'<button type="button" class="due-detail-hint" onclick="setBalanceDetailMode('+(1-stagingBalanceScope)+',true)" aria-label="Switch balance view">Swipe the card to switch balances</button>')+'<section class="section"><h2 style="margin-bottom:10px">Transactions Detailed Breakdown</h2><div class="glass">'+(rows.length?expandableRowsHTML('balanceBreakdown',transactionBreakdownItems(),5):'<div class="empty-state">No items in this balance view.</div>')+'</div></section><button class="primary" style="margin-top:18px" onclick="go(\'payment\')">Attach Proof of Payment</button>';};
+// Match the dashboard's documented Manila-calendar balance status rules.
+function detailBalanceMeta(rows,scope,today=accountDayKey(new Date())){
+ const dates=[...new Set(rows.filter(t=>stagingOwed(t)&&Number(t.amount)>0).map(t=>t.dueDate).filter(d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d))].sort();
+ const status=dates.some(d=>d<today)?'past':scope===0?'scheduled':dates.length?'upcoming':'';
+ const due=dates.filter(d=>d>=today)[0]||dates[dates.length-1];
+ return {status,due};
+}
+function detailBalanceHeading(label,rows,scope){
+ if(scope==='all')return '<div class="label">'+label+'</div>';
+ const {status}=detailBalanceMeta(rows,scope),names={past:'PAST DUE',scheduled:'ON-SCHEDULE',upcoming:'UPCOMING'};
+ return '<div class="detail-balance-heading"><div class="balance-eyebrow">'+label.toUpperCase()+'</div>'+(status?'<span class="detail-balance-status '+status+'"><i aria-hidden="true"></i>'+names[status]+'</span>':'')+'</div>';
+}
+function detailBalanceDate(rows,scope){
+ if(scope==='all')return '';
+ const {due}=detailBalanceMeta(rows,scope);
+ return '<div class="detail-balance-date">Due Date: '+(due?htmlSafe(stagingDate(due)):'Not set')+'</div>';
+}
+balance=()=>{const rows=stagingBalanceRows(),label=stagingBalanceScope==='all'?'Outstanding Balance':stagingBalanceScope?'Next Balance Due':'Current Balance Due';return '<button type="button" class="screen-back" onclick="goBack()"><span aria-hidden="true">‹</span> Back</button>'+head(label,'Items included in this balance view')+'<div class="glass balance"'+(stagingBalanceScope==='all'?'':' data-balance-artwork="'+(stagingBalanceScope?'next':'current')+'" tabindex="0" aria-label="Switch balance view" onkeydown="if(event.target===this && (event.key===\'ArrowLeft\'||event.key===\'ArrowRight\'||event.key===\'Enter\'||event.key===\' \')){event.preventDefault();setBalanceDetailMode(event.key===\'ArrowLeft\'?0:event.key===\'ArrowRight\'?1:1-stagingBalanceScope,true)}"')+'>'+detailBalanceHeading(label,rows,stagingBalanceScope)+'<div class="big">'+cash(rows.reduce((sum,t)=>sum+t.amount,0))+'</div>'+detailBalanceDate(rows,stagingBalanceScope)+'<div class="due">'+countLabel(rows.length,'item')+' in this balance</div></div>'+'<section class="section"><h2 style="margin-bottom:10px">Transactions Detailed Breakdown</h2><div class="glass">'+(rows.length?expandableRowsHTML('balanceBreakdown',transactionBreakdownItems(),5):'<div class="empty-state">No items in this balance view.</div>')+'</div></section><button class="primary" style="margin-top:18px" onclick="go(\'payment\')">Attach Proof of Payment</button>';};
 dashboardDueListHTML=()=>{
  const dates=[...new Set(stagingDue().map(t=>t.dueDate))].sort((a,b)=>b.localeCompare(a)),shown=dashboardDuesExpanded?dates:dates.slice(0,2);
  return '<div class="balance-due-list" aria-label="Due dates">'+shown.map(d=>'<div class="balance-due-row '+(d<localToday()?'past-due':'')+'"><span class="balance-due-dot"></span><span class="balance-due-label">'+(d<localToday()?'Past due':d===localToday()?'Due today':mode?'Next due':'Current due')+'</span><b>'+stagingDate(d)+'</b></div>').join('')+'</div>'+(dates.length>2?'<button type="button" class="balance-due-toggle" aria-expanded="'+dashboardDuesExpanded+'" onclick="toggleDashboardDues()">'+(dashboardDuesExpanded?'Show fewer due dates':'Show '+countLabel(dates.length-2,'more due date'))+'</button>':'');

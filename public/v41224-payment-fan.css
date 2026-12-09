@@ -3,7 +3,7 @@
  margin:0;padding:0;border:0;background:transparent;overflow:hidden;overscroll-behavior:contain;
 }
 .payment-fan-dialog::backdrop{
- background:rgb(10 15 30 / 46%);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+ background:rgb(10 15 30 / 25%);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
  opacity:0;transition:opacity var(--sheet-enter) ease;
 }
 .payment-fan-dialog[data-phase=open]::backdrop{opacity:1}
@@ -13,7 +13,7 @@ body.payment-fan-visible{overflow:hidden}
  position:absolute;inset:auto 0 0;margin-inline:auto;box-sizing:border-box;
  width:min(100%,480px);max-height:calc(100% - 24px);max-height:calc(100dvh - 24px);
  display:flex;flex-direction:column;padding:0 14px max(12px,env(safe-area-inset-bottom));
- background:var(--surface,#f9fbff);color:var(--ink,#172743);border:1px solid var(--line,#d8e4f3);
+ background:rgb(249 251 255 / 68%);backdrop-filter:blur(24px) saturate(145%);-webkit-backdrop-filter:blur(24px) saturate(145%);color:var(--ink,#172743);border:1px solid var(--line,#d8e4f3);
  border-radius:26px 26px 0 0;box-shadow:0 -12px 48px #0a19284a;
  transform:translateY(105%);transition:transform var(--sheet-enter) cubic-bezier(.2,.75,.25,1);
 }
@@ -92,3 +92,7 @@ body.payment-fan-visible{overflow:hidden}
 .payment-fan-action[data-fan-page="lender"] .payment-fan-icon{background:linear-gradient(140deg,#17a9a2,#16766d)}
 .payment-fan-action[data-fan-page="assistant"] .payment-fan-icon{background:linear-gradient(140deg,#b955bd,#763baa)}
 .quick-access-unread{position:absolute;top:-3px;right:-7px;min-width:18px;padding:3px;border-radius:12px;background:#ba173e;color:white;font:700 10px/1 system-ui}
+
+body.dark .quick-access-sheet{background:rgb(24 42 66 / 72%);border-color:rgb(170 201 244 / 28%)}
+body.quick-access-pointer .phone-screen>#nav button[data-page="payment"]:focus,body.quick-access-pointer .phone-screen>#nav button[data-page="payment"]:focus .ni,body.quick-access-pointer #app .head h1[tabindex="-1"]:focus{outline:none!important;outline-offset:0!important}
+#app .head h1[tabindex="-1"]:focus{outline:none}

@@ -46,11 +46,12 @@ export default function Payments() {
   const [toast, setToast] = useState(null)
   const [dragOver, setDragOver] = useState(false)
   const toastTimer = useRef(null)
+  const toastSequence = useRef(0)
 
   // Show an auto-dismissing toast; replaces any toast already on screen.
   const showToast = (next) => {
     if (toastTimer.current) clearTimeout(toastTimer.current)
-    setToast({ ...next, id: Date.now() })
+    setToast({ ...next, id: ++toastSequence.current })
     toastTimer.current = setTimeout(() => setToast(null), 4500)
   }
 
