@@ -77,8 +77,8 @@ module.exports=function retroProofService({db,active,api,jwt}){
     await client.query('commit');
     return {id:prior.id,paidDate:timestamp.slice(0,10)};
    }
-   const activeBorrower=(await client.query("select 1 from public.profiles where id=$1 and role='user' and status='active'",[owner])).rowCount;
-   if(!activeBorrower)throw reject('Choose an active borrower.');
+   const borrowerExists=(await client.query("select 1 from public.profiles where id=$1 and role='user'",[owner])).rowCount;
+   if(!borrowerExists)throw reject('Choose a borrower.');
    await client.query('select id from public.transactions where user_id=$1 and id=any($2::text[]) order by id for update',[owner,ids]);
    const {rows,originals}=await inspect(client,owner,ids);
    if(rows.some((row,i)=>expected[i]?.id!==row.id||expected[i].paid_date!==row.paid_date||expected[i].current_proof!==row.current_proof))
