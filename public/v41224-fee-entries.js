@@ -17,7 +17,7 @@ function assessedFeeHistory(){
 const historyBeforeAssessedFees=history;
 history=()=>{
  const content=insertCreditActivity(historyBeforeAssessedFees(),assessedFeeHistory());
- const button=stagingData?.retroProofAvailable&&stagingRows().some(row=>row.status==='paid'&&TransactionGroups.transactionGroup(row)!=='adjustments')
+ const button=stagingData?.retroProofAvailable
   ?'<div class="section"><button type="button" class="secondary" onclick="stagingSend({type:\'retro-proof-open\'})">Attach proof to paid items</button></div>':'';
  return button?insertCreditActivity(content,button):content;
 };
