@@ -16,6 +16,7 @@ before(async()=>{
  await db.query('create publication supabase_realtime');
  await db.query("insert into storage.buckets(id,name,file_size_limit) values('payment-proofs','payment-proofs',10485760)");
  await db.query(fs.readFileSync(path.join(root,'release/option3/forward-candidate.sql'),'utf8'));
+ await db.query(fs.readFileSync(path.join(root,'supabase/migrations/20261209104352_retroactive_payment_proof.sql'),'utf8'));
  await db.query('set row_security=on;set check_function_bodies=on');
  await db.query(fs.readFileSync(path.join(root,'supabase/migrations/20261207113000_late_paid_fee_assessment.sql'),'utf8'));
  await db.query(fs.readFileSync(path.join(root,'supabase/migrations/20261207145000_automatic_payment_proof_approval.sql'),'utf8'));
@@ -822,4 +823,47 @@ test('duplicate reference and file keep proofs pending and automatic posting rem
   assert.equal(repeated.status,'pending');assert.match(repeated.manual_review_reason,/proof file was already submitted/);
   assert.equal((await f.client.query("select has_function_privilege(current_user,'mobile_private.post_payment_internal(jsonb,boolean,boolean)','EXECUTE') allowed")).rows[0].allowed,false);
  }finally{await release(f)}
+});
+
+test('retroactive proof saves one receipt and a date-only audit for multiple paid transactions',async()=>{
+ const f=await fixture();
+ await post(f);
+ const second='fee-'+crypto.randomUUID(),unpaid='unpaid-'+crypto.randomUUID();
+ await f.client.query('reset role');
+ await f.client.query("insert into public.transactions(id,user_id,n,description,amount,type,txn_date,due_date,status,date_paid) values($1,$3,1,'Synthetic paid fee',30,'Straight',current_date,current_date,'paid','2026-06-10'),($2,$3,1,'Synthetic unpaid fee',10,'Straight',current_date,current_date,'unpaid',null)",[second,unpaid,f.borrower]);
+ await f.client.query('commit');f.client.release();
+ const createService=require('../../server/retro-proof.cjs');
+ const actor={id:f.borrower,role:'user'},req={};
+ const service=createService({db,active:async()=>actor});
+ const input={borrowerId:f.borrower,itemIds:[f.due,second]};
+ const review=await service(req,{...input,action:'inspect'});
+ assert.equal(review.originals[0].id,f.proof);
+ assert.equal(review.rows.length,2);
+ await assert.rejects(service(req,{...input,action:'inspect',borrowerId:f.admin}),/borrower you can access/);
+ await assert.rejects(service(req,{...input,action:'inspect',itemIds:[f.due,unpaid]}),/Select paid transactions/);
+ const before=(await db.query("select amount_applied::text,status from public.transactions where id=$1",[f.due])).rows[0];
+ async function upload(){
+  const key=crypto.randomUUID(),bucket='retroactive-payment-proofs',uploadPath=actor.id+'/'+key+'.png';
+  const object=(await db.query("insert into storage.objects(bucket_id,name,metadata) values($1,$2,$3) returning id,updated_at",[bucket,uploadPath,{mimetype:'image/png',size:100}])).rows[0];
+  await db.query("insert into mobile_private.verified_uploads(object_id,owner_id,bucket,path,updated_at,sha256,mime,size) values($1,$2,$3,$4,$5,$6,'image/png',100)",[object.id,actor.id,bucket,uploadPath,object.updated_at,'a'.repeat(64)]);
+  return {key,path:uploadPath};
+ }
+ const payload={...input,...await upload(),action:'save',name:'receipt.png',source:'manual',timestamp:'2026-06-11T14:23',expected:review.rows};
+ await assert.rejects(service(req,payload),/Enter a reason/);
+ const saved=await service(req,{...payload,reason:'Receipt shows the actual payment date.'});
+ assert.deepEqual(await service(req,{...payload,reason:'Receipt shows the actual payment date.'}),saved);
+ assert.deepEqual((await db.query("select amount_applied::text,status from public.transactions where id=$1",[f.due])).rows[0],before);
+ const dates=(await db.query("select distinct date_paid::text as date from public.transactions where id=any($1::text[])",[input.itemIds])).rows;
+ assert.deepEqual(dates,[{date:'2026-06-11'}]);
+ const inspected=await service(req,{...input,action:'inspect'});
+ assert.equal(inspected.history.length,1);
+ assert.equal(inspected.history[0].actor_id,actor.id);
+ assert.equal(inspected.history[0].items.find(item=>item.id===second).previousDate,'2026-06-10');
+ actor.id=f.admin;actor.role='admin';
+ const replacement={...payload,...await upload(),expected:inspected.rows,timestamp:'2026-06-12T15:00',source:'extracted',reason:'Replaced with the full bank receipt.'};
+ await service(req,replacement);
+ const final=await service(req,{...input,action:'inspect'});
+ assert.deepEqual(final.history.map(p=>p.actor_role),['admin','user']);
+ assert.equal(final.history[0].items[0].paidDate,'2026-06-12');
+ assert.equal((await db.query("select count(*)::int n from public.payment_postings where payment_id=$1",[f.proof])).rows[0].n,1);
 });
