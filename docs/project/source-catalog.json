@@ -95,7 +95,7 @@
     "tests/integration/locked-support.browser.cjs": "e09c27dcf4457252e119cf6217f939171aeaa81e08b8389ba409354542a25202",
     "tests/integration/migration-rollback.test.cjs": "add3b4cb4bbe0146ab7987d3b719d06b3aa0d6bb83aca4fd0afb3087e05c49cb",
     "tests/integration/notification-sql.test.cjs": "a08e241bc41345589c4946be3d43f34e1dbea4e655dcb291859c353d4b68982b",
-    "tests/integration/payment-posting.test.cjs": "4bbc6a0f84e2f5e60043e00ec7be58389d2f79b29a74d0b1fbec8d54bfe3ac2f",
+    "tests/integration/payment-posting.test.cjs": "a1d6fd0b1ea5dc82eea1a8d245c29c80b28b5142715256a4134b90c0550fe51a",
     "tests/integration/request-security.test.cjs": "3bda828303aaf1976c6073050298fb39fd1d1ca37172da3fc664c16067114e3d",
     "tests/integration/retailBrands.test.cjs": "830e5cc41d862a2c6ede5513eb5ce0505b07388cc4702d105085c1ff65f3ed9e",
     "tests/integration/retailLogoUploads.test.cjs": "efe226c8f9487806048c88076c67e92acee92513b4be8174421ee40a8045aba9",
