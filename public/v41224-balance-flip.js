@@ -37,7 +37,7 @@
   if(page!=='balance'||![0,1].includes(stagingBalanceScope)||![0,1].includes(next)||next===stagingBalanceScope)return;
   flipCard(detailCard,next>stagingBalanceScope?1:-1,()=>{
    stagingBalanceScope=next;expandedLists.balanceBreakdown=false;render();
-   if(restoreFocus)document.querySelector('.due-detail-hint')?.focus({preventScroll:true});
+   if(restoreFocus)document.querySelector(detailCard)?.focus({preventScroll:true});
   });
  };
  let swipe=null;
@@ -52,7 +52,17 @@
  document.addEventListener('pointercancel',()=>{swipe=null;});
  const detailStyle=document.createElement('style');
  detailStyle.textContent=`
- .due-detail-hint{display:block;margin:8px auto 0;padding:5px 9px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:10px;cursor:pointer}
+ .detail-balance-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+ .detail-balance-heading .balance-eyebrow{color:#fff;font-size:11px;font-weight:750}
+ .detail-balance-status{display:inline-flex;align-items:center;gap:5px;padding:4px 7px;border-radius:999px;font-size:8px;font-weight:800;white-space:nowrap;background:#e1f5e9;color:#08623a}
+ .detail-balance-status.past{background:#ffe1e5;color:#a21b35}
+ .detail-balance-status.upcoming{background:#e0efff;color:#164eaa}
+ .detail-balance-status i{width:6px;height:6px;border-radius:50%;background:currentColor;animation:detailStatusPulse 1.8s ease-in-out infinite}
+ .detail-balance-date{font-size:11px;font-weight:650;color:#fff;margin-bottom:7px}
+ @keyframes detailStatusPulse{50%{box-shadow:0 0 0 3px currentColor;opacity:.65}}
+ @media(prefers-reduced-motion:reduce){.detail-balance-status i{animation:none}}
+ #app .balance[data-balance-artwork]:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+
  #app .balance[data-balance-artwork]{touch-action:pan-y}
  `;
  document.head.append(detailStyle);
