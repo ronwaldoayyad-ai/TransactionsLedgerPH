@@ -5,7 +5,7 @@ const vm=require('node:vm')
 
 const source=fs.readFileSync('public/v41224-payment-confirmation.js','utf8')
 const adapter=fs.readFileSync('public/v41224-staging-adapter.js','utf8')
-const helpers=adapter.slice(adapter.indexOf('function paymentConfirmationDate'),adapter.indexOf('function stagingRecentActivity'))
+const helpers=adapter.slice(adapter.indexOf('function paymentConfirmationDate'),adapter.indexOf('const expandableBeforeRecentActivity'))
 const context=vm.createContext({stagingDate:String,htmlSafe:String})
 vm.runInContext(helpers,context)
 vm.runInContext(source.slice(0,source.indexOf('function paymentConfirmationRows')),context)
@@ -28,11 +28,11 @@ test('new and historical confirmations handle allocation availability',()=>{
 })
 
 test('Dashboard proof details can render before the confirmation script loads',()=>{
- const earlyContext=vm.createContext({stagingDate:String,htmlSafe:String,transactionItem:(_icon,title,detail)=>'<div><b>'+title+'</b><small>'+detail+'</small></div>'})
+ const earlyContext=vm.createContext({stagingDate:String,htmlSafe:String,transactionItem:(_icon,title,detail)=>'<div><div><b>'+title+'</b><small>'+detail+'</small></div></div>'})
  vm.runInContext(helpers,earlyContext)
  const detail=earlyContext.proofSubmissionActivityRow({
   status:'approved',submittedAt:'2026-12-03',reviewedAt:'2026-12-04T01:00:00Z',
  })
  assert.match(detail,/proof-activity-approved/)
- assert.match(detail,/Approved date.*Dec 4, 2026/)
+ assert.match(detail,/Approved on.*Dec 4, 2026/)
 })
