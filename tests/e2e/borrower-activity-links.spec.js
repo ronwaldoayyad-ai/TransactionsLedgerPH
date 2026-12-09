@@ -431,10 +431,10 @@ test('issued document waves are drawn behind every jsPDF page',async()=>{
  }
 })
 
-test('borrower History opens retroactive proof for an eligible paid transaction',async({page})=>{
+test('borrower History opens retroactive proof even without eligible paid transactions',async({page})=>{
  await fixture(page)
  await page.evaluate(()=>{
-  stagingData={...stagingData,retroProofAvailable:true}
+  stagingData={...stagingData,retroProofAvailable:true,transactions:[]}
   window.addEventListener('message',event=>{
    if(event.data?.channel==='loanledger-v41224'&&event.data.type==='retro-proof-open')window.retroProofOpened=true
   })
@@ -463,15 +463,20 @@ test('retroactive proof keeps review and save reachable in narrow mobile viewpor
   import {createRoot} from 'react-dom/client';
   import '/src/index.css';
   import RetroPaymentProof from '/src/components/RetroPaymentProof.jsx';
+  import {AppProvider,useApp} from '/src/context/AppContext.jsx';
   const rows=Array.from({length:10},(_,i)=>({
    id:'item-'+i,userId:'owner',type:'Installment',status:'paid',amount:2500,
    description:'Cash Loan installment '+i+' – '+('Long description ').repeat(6),
    dueDate:'2026-11-25',datePaid:'2026-11-30',
   }));
   const root=createRoot(document.getElementById('root'));
-  root.render(createElement(RetroPaymentProof,{
-   actor:{id:'owner'},borrowerId:'owner',transactions:rows,onClose:()=>root.unmount(),
-  }));
+  function SessionProof(){
+   const {isLive,session}=useApp();
+   return isLive?createElement(RetroPaymentProof,{
+    actor:session.user,borrowerId:session.user.id,transactions:rows,onClose:()=>root.unmount(),
+   }):null;
+  }
+  root.render(createElement(AppProvider,null,createElement(SessionProof)));
  </script></body></html>`)
  try{
   for(const width of [320,390]){
@@ -479,6 +484,29 @@ test('retroactive proof keeps review and save reachable in narrow mobile viewpor
    try{
     const page=await context.newPage()
     await page.route(origin+fixturePath,route=>route.fulfill({contentType:'text/html',body:html}))
+    await page.route('**/src/supabaseClient.js',route=>route.fulfill({contentType:'text/javascript',body:`
+     export const mobileEnabled=true,stagingReadOnly=true;
+     export const setLoginPersistence=()=>{};
+     const profile={id:'owner',name:'Preview borrower',role:'user',status:'active',email:'fixture@example.invalid'};
+     const session={user:{id:profile.id}};
+     const empty={data:[],error:null};
+     export const supabase={
+      auth:{
+       onAuthStateChange(callback){
+        queueMicrotask(()=>callback('INITIAL_SESSION',session));
+        return {data:{subscription:{unsubscribe(){}}}};
+       },
+       async getSession(){return {data:{session}}}
+      },
+      from(){
+       return {select(){return this},eq(){return this},order(){return this},limit(){return this},
+        async single(){return {data:profile,error:null}},async range(){return empty},
+        then(resolve){return Promise.resolve(empty).then(resolve)}};
+      },
+      channel(){return {on(){return this},subscribe(){return this}}},
+      removeChannel(){}
+     };
+    `}))
     await page.route('**/src/lib/retroProof.js',route=>route.fulfill({contentType:'text/javascript',body:`
      export async function retroProofAction(_,payload){
       return payload.action==='save'?{paidDate:payload.timestamp.slice(0,10)}:{
