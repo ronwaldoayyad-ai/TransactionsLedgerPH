@@ -23,3 +23,5 @@ jobs:
       - run: npm run test:release
 
 # Refresh after proof history fixture repair.
+
+# Refresh after distinct proof filter assertion.
