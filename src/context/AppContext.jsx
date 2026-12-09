@@ -1753,6 +1753,7 @@ export function AppProvider({ children }) {
     () => ({
       session: effectiveSession,
       realSession: session,
+      isLive,
       isViewingAs,
       startViewAs,
       stopViewAs,
@@ -1820,7 +1821,7 @@ export function AppProvider({ children }) {
       importTransactions,
     }),
     [
-      session, effectiveSession, isViewingAs, startViewAs, stopViewAs, authLoading,
+      session, effectiveSession, isLive, isViewingAs, startViewAs, stopViewAs, authLoading,
       dataReady, refreshing, refreshData, refreshOwnProfile, syncError, getProofUrl, importLoans,changeTransactionGroup, updateMyProfile, setMyAvatar,
       users, loans, payments, paymentLogs,paymentPostings,hiddenPaymentBreakdowns,setPaymentBreakdownVisibility,postCredit,reversePayment, createPaymentLog, updatePaymentLog, deletePaymentLog,
       arbitrageLoans, interestRates, createArbitrageLoan, deleteArbitrageLoan,
