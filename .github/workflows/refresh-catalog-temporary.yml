@@ -21,3 +21,5 @@ jobs:
           node -e 'const fs=require("fs");const old=JSON.parse(require("child_process").execFileSync("git",["show","HEAD:docs/project/source-catalog.json"],{encoding:"utf8"}));const next=JSON.parse(fs.readFileSync("docs/project/source-catalog.json"));const delta={};for(const k of new Set([...Object.keys(old.files),...Object.keys(next.files)])){if(old.files[k]!==next.files[k])delta[k]=next.files[k]??null;}console.log("CATALOG_BEGIN"+JSON.stringify({delta,envNames:next.envNames})+"CATALOG_END")'
       - run: npm ci
       - run: npm run test:release
+
+# Refresh after proof history fixture repair.
