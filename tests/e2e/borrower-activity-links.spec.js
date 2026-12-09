@@ -431,6 +431,21 @@ test('issued document waves are drawn behind every jsPDF page',async()=>{
  }
 })
 
+test('borrower History opens retroactive proof for an eligible paid transaction',async({page})=>{
+ await fixture(page)
+ await page.evaluate(()=>{
+  stagingData={...stagingData,retroProofAvailable:true}
+  window.addEventListener('message',event=>{
+   if(event.data?.channel==='loanledger-v41224'&&event.data.type==='retro-proof-open')window.retroProofOpened=true
+  })
+  go('history')
+ })
+ const action=page.getByRole('button',{name:'Attach proof to paid items'})
+ await expect(action).toBeVisible()
+ await action.click()
+ await expect.poll(()=>page.evaluate(()=>window.retroProofOpened)).toBe(true)
+})
+
 test('assessed fees in borrower History show the ledger paid date',async({page})=>{
  await fixture(page)
  await page.evaluate(()=>{
