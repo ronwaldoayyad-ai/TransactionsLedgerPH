@@ -431,6 +431,26 @@ test('issued document waves are drawn behind every jsPDF page',async()=>{
  }
 })
 
+test('assessed fees in borrower History show the ledger paid date',async({page})=>{
+ await fixture(page)
+ await page.evaluate(()=>{
+  const fee={type:'Straight',feeAssessmentId:'assessment',amount:30,txnDate:'2026-11-02',dueDate:'2026-11-25',status:'paid'}
+  stagingData={...stagingData,transactions:[
+   {...fee,id:'paid-fee',description:'Finance charge',feeKind:'finance_charge',datePaid:'2026-11-30'},
+   {...fee,id:'undated-fee',description:'Late payment fee',feeKind:'late_fee'},
+   {...fee,id:'unpaid-fee',description:'Unpaid finance charge',feeKind:'finance_charge',status:'unpaid'}
+  ]}
+  go('history')
+ })
+ await page.getByRole('button',{name:'Fees',exact:true}).click()
+ const paid=page.locator('[data-fee-ledger-id="paid-fee"]')
+ await expect(paid).toContainText('Paid on Nov 30, 2026')
+ await expect(paid).toContainText('Due Nov 25, 2026')
+ await expect(paid).not.toContainText('Not recorded')
+ await expect(page.locator('[data-fee-ledger-id="undated-fee"]')).toContainText('Not recorded')
+ await expect(page.locator('[data-fee-ledger-id="unpaid-fee"]')).not.toContainText('Paid on')
+})
+
 test('statement due-date modes preview and submit the matching period',async({page})=>{
  await fixture(page)
  await page.evaluate(()=>{
@@ -443,11 +463,14 @@ test('statement due-date modes preview and submit the matching period',async({pa
  const count=page.locator('#invoiceCount'),mode=page.locator('#statementDateMode')
  const dates=page.locator('#statementSelectedDatesSummary')
  const [october,december]=await page.evaluate(()=>['2026-10-25','2026-12-25'].map(date=>stagingDate(date)))
- await expect(dates).toHaveText(december)
+ const pills=dates.locator('.statement-selected-date')
+ await expect(pills).toHaveText([december])
+ await expect(dates).toHaveCSS('margin-top','12px')
+ await expect(pills.first()).toHaveCSS('border-radius','999px')
  await expect(count).toHaveText('1 transaction included')
  await expect.poll(()=>page.locator('.statement-dates').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(3)
  await page.locator('.statement-dates input[value="2026-10-25"]').check()
- await expect(dates).toHaveText(`${october}, ${december}`)
+ await expect(pills).toHaveText([october,december])
  await expect(count).toHaveText('2 transactions included')
  await page.locator('#generateInvoice').click()
  const request=await page.evaluate(()=>window.lastStatement)
