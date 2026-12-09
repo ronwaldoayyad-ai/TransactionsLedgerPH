@@ -97,14 +97,14 @@ function bindStatementRange(host){
  sync();
 }
 function statementDateSummary(dates){
- return dates.map(date=>stagingDate(date)).join(', ')||'No due dates selected';
+ return dates.map(date=>'<span class="statement-selected-date">'+htmlSafe(stagingDate(date))+'</span>').join(' ')||'No due dates selected';
 }
 function updateStatementDateFilters(){
  const selected=statementDateSelection(),host=document.querySelector('#statementDateFilters');
  if(!host)return;
  const modes=[['selected','Select due dates'],['range','Custom date range'],['recent','Preset period'],['all','All due dates']];
  host.innerHTML='<label class="statement-field">Date selection<select id="statementDateMode">'+modes.map(([mode,label])=>'<option value="'+mode+'"'+(mode===statementDateMode?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
-  (statementDateMode==='selected'?'<div class="statement-dates" role="group" aria-label="Available due dates">'+statementAvailableDates().map(date=>'<label><input type="checkbox" value="'+date+'"'+(statementSelectedDates.has(date)?' checked':'')+'> '+htmlSafe(stagingDate(date))+'</label>').join('')+'</div><small id="statementSelectedDatesSummary" aria-live="polite">'+htmlSafe(statementDateSummary(selected.dates))+'</small>':
+  (statementDateMode==='selected'?'<div class="statement-dates" role="group" aria-label="Available due dates">'+statementAvailableDates().map(date=>'<label><input type="checkbox" value="'+date+'"'+(statementSelectedDates.has(date)?' checked':'')+'> '+htmlSafe(stagingDate(date))+'</label>').join('')+'</div><div id="statementSelectedDatesSummary" class="statement-selected-dates" aria-live="polite" aria-atomic="true">'+statementDateSummary(selected.dates)+'</div>':
   statementDateMode==='range'?'<div class="statement-range"><label class="statement-field">From due date<input type="date" id="statementFromDate" value="'+statementFrom+'"></label><label class="statement-field">To due date<input type="date" id="statementToDate" value="'+statementTo+'"></label></div><div class="statement-range-sliders"><label>Adjust start date<input type="range" id="statementFromSlider" step="1"></label><label>Adjust end date<input type="range" id="statementToSlider" step="1"></label></div><small id="statementRangeHint"></small>':
   statementDateMode==='recent'?'<div class="statement-period-current"><span>Period</span><button type="button" id="statementPresetTrigger" aria-haspopup="dialog">'+statementMonthOptions.find(([value])=>value===statementMonths)[1]+' <span aria-hidden="true">›</span></button></div>':
   statementDateMode==='all'?'<div class="statement-period-current"><span>Status</span><button type="button" id="statementStatusTrigger" aria-haspopup="dialog">'+htmlSafe(invoiceStatus)+'</button></div>':'');
@@ -121,7 +121,7 @@ function updateStatementDateFilters(){
  if(allScope)allScope.onchange=()=>{invoiceExclusion='all';applyStatementPeriod();};
  host.querySelectorAll('.statement-dates input').forEach(input=>input.onchange=()=>{
   if(input.checked)statementSelectedDates.add(input.value);else statementSelectedDates.delete(input.value);
-  host.querySelector('#statementSelectedDatesSummary').textContent=statementDateSummary(statementDateSelection().dates);refreshStatementItems();
+  host.querySelector('#statementSelectedDatesSummary').innerHTML=statementDateSummary(statementDateSelection().dates);refreshStatementItems();
  });
  if(statementDateMode==='range')bindStatementRange(host);
  const hint=host.querySelector('#statementRangeHint');
@@ -258,6 +258,8 @@ statementFiltersStyle.textContent=`
 .statement-dates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-height:150px;overflow-y:auto}
 .statement-dates label{display:flex;align-items:center;gap:4px;min-width:0;min-height:34px;border:1px solid var(--line);border-radius:9px;padding:4px 5px;font-size:11px;line-height:1.2}
 .statement-dates input{margin:0;flex:none;width:13px;height:13px}
+.statement-selected-dates{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 8px;font-size:11px;color:var(--muted)}
+.statement-selected-date{display:inline-block;padding:5px 9px;border-radius:999px;background:var(--soft,#e8effa);background:color-mix(in srgb,var(--blue,#2865e8) 22%,var(--surface,#fff));color:var(--ink,#14233d);font-weight:650}
 .history-disbursement-link{width:100%;text-align:left;border:0;background:transparent;color:inherit;cursor:pointer}
 .history-disbursement-link:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 `;
