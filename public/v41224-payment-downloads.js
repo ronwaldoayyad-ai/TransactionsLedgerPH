@@ -25,8 +25,9 @@ const documentActionPaths={
  download:'<path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/>',
  close:'<path d="m6 6 12 12M18 6 6 18"/>'
 };
-function documentActionButton(action,label,extra=''){
- return '<button type="button" class="secondary document-action '+extra+'" data-file-action="'+action+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+documentActionPaths[action]+'</svg><span>'+label+'</span></button>';
+function documentActionButton(action,label,iconOnly=action==='close'){
+ const presentation=iconOnly?' document-action-icon-only" aria-label="'+label+'"':'"';
+ return '<button type="button" class="secondary document-action'+presentation+' data-file-action="'+action+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+documentActionPaths[action]+'</svg>'+(iconOnly?'':'<span>'+label+'</span>')+'</button>';
 }
 async function shareBorrowerDocument(blob,name){
  const file=new File([blob],name,{type:blob.type||'application/octet-stream'});
@@ -49,9 +50,11 @@ paymentDocumentStyle.textContent=`
 .payment-document-options button{flex:1;min-height:44px;margin:0}
 .payment-document-content:empty,.payment-document-dialog [hidden]{display:none}
 .payment-document-content :is(img,canvas){display:block;width:100%;height:auto;border-radius:8px}
-.payment-document-toolbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0 0 10px}
+.payment-document-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:5px;margin:0 0 10px}
 .document-action{display:inline-flex;justify-content:center;align-items:center;gap:4px;min-height:42px;min-width:0;padding:5px;font-size:11px;white-space:nowrap}
 .document-action svg{width:16px;height:16px;flex:none}
+.payment-document-dialog .document-action-icon-only{flex:none;width:44px;min-height:44px;padding:0}
+.payment-document-dialog .document-action-icon-only svg{width:20px;height:20px}
 .payment-document-pages{justify-content:space-between;margin-bottom:10px}
 `;
 document.head.append(paymentDocumentStyle);
@@ -124,7 +127,7 @@ function openPaymentDocument(trigger){
  closePaymentDocument();
  const dialog=document.createElement('dialog');
  dialog.className='payment-document-dialog';dialog.setAttribute('aria-labelledby','paymentDocumentHeading');
- dialog.innerHTML='<div class="payment-document-heading"><h2 id="paymentDocumentHeading">'+(kind==='proof'?'Payment proof':'Payment confirmation')+'</h2><button type="button" class="secondary">Close</button></div><div class="payment-document-options"><button type="button" class="primary">View</button><button type="button" class="secondary">Download</button></div><div class="payment-document-toolbar" hidden>'+documentActionButton('share','Share')+documentActionButton('download','Download')+documentActionButton('close','Close')+'</div><div class="payment-document-content" aria-live="polite"></div>';
+ dialog.innerHTML='<div class="payment-document-heading"><h2 id="paymentDocumentHeading">'+(kind==='proof'?'Payment proof':'Payment confirmation')+'</h2>'+documentActionButton('close','Close')+'</div><div class="payment-document-options"><button type="button" class="primary">View</button><button type="button" class="secondary">Download</button></div><div class="payment-document-toolbar" hidden>'+documentActionButton('share','Share')+documentActionButton('download','Download')+documentActionButton('close','Close')+'</div><div class="payment-document-content" aria-live="polite"></div>';
  const state={dialog,trigger,id,owner,kind,page,content:dialog.querySelector('.payment-document-content'),abort:new AbortController()};
  paymentDocumentDialog=state;
  if(!paymentDocumentIsCurrent(state)){closePaymentDocument();toast('This payment file is no longer available.');return;}
@@ -181,12 +184,12 @@ renderRecentPayments=()=>{recentBeforeConfirmationDownloads();decorateConfirmati
 decorateConfirmationDownloads();
 
 let borrowerShareDialog=null;
-function chooseBorrowerDocument(title,loadFile){
+function chooseBorrowerDocument(title,loadFile,{iconOnlyClose=true}={}){
  if(document.querySelector('dialog[open]'))return false;
  const owner=paymentConfirmationOwner(),origin=page,trigger=document.activeElement;
  const dialog=document.createElement('dialog');
  dialog.className='payment-document-dialog';dialog.setAttribute('aria-labelledby','borrowerShareHeading');
- dialog.innerHTML='<div class="payment-document-heading"><h2 id="borrowerShareHeading">'+htmlSafe(title)+'</h2>'+documentActionButton('close','Close')+'</div><div class="payment-document-options">'+documentActionButton('share','Share')+documentActionButton('download','Download')+'</div><p role="status">Preparing file…</p>';
+ dialog.innerHTML='<div class="payment-document-heading"><h2 id="borrowerShareHeading">'+htmlSafe(title)+'</h2>'+documentActionButton('close','Close',iconOnlyClose)+'</div><div class="payment-document-options">'+documentActionButton('share','Share')+documentActionButton('download','Download')+'</div><p role="status">Preparing file…</p>';
  const [close,share,download]=dialog.querySelectorAll('button'),notice=dialog.querySelector('[role="status"]');
  const current=()=>borrowerShareDialog===dialog&&dialog.open&&owner===paymentConfirmationOwner()&&origin===page;
  dialog.dataset.owner=owner||'';dialog.dataset.page=origin;
@@ -231,6 +234,6 @@ downloadInvoice=id=>chooseBorrowerDocument('Invoice statement',async()=>{
  }
  const statement=invoiceGenerated.find(invoice=>invoice.id===id);if(!statement)throw Error();
  return {blob:statement.blob||invoicePdf(statement,statement.rows||[]),name:id+'.pdf'};
-});
+},{iconOnlyClose:false});
 
 const confirmationToolbarStyle=document.createElement('style');confirmationToolbarStyle.textContent='.confirmation-top-toolbar{position:sticky;top:0;z-index:3;margin:0;padding:8px;background:var(--surface,#fff)}';document.head.append(confirmationToolbarStyle);
