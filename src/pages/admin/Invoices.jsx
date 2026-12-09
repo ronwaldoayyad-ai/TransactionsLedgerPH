@@ -220,6 +220,7 @@ export default function Invoices() {
                 options={dueOptions}
                 selected={dueSel}
                 onChange={setDueSel}
+                showSelectedLabels
                 className="w-full"
               />
             </Field>
