@@ -166,7 +166,7 @@
     "tests/unit/retailBrandPresentation.test.js": "f4f88f572cd6ff8d35bb9550fb22372bc06b497e41c63bb78ed42c6ad825571a",
     "tests/unit/retailBrands.test.js": "a858371a621ff8aa47354d2e69b9e65ace38133228322bb9321ff567de301457",
     "tests/unit/retailLogoService.test.cjs": "9b74844185a6969e7dd7dd29469145e3bede18c589abfde0686eaa4b8ec57060",
-    "tests/unit/retroProofOcr.test.js": "c494a62a12b60919e7109bb5f16fbd56273739fa00ac4fbbb7f005c0fb67784c",
+    "tests/unit/retroProofOcr.test.js": "2addbbaf785da03de82565992e08ec8a071c1b39710ab2a4ba75fc14f292ba32",
     "tests/unit/runtimeConfig.test.cjs": "6a46c3b05327e5d1b71a7c992023a8ae7b545abf61c29320a0117795aa37497a",
     "tests/unit/securityHeaders.test.cjs": "503a98e77c8c32108201b48b8d558936746de9c3072e904133d34ae42e9a4d88",
     "tests/unit/securityScan.test.cjs": "14115714a96792b7fe4d6254334f5386b496144e77ef9920b9c370ebbaf94a51",

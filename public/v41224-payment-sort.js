@@ -25,6 +25,19 @@ function setRecentPaymentSort(value) {
 const recentPaymentMonth = new Intl.DateTimeFormat('en-PH', {
   month: 'long', year: 'numeric', timeZone: 'Asia/Manila',
 });
+function paymentSubmissionMonth(payment) {
+  const date = recentPaymentTimestamp(payment);
+  return date === null ? 'Date unavailable' : recentPaymentMonth.format(date);
+}
+function groupPaymentSubmissionHistory(payments, renderRow) {
+  const groups = new Map();
+  for (const payment of payments) {
+    const month = paymentSubmissionMonth(payment);
+    if (!groups.has(month)) groups.set(month, []);
+    groups.get(month).push(renderRow(payment));
+  }
+  return [...groups].map(([month, rows]) => '<details class="recent-payment-month" open><summary>'+month+'</summary>'+rows.join('')+'</details>').join('');
+}
 if (typeof document !== 'undefined' && typeof renderRecentPayments === 'function') {
   const renderUngroupedRecentPayments = renderRecentPayments;
   renderRecentPayments = () => {
@@ -40,8 +53,7 @@ if (typeof document !== 'undefined' && typeof renderRecentPayments === 'function
     for (const row of list.querySelectorAll(':scope > .recent-payment-row')) {
       const id = row.querySelector('[onclick^="downloadRecentPayment"]')?.getAttribute('onclick').match(/'([^']+)'/)?.[1];
       const payment = byId.get(id);
-      const timestamp = payment ? recentPaymentTimestamp(payment) : null;
-      const month = timestamp === null ? 'Date unavailable' : recentPaymentMonth.format(timestamp);
+      const month = paymentSubmissionMonth(payment || {});
       let group = groups.get(month);
       if (!group) {
         const heading = document.createElement('summary');

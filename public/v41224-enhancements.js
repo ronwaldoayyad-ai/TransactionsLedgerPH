@@ -136,11 +136,12 @@ renderFinder=()=>{
 };
 let stagingListOwner=null,stagingMessageVisible=20;
 const borrowerListBatchSize=10;
-function pagedBorrowerRows(key,items,renderRow,initial=5){
+function pagedBorrowerRows(key,items,renderRow,initial=5,renderGroup=null){
  const state=expandedLists[key],visible=state===true?items.length:Math.max(initial,Number(state)||0);
  const action=(name,label)=>'<button type="button" class="list-more-button" data-list-action="'+name+'" onclick="pageBorrowerRows(this,'+initial+')">'+label+'</button>';
  const controls=items.length<=initial?'':visible<items.length?action('more','View More')+action('all','View All'):action('collapse','Collapse All');
- return items.slice(0,visible).map(renderRow).join('')+(controls?'<div class="list-more-wrap borrower-list-actions" data-paged-list="'+key+'">'+controls+'</div>':'');
+ const batch=items.slice(0,visible);
+ return (renderGroup?renderGroup(batch,renderRow):batch.map(renderRow).join(''))+(controls?'<div class="list-more-wrap borrower-list-actions" data-paged-list="'+key+'">'+controls+'</div>':'');
 }
 function pageBorrowerRows(button,initial){
  const key=button.parentElement.dataset.pagedList,action=button.dataset.listAction;

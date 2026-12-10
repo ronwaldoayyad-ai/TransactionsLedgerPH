@@ -44,46 +44,77 @@ function paymentConfirmationApprovalDate(record){
  if(exact)return paymentConfirmationDate(exact,true);
  syncReceiptTimeOwner();
  const date=[record.reviewedAt,record.approvedAt,record.postedAt].map(value=>paymentConfirmationDate(value)).find(Boolean);
- const receipt=proofReceiptTimes.get(record.id)?.timestamp;
- if(receipt)return [date,'Receipt transaction '+paymentConfirmationDate(receipt+'+08:00',true)].filter(Boolean).join(' · ');
+ const entry=proofReceiptTimes.get(record.id);
+ if(entry?.timestamp)return [date,'Receipt transaction '+paymentConfirmationDate(entry.timestamp+'+08:00',true)].filter(Boolean).join(' · ');
+ if(entry?.time){
+  const time=new Date('2000-01-01T'+entry.time+'+08:00').toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Manila'});
+  return [date,'Receipt transaction time '+time].filter(Boolean).join(' · ');
+ }
+ if(entry?.status==='unreadable')return [date,'Receipt time unavailable'].filter(Boolean).join(' · ');
  return date?date+' · Time not recorded':'Not recorded';
 }
-function resolveApprovalReceiptTime(record){
+function updateApprovalReceiptLabel(record){
+ const label=paymentConfirmationApprovalDate(record);
+ document.querySelectorAll('[data-approval-receipt]').forEach(node=>{
+  if(node.dataset.approvalReceipt===String(record.id))node.textContent=label;
+ });
+ if(typeof refreshPaymentConfirmation==='function'&&typeof paymentConfirmationState!=='undefined'&&paymentConfirmationState?.model.id===String(record.id))refreshPaymentConfirmation(record);
+}
+function approvalReceiptOnScreen(id){
+ return [...document.querySelectorAll('[data-approval-receipt]')].some(node=>{
+  if(node.dataset.approvalReceipt!==String(id)||!node.getClientRects().length)return false;
+  const box=node.getBoundingClientRect();
+  return box.bottom>0&&box.top<window.innerHeight;
+ });
+}
+function resolveApprovalReceiptTime(record,force=true){
  const owner=syncReceiptTimeOwner();
  if(!owner||record.status!=='approved'||record.retractedAt||exactApprovalTimestamp(record)||typeof mobileCall!=='function')return;
- if(!record.fileName&&!record.fileType)return;
- if(proofReceiptTimes.has(record.id))return proofReceiptTimes.get(record.id).promise;
- const entry={timestamp:''};
+ if(!record.filePath&&!record.fileName&&!record.fileType)return;
+ const previous=proofReceiptTimes.get(record.id);
+ if(previous){
+  if(previous.status==='queued'||previous.status==='working'){previous.force||=force;return previous.promise;}
+  if(previous.status!=='retry'||previous.attempt>=2||!force&&Date.now()<previous.retryAt)return previous.promise;
+ }
+ const entry={status:'queued',attempt:(previous?.attempt||0)+1,force};
  proofReceiptTimes.set(record.id,entry);
  entry.promise=receiptTimeQueue.then(async()=>{
   if(syncReceiptTimeOwner()!==owner||proofReceiptTimes.get(record.id)!==entry)return;
+  if(!entry.force&&!approvalReceiptOnScreen(record.id)){
+   if(previous)proofReceiptTimes.set(record.id,previous);else proofReceiptTimes.delete(record.id);
+   return;
+  }
+  entry.status='working';
   try{
-   const {timestamp}=await mobileCall('proof-receipt-time',{id:record.id});
-   if(syncReceiptTimeOwner()!==owner||proofReceiptTimes.get(record.id)!==entry||!timestamp)return;
-   if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d)?$/.test(timestamp)||!Number.isFinite(Date.parse(timestamp+'+08:00')))return;
-   entry.timestamp=timestamp;
-   const label=paymentConfirmationApprovalDate(record);
-   document.querySelectorAll('[data-approval-receipt]').forEach(node=>{
-    if(node.dataset.approvalReceipt===String(record.id))node.textContent=label;
-   });
-   if(typeof refreshPaymentConfirmation==='function'&&typeof paymentConfirmationState!=='undefined'&&paymentConfirmationState?.model.id===String(record.id))refreshPaymentConfirmation(record);
-  }catch{}
+   const {timestamp,time}=await mobileCall('proof-receipt-time',{id:record.id});
+   if(syncReceiptTimeOwner()!==owner||proofReceiptTimes.get(record.id)!==entry)return;
+   if(/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d)?$/.test(timestamp)&&Number.isFinite(Date.parse(timestamp+'+08:00')))entry.timestamp=timestamp;
+   if(/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(time))entry.time=time;
+   entry.status=entry.timestamp||entry.time?'found':'unreadable';
+   updateApprovalReceiptLabel(record);
+  }catch{
+   entry.status='retry';entry.retryAt=Date.now()+30000;
+  }
  });
  receiptTimeQueue=entry.promise.catch(()=>{});
  return entry.promise;
 }
+
 function watchApprovalReceiptTimes(){
  if(typeof IntersectionObserver==='undefined')return;
  if(!approvalReceiptObserver)approvalReceiptObserver=new IntersectionObserver(entries=>{
   for(const entry of entries){
    if(!entry.isIntersecting)continue;
    approvalReceiptObserver.unobserve(entry.target);
-   const record=stagingData?.payments.find(p=>String(p.id)===entry.target.dataset.approvalReceipt);
-   if(record)void resolveApprovalReceiptTime(record);
+   const record=stagingData?.payments?.find(p=>String(p.id)===entry.target.dataset.approvalReceipt);
+   if(record)void resolveApprovalReceiptTime(record,false);
   }
  });
  approvalReceiptObserver.disconnect();
- document.querySelectorAll('[data-approval-receipt]').forEach(node=>approvalReceiptObserver.observe(node));
+ document.querySelectorAll('[data-approval-receipt]').forEach(node=>{
+  const state=proofReceiptTimes.get(node.dataset.approvalReceipt)?.status;
+  if(state!=='found'&&state!=='unreadable')approvalReceiptObserver.observe(node);
+ });
 }
 let approvalReceiptObserver=null;
 function borrowerProofStatusLabel(proof){
@@ -206,7 +237,7 @@ window.addEventListener('message',event=>{
     // The initial signed-out handshake must not reset a form already being
     // filled. A real logout still clears the previously authenticated data.
     if(message.state==='signed-out'&&!stagingData&&page==='login')return;
-    if(message.state==='signed-out'){stagingSnapshotKey=null;stagingData=null;recentPayments=[];mostRecentPayment=null;chatMessages=[];loanRequests=[];notificationItems=[];disbursementRecords=[];page='login';stagingBusy=false;render();}
+    if(message.state==='signed-out'){stagingSnapshotKey=null;stagingData=null;syncReceiptTimeOwner();recentPayments=[];mostRecentPayment=null;chatMessages=[];loanRequests=[];notificationItems=[];disbursementRecords=[];page='login';stagingBusy=false;render();}
     if(message.state==='blocked')stagingLoginError('This account is disabled. Contact your lender.');
     if(message.state==='error')stagingLoginError('Local records could not be loaded. Start local Supabase, then retry.');
   }
@@ -236,13 +267,15 @@ render();stagingSend({type:'ready'});
 
 const releaseVideo='/assets/updates/loanledger-payment-update.mp4';
 const releasePoster='/assets/updates/loanledger-payment-update.jpg';
+const aboutVideo='/assets/updates/loanledger-overview.mp4';
+const aboutVideoPoster='/assets/updates/loanledger-overview.jpg';
 const borrowerReleaseClips=[
  {title:'From balance to proof',time:'0,5',poster:releasePoster},
  {title:'Paid Dues and payment history',time:'5,17',poster:'/assets/updates/loanledger-paid-dues.jpg'},
 ];
 let releaseClip=0,releaseCarouselTimer,releaseCarouselPaused=false;
 function releaseVideoHTML(){
- return '<video class="borrower-release-video" controls playsinline preload="none" poster="'+releasePoster+'" aria-label="LoanLedger PH payment walkthrough"><source src="'+releaseVideo+'" type="video/mp4"></video>';
+ return '<video class="borrower-release-video" controls playsinline preload="none" poster="'+aboutVideoPoster+'" aria-label="LoanLedger PH app overview"><source src="'+aboutVideo+'" type="video/mp4"></video>';
 }
 function releaseClipHTML(index){
  const clip=borrowerReleaseClips[index];
