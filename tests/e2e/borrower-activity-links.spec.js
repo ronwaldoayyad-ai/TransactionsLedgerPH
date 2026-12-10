@@ -258,19 +258,27 @@ test('My Payment filters already-paid items by date and totals selections',async
   ]}
   go('payment')
  })
- await page.getByRole('button',{name:'Paid items',exact:true}).click()
+ await page.getByRole('tab',{name:'Paid Dues',exact:true}).click()
  const panel=page.locator('#paidProofPanel')
- await panel.getByLabel('Due Date',{exact:true}).fill('2026-11-25')
- await expect(panel.getByRole('checkbox')).toHaveCount(1)
- await panel.getByRole('checkbox').check()
+ await panel.locator('[data-paid-due="2026-11-25"]').click()
+ await expect(panel.locator('#paidProofItems input')).toBeChecked()
  await expect(panel.getByRole('status')).toContainText('500.00')
- await panel.getByLabel('Due Date',{exact:true}).fill('')
- await panel.getByLabel('Paid Date',{exact:true}).fill('2026-12-02')
- await expect(panel.getByRole('checkbox')).toHaveCount(1)
- await panel.getByRole('checkbox').check()
+ await panel.locator('[data-paid-due="2026-12-10"]').click()
  await expect(panel.getByRole('status')).toContainText('1,250.00')
- await page.getByRole('button',{name:'Current dues',exact:true}).click()
+ await panel.getByLabel('Paid Date',{exact:true}).fill('2026-12-02')
+ await expect(panel.locator('#paidProofItems input')).toHaveCount(1)
+ await panel.locator('#paidProofItems input').uncheck()
+ await expect(panel.getByRole('status')).toContainText('500.00')
+ const review=panel.getByRole('button',{name:'Review selected items'})
+ await expect(review).toBeDisabled()
+ await panel.getByLabel('Confirm Allocation').check()
+ await expect(review).toBeEnabled()
+ await page.getByRole('tab',{name:'Current Dues',exact:true}).click()
  await expect(panel).toBeHidden()
+ await page.getByRole('tab',{name:'Current Dues'}).press('End')
+ await expect(page.getByRole('tab',{name:'Recent Payments'})).toBeFocused()
+ await expect(page.getByRole('tabpanel',{name:'Recent Payments'})).toBeVisible()
+ await expect(page.locator('#currentProofPanel')).toBeHidden()
 })
 test('the Payments shortcut focuses the newest submitted proof',async({page})=>{
  await page.setViewportSize({width:390,height:740})
@@ -534,7 +542,7 @@ test('retroactive proof keeps review and save reachable in narrow mobile viewpor
     `}))
     await page.route('**/src/lib/retroProof.js',route=>route.fulfill({contentType:'text/javascript',body:`
      export async function retroProofAction(_,payload){
-      return payload.action==='save'?{paidDate:payload.timestamp.slice(0,10)}:{
+      return payload.action==='save'?{id:'test-proof',paidDate:payload.timestamp.slice(0,10),receipt:{...payload.receipt,timestamp:payload.timestamp,items:[]}}:{
        rows:payload.itemIds.map(id=>({id,description:'Cash Loan installment '+id,paid_date:'2026-11-30',current_proof:null})),
        originals:[],history:[],
       };
@@ -542,7 +550,7 @@ test('retroactive proof keeps review and save reachable in narrow mobile viewpor
      export async function uploadRetroProof(){return 'fake-path'}
     `}))
     await page.route('**/src/lib/retroProofOcr.js',route=>route.fulfill({contentType:'text/javascript',body:`
-     export async function readReceiptTimestamp(){return ''}
+     export async function readReceiptDetails(){return {timestamp:'2026-11-28T14:35',amount:'2500.00',reference:'BANK-123'}}
      export function validReceiptTimestamp(value){return value==='2026-11-28T14:35'}
     `}))
     await page.goto(origin+fixturePath)
@@ -562,17 +570,24 @@ test('retroactive proof keeps review and save reachable in narrow mobile viewpor
     })
     const date=dialog.getByLabel('Payment date and time as shown on the receipt')
     await expect(date).toHaveCSS('font-size','16px')
+    await expect(dialog.getByLabel('Amount Paid')).toHaveValue('2500.00')
+    await expect(dialog.getByLabel('Reference Number')).toHaveValue('BANK-123')
     await date.fill('2026-11-28T14:35')
     await expect(dialog.getByLabel('Date Paid preview')).toContainText('Nov 30, 2026 → Nov 28, 2026')
     await page.setViewportSize({width,height:390})
     const reason=dialog.getByLabel('Reason for the replacement or paid-date change')
     await reason.fill('Receipt shows the earlier settlement date.')
-    const save=dialog.getByRole('button',{name:'Attach proof and update Date Paid'})
+    const save=dialog.getByRole('button',{name:'Submit Proof of Payment'})
     await expect(save).toBeEnabled()
     await expect(save).toBeInViewport({ratio:1})
     await expect.poll(()=>body.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
     await save.click()
     await expect(dialog.getByRole('status')).toContainText('Date Paid updated')
+    await expect(dialog.getByRole('button',{name:'Acknowledgement Receipt'})).toBeVisible()
+    await expect(dialog.getByRole('button',{name:'Payment Confirmation'})).toBeVisible()
+    await dialog.getByRole('button',{name:'Acknowledgement Receipt'}).click()
+    await expect(dialog.getByRole('link',{name:'Preview Acknowledgement Receipt'})).toHaveAttribute('href',/^blob:/)
+    await expect(dialog.getByRole('link',{name:'Download'})).toHaveAttribute('download',/Acknowledgement-Receipt.*\.pdf$/)
    }finally{await context.close()}
   }
  }finally{await app.close()}

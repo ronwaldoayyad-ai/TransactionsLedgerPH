@@ -6,7 +6,7 @@ const bucket='retroactive-payment-proofs';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const reject=(message,status=400)=>Object.assign(Error(message),{status});
 const mirrorsSql=`
- select t.id,t.description,t.date_paid::text as paid_date,
+ select t.id,t.description,t.amount::text as amount,t.due_date::text as due_date,t.date_paid::text as paid_date,
  (select f.id from mobile_private.retro_proof_items i
  join mobile_private.retro_proofs f on f.id=i.proof_id
  where i.transaction_id=t.id and f.borrower_id=t.user_id order by f.revision desc limit 1) as current_proof
@@ -30,7 +30,7 @@ module.exports=function retroProofService({db,active,api,jwt}){
   const {rows}=await client.query(mirrorsSql,[owner,ids]);
   if(rows.length!==ids.length)throw reject('Select paid transactions for one borrower. Refresh and try again.',409);
   const {rows:history}=await client.query(`
-   select f.id,f.name,f.actor_id,f.actor_role,f.created_at,f.receipt_timestamp::text,f.date_source,f.reason,
+   select f.id,f.name,f.actor_id,f.actor_role,f.created_at,f.receipt_timestamp::text,f.date_source,f.reason,f.receipt_details,
     jsonb_agg(jsonb_build_object('id',i.transaction_id,'previousDate',i.previous_date,'paidDate',i.paid_date) order by i.transaction_id) as items
    from mobile_private.retro_proofs f join mobile_private.retro_proof_items i on i.proof_id=f.id
    where f.borrower_id=$1 and i.transaction_id=any($2::text[])
@@ -66,16 +66,24 @@ module.exports=function retroProofService({db,active,api,jwt}){
   if(!Number.isFinite(+instant)||!instant.toISOString().startsWith(timestamp))throw reject('Enter a valid timestamp from the receipt.');
   objectPath(actor.id,path);
   if(!['jpg','png','webp','pdf'].some(ext=>path===actor.id+'/'+key+'.'+ext))throw reject('Choose a verified proof for this upload.');
-  const digest=createHash('sha256').update(JSON.stringify({owner,ids,path,timestamp,source,expected,reason,name})).digest('hex');
+  let receipt=null;
+  if(body.receipt!==undefined){
+   const {amount,reference}=body.receipt||{};
+   if(typeof amount!=='string'||!/^\d{1,10}(?:\.\d{1,2})?$/.test(amount)||Number(amount)<=0||
+    typeof reference!=='string'||!reference.trim()||reference.trim().length>80)
+    throw reject('Enter a valid receipt amount and reference number.');
+   receipt={amount:Number(amount).toFixed(2),reference:reference.trim()};
+  }
+  const digest=createHash('sha256').update(JSON.stringify({owner,ids,path,timestamp,source,expected,reason,name,...(receipt&&{receipt})})).digest('hex');
   const client=await db.connect();
   try{
    await client.query('begin');
    await client.query('select pg_advisory_xact_lock(hashtextextended($1,53))',[owner]);
-   const prior=(await client.query('select id,request_hash from mobile_private.retro_proofs where actor_id=$1 and id=$2',[actor.id,key])).rows[0];
+   const prior=(await client.query('select id,request_hash,receipt_details from mobile_private.retro_proofs where actor_id=$1 and id=$2',[actor.id,key])).rows[0];
    if(prior){
     if(prior.request_hash!==digest)throw reject('Upload details changed. Reopen the form and try again.',409);
     await client.query('commit');
-    return {id:prior.id,paidDate:timestamp.slice(0,10)};
+    return {id:prior.id,paidDate:timestamp.slice(0,10),receipt:prior.receipt_details};
    }
    const borrowerExists=(await client.query("select 1 from public.profiles where id=$1 and role='user'",[owner])).rowCount;
    if(!borrowerExists)throw reject('Choose a borrower.');
@@ -94,10 +102,11 @@ module.exports=function retroProofService({db,active,api,jwt}){
     and o.updated_at=v.updated_at and v.mime=o.metadata->>'mimetype' and v.size=(o.metadata->>'size')::bigint
     and v.size between 1 and 5242880`,[actor.id,bucket,path])).rows[0];
    if(!verified)throw reject('Upload and validate a supported proof within 5 MB.');
+   const details={...receipt,timestamp,items:rows.map(row=>({description:row.description,amount:row.amount,dueDate:row.due_date,previousDate:row.paid_date}))};
    await client.query(`
     insert into mobile_private.retro_proofs
-    (id,borrower_id,actor_id,actor_role,name,path,sha256,receipt_timestamp,date_source,reason,request_hash)
-    values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,[key,owner,actor.id,actor.role,name,path,verified.sha256,timestamp,source,reason,digest]);
+    (id,borrower_id,actor_id,actor_role,name,path,sha256,receipt_timestamp,date_source,reason,request_hash,receipt_details)
+    values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,[key,owner,actor.id,actor.role,name,path,verified.sha256,timestamp,source,reason,digest,details]);
    await client.query(`
     insert into mobile_private.retro_proof_items(proof_id,transaction_id,previous_date,paid_date)
     select $1,id,date_paid,$4::date from public.transactions where user_id=$2 and id=any($3::text[])`,[key,owner,ids,date]);
@@ -105,7 +114,7 @@ module.exports=function retroProofService({db,active,api,jwt}){
     update public.transactions set date_paid=$3::date
     where user_id=$1 and id=any($2::text[]) and date_paid is distinct from $3::date`,[owner,ids,date]);
    await client.query('commit');
-   return {id:key,paidDate:date};
+   return {id:key,paidDate:date,receipt:details};
   }catch(error){await client.query('rollback');throw error;}
   finally{client.release();}
  }

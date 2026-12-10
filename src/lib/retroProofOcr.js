@@ -65,14 +65,22 @@ async function recognize(canvas,signal){
  }finally{signal.removeEventListener('abort',terminate);await terminate();}
 }
 
-export async function readReceiptTimestamp(file,signal){
+export function receiptDetails(text){
+ const amountPattern=/(?:amount\s*(?:paid|sent|transferred)|(?:transfer|payment)\s+amount)\s*[:-]?\s*(?:PHP|₱)?\s*([\d,]+\.\d{2})/gi;
+ const referencePattern=/(?:reference|ref\.?)\s*(?:number|no\.?|#)?\s*[:#-]?\s*([A-Z0-9][A-Z0-9-]{4,79})/gi;
+ const amounts=new Set([...text.matchAll(amountPattern)].map(match=>match[1].replaceAll(',','')));
+ const references=new Set([...text.matchAll(referencePattern)].map(match=>match[1]).filter(ref=>/\d/.test(ref)));
+ return {timestamp:receiptTimestamp(text),amount:amounts.size===1?[...amounts][0]:'',reference:references.size===1?[...references][0]:''};
+}
+
+export async function readReceiptDetails(file,signal){
  if(file.type==='application/pdf'){
   const pdfjs=await import('pdfjs-dist');
   pdfjs.GlobalWorkerOptions.workerSrc='/assets/ocr/pdf.worker.min.mjs';
   const task=pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false});
   try{
    const pdf=await task.promise;
-   if(pdf.numPages>5)return '';
+   if(pdf.numPages>5)return receiptDetails('');
    let text='';
    for(let n=1;n<=pdf.numPages;n++){
     signal.throwIfAborted();
@@ -80,15 +88,16 @@ export async function readReceiptTimestamp(file,signal){
     const content=await page.getTextContent();
     text+=content.items.map(item=>item.str??'').join(' ')+'\n';
    }
-   const value=receiptTimestamp(text);
-   if(value||pdf.numPages!==1)return value;
+   const value=receiptDetails(text);
+   if(Object.values(value).every(Boolean)||pdf.numPages!==1)return value;
    signal.throwIfAborted();
    const page=await pdf.getPage(1),natural=page.getViewport({scale:1});
    const viewport=page.getViewport({scale:1600/Math.max(natural.width,natural.height)});
    const canvas=document.createElement('canvas');
    canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
    await page.render({canvas,viewport}).promise;
-   return receiptTimestamp(await recognize(canvas,signal));
+   const scanned=receiptDetails(await recognize(canvas,signal));
+   return {timestamp:value.timestamp||scanned.timestamp,amount:value.amount||scanned.amount,reference:value.reference||scanned.reference};
   }finally{await task.destroy();}
  }
  const image=await createImageBitmap(file);
@@ -98,6 +107,10 @@ export async function readReceiptTimestamp(file,signal){
   const canvas=document.createElement('canvas');
   canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
   canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
-  return receiptTimestamp(await recognize(canvas,signal));
+  return receiptDetails(await recognize(canvas,signal));
  }finally{image.close();}
+}
+
+export async function readReceiptTimestamp(file,signal){
+ return (await readReceiptDetails(file,signal)).timestamp;
 }

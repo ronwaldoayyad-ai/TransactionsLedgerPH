@@ -26,6 +26,7 @@ function openActivityPayment(id,showAll=true){
  // payment() schedules its existing render; focus after that render completes.
  setTimeout(()=>{
   if(page!=='payment'||stagingData?.user?.id!==owner)return;
+  if(typeof showPaymentScreenTab==='function')showPaymentScreenTab('recentProofPanel');
   recentPaymentFilter='All';recentShowAll=showAll;if(!showAll)recentPaymentSort='newest';renderRecentPayments();
   const row=[...document.querySelectorAll('#recentPaymentsPanel .recent-payment-row')].find(row=>row.dataset.paymentId===String(id));
   if(!row)return;

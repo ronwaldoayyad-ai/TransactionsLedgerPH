@@ -1,9 +1,10 @@
 import {useEffect,useId,useRef,useState} from 'react'
 import {Button,inputClass} from './ui'
 import Icon from './Icon'
+import PaidProofDocuments from './PaidProofDocuments'
 import './RetroPaymentProof.css'
 import {formatDate,formatPeso} from '../lib/amortization'
-import {readReceiptTimestamp,validReceiptTimestamp} from '../lib/retroProofOcr'
+import {readReceiptDetails,validReceiptTimestamp} from '../lib/retroProofOcr'
 import {transactionGroup} from '../lib/transactionGroups'
 import {retroProofAction,uploadRetroProof} from '../lib/retroProof'
 
@@ -23,6 +24,9 @@ export default function RetroPaymentProof({actor,borrowers,borrowerId,transactio
  const [preview,setPreview]=useState('')
  const [timestamp,setTimestamp]=useState('')
  const [detected,setDetected]=useState('')
+ const [receiptAmount,setReceiptAmount]=useState('')
+ const [receiptReference,setReceiptReference]=useState('')
+ const [savedReceipt,setSavedReceipt]=useState(null)
  const [reason,setReason]=useState('')
  const [busy,setBusy]=useState(initialIds.length?'review':'')
  const [reading,setReading]=useState(false)
@@ -96,12 +100,12 @@ export default function RetroPaymentProof({actor,borrowers,borrowerId,transactio
 
  function resetReview(){
   scan.current?.abort();scan.current=null;attempt.current=null
-  setReview(null);setSavedUrl(null);setFile(null);setPreview('');setTimestamp('');setDetected('');setReason('');setError('');setReading(false)
+  setReview(null);setSavedUrl(null);setFile(null);setPreview('');setTimestamp('');setDetected('');setReceiptAmount('');setReceiptReference('');setReason('');setError('');setReading(false)
  }
 
  async function readFile(next){
   scan.current?.abort();scan.current=null;attempt.current=null
-  setFile(null);setPreview('');setDetected('');setTimestamp('');setError('');setReading(false)
+  setFile(null);setPreview('');setDetected('');setReceiptAmount('');setReceiptReference('');setTimestamp('');setError('');setReading(false)
   if(!next)return
   if(!['image/jpeg','image/png','image/webp','application/pdf'].includes(next.type)||next.size<1||next.size>5242880){
    setError('Choose a JPG, PNG, WebP, or PDF file up to 5 MB.');return
@@ -110,8 +114,8 @@ export default function RetroPaymentProof({actor,borrowers,borrowerId,transactio
   const controller=new AbortController()
   scan.current=controller;setReading(true)
   try{
-   const candidate=await readReceiptTimestamp(next,controller.signal)
-   if(scan.current===controller){setDetected(candidate);setTimestamp(candidate)}
+   const candidate=await readReceiptDetails(next,controller.signal)
+   if(scan.current===controller){setDetected(candidate.timestamp);setTimestamp(candidate.timestamp);setReceiptAmount(candidate.amount);setReceiptReference(candidate.reference)}
   }catch{
    // The same file can still be used when its timestamp is readable by the uploader.
   }finally{
@@ -128,17 +132,27 @@ export default function RetroPaymentProof({actor,borrowers,borrowerId,transactio
   finally{setBusy('')}
  }
 
+ async function loadSavedProof(proof){
+  if(savedReceipt?.id===proof.id&&file)return file
+  const {url}=await retroProofAction('retro-proof',{action:'open',borrowerId:owner,itemIds:ids,id:proof.id})
+  const response=await fetch(url)
+  if(!response.ok)throw Error('The proof file is unavailable.')
+  const blob=await response.blob()
+  return new File([blob],proof.name||'payment-proof',{type:blob.type})
+ }
+ const receiptReady=/^\d{1,10}(?:\.\d{1,2})?$/.test(receiptAmount)&&Number(receiptAmount)>0&&!!receiptReference.trim()
  async function save(event){
   event.preventDefault()
-  if(busy||!file||!validReceiptTimestamp(timestamp)||needsReason&&!reason.trim())return
+  if(busy||!file||!receiptReady||!validReceiptTimestamp(timestamp)||needsReason&&!reason.trim())return
   setBusy('save');setError('')
   attempt.current??=crypto.randomUUID()
   try{
    const path=await uploadRetroProof(actor.id,attempt.current,file)
    const result=await retroProofAction('retro-proof',{
     action:'save',borrowerId:owner,itemIds:ids,key:attempt.current,path,name:file.name,
-    timestamp,source:detected===timestamp?'extracted':'manual',reason,expected:review.rows.map(({id,paid_date,current_proof})=>({id,paid_date,current_proof})),
+    receipt:{amount:receiptAmount,reference:receiptReference.trim()},timestamp,source:detected===timestamp?'extracted':'manual',reason,expected:review.rows.map(({id,paid_date,current_proof})=>({id,paid_date,current_proof})),
    })
+   setSavedReceipt(result)
    setSaved('Proof attached. Date Paid updated to '+dateLabel(result.paidDate)+'.')
    Promise.resolve().then(()=>onSaved?.()).catch(()=>{})
   }catch(failure){setError(failure.message)}
@@ -158,7 +172,7 @@ export default function RetroPaymentProof({actor,borrowers,borrowerId,transactio
    <button type="button" onClick={onClose} disabled={!!busy} aria-label="Close"><Icon name="x" className="h-5 w-5"/></button>
   </header>
   <div className="retro-proof-body" ref={bodyRef}>
-   {saved?<p role="status">{saved}</p>:
+   {saved?<><p role="status" className="mb-4">{saved}</p><PaidProofDocuments id={savedReceipt.id} receipt={savedReceipt.receipt} loadProof={()=>loadSavedProof(savedReceipt)}/></>:
     <form id={formId} className="space-y-4" onSubmit={save}>
     {error&&<p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {!review?<>
@@ -188,6 +202,7 @@ export default function RetroPaymentProof({actor,borrowers,borrowerId,transactio
       <h3 className="font-semibold">Existing proof and upload history</h3>
       {[...review.originals.map(proof=>({...proof,original:true})),...review.history].map(proof=><div key={proof.id} className="border-t border-slate-200 pt-2">
        <button type="button" className="retro-proof-link break-all text-left font-medium text-blue-800 underline" disabled={!!busy} onClick={()=>openProof(proof,proof.original===true)}>{proof.name||'Original payment proof'}</button>
+       {!proof.original&&proof.receipt_details&&<PaidProofDocuments id={proof.id} receipt={proof.receipt_details} loadProof={()=>loadSavedProof(proof)}/>}
        {!proof.original&&<p className="text-slate-600">{clockLabel(proof.receipt_timestamp)} · {proof.actor_role==='admin'?'Admin':'Borrower'} · {proof.date_source==='manual'?'Entered manually':'Read from receipt'}{proof.reason&&' · '+proof.reason}</p>}
        {!proof.original&&<ul className="text-xs text-slate-600">{proof.items.map(item=><li key={item.id}>{review.rows.find(row=>row.id===item.id)?.description}: {dateLabel(item.previousDate)} → {dateLabel(item.paidDate)}</li>)}</ul>}
       </div>)}
@@ -200,6 +215,12 @@ export default function RetroPaymentProof({actor,borrowers,borrowerId,transactio
       </label>
       {preview&&<a href={preview} target="_blank" rel="noreferrer" className="retro-proof-link text-sm font-semibold text-blue-800 underline">View uploaded receipt</a>}
       {reading&&<p role="status" className="text-sm">Reading the receipt… <button type="button" className="retro-proof-link text-blue-800 underline" onClick={()=>{scan.current?.abort();scan.current=null;setReading(false)}}>Enter manually</button></p>}
+      <label className="block space-y-1 text-sm">Amount Paid
+       <input className={inputClass} inputMode="decimal" value={receiptAmount} required disabled={reading} onChange={event=>setReceiptAmount(event.target.value)}/>
+      </label>
+      <label className="block space-y-1 text-sm">Reference Number
+       <input className={inputClass} value={receiptReference} maxLength={80} required disabled={reading} onChange={event=>setReceiptReference(event.target.value)}/>
+      </label>
       <label className="block space-y-1 text-sm">Payment date and time as shown on the receipt
        <input className={inputClass} type="datetime-local" step="1" value={timestamp} disabled={reading} required onChange={event=>setTimestamp(event.target.value)}/>
        <small className="block text-slate-600">{detected===timestamp&&detected?'Read from receipt. Confirm the date and time before saving.':'Enter the date and time exactly as printed on the receipt.'}</small>
@@ -217,8 +238,8 @@ export default function RetroPaymentProof({actor,borrowers,borrowerId,transactio
   <footer className="retro-proof-actions">
    {saved?<Button onClick={onClose}>Done</Button>:review?<>
     <Button variant="secondary" onClick={resetReview} disabled={!!busy}>Back</Button>
-    <Button type="submit" form={formId} disabled={!!busy||reading||!file||!validReceiptTimestamp(timestamp)||!!needsReason&&!reason.trim()}>
-     {busy==='save'?'Saving…':'Attach proof and update Date Paid'}
+    <Button type="submit" form={formId} disabled={!!busy||reading||!file||!receiptReady||!validReceiptTimestamp(timestamp)||!!needsReason&&!reason.trim()}>
+     {busy==='save'?'Saving…':'Submit Proof of Payment'}
     </Button>
    </>:<>
     <p className="text-sm text-slate-600" aria-live="polite">{selection.size} of {limit} items selected · Total {formatPeso(selectedTotal)}</p>
