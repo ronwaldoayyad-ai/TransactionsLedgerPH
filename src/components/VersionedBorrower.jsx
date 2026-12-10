@@ -13,7 +13,9 @@ import { useDisbursements } from '../context/DisbursementsContext'
 import { useLoanRequests } from '../context/LoanRequestsContext'
 import { mobileEnabled, supabase, setLoginPersistence } from '../supabaseClient'
 import { buildRequestSchedule, monthlyInstallment } from '../lib/loanRequest'
-import { executeMobileCall, loadMobileExtras, clearMobileAttachmentCache } from '../lib/mobileLocalFlow'
+import { retroProofAction, uploadRetroProof } from '../lib/retroProof'
+import { readReceiptDetails } from '../lib/retroProofOcr'
+import { executeMobileCall, loadMobileExtras, clearMobileAttachmentCache, validateMobileFile } from '../lib/mobileLocalFlow'
 import { useRecordRefresh } from '../lib/recordRefresh'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { sessionDestination } from '../lib/sessionDestination'
@@ -115,7 +117,24 @@ export default function VersionedBorrower({ children }) {
         try{
           let result
           if(['support-submit','guest-support'].includes(action)&&(typeof payload.description!=='string'||payload.description.trim().length<10||payload.description.length>2000))throw Error('Describe the issue in 10 to 2,000 characters.')
-          if(action==='notification-presentation'){
+          if(['paid-proof-inspect','paid-proof-scan','paid-proof-submit','paid-proof-open'].includes(action)){
+            if(!companionEnabled||!latest.isLive||latest.isViewingAs||owner?.role!=='user')throw Error('Sign in as a borrower to submit a paid proof.')
+            const {file,itemIds,key,timestamp,source,reason,receipt,expected}=payload
+            if(action==='paid-proof-scan'){
+              if(!(file instanceof File))throw Error('Choose a proof file.')
+              await validateMobileFile(file,'payment-submit')
+              result=await readReceiptDetails(file,AbortSignal.timeout(40000))
+            }else if(action==='paid-proof-open'){
+              result=await retroProofAction('retro-proof',{action:'open',borrowerId:owner.id,itemIds,id:payload.id,original:payload.original===true})
+            }else if(action==='paid-proof-inspect'){
+              result=await retroProofAction('retro-proof',{action:'inspect',borrowerId:owner.id,itemIds})
+            }else{
+              if(!(file instanceof File)||typeof key!=='string'||!/^[-a-f0-9]{36}$/i.test(key))throw Error('Choose a proof file.')
+              const path=await uploadRetroProof(owner.id,key,file)
+              result=await retroProofAction('retro-proof',{action:'save',borrowerId:owner.id,itemIds,key,path,name:file.name,timestamp,source,reason,receipt,expected})
+              latest.refreshData({preservePageState:true}).catch(()=>{})
+            }
+          }else if(action==='notification-presentation'){
             const headers={'Content-Type':'application/json'}
             if(owner){const {data}=await supabase.auth.getSession();if(data.session?.access_token)headers.Authorization='Bearer '+data.session.access_token}
             const response=await fetch(serviceEndpoint('notification-rules/presentation'),{method:'POST',headers,body:'{}',signal:AbortSignal.timeout(12000)})
