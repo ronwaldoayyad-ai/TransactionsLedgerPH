@@ -431,6 +431,128 @@ test('issued document waves are drawn behind every jsPDF page',async()=>{
  }
 })
 
+test('borrower History opens retroactive proof even without eligible paid transactions',async({page})=>{
+ await fixture(page)
+ await page.evaluate(()=>{
+  stagingData={...stagingData,retroProofAvailable:true,transactions:[]}
+  window.addEventListener('message',event=>{
+   if(event.data?.channel==='loanledger-v41224'&&event.data.type==='retro-proof-open')window.retroProofOpened=true
+  })
+  go('history')
+ })
+ const action=page.getByRole('button',{name:'Attach proof to paid items'})
+ await expect(action).toBeVisible()
+ await action.click()
+ await expect.poll(()=>page.evaluate(()=>window.retroProofOpened)).toBe(true)
+})
+
+test('retroactive proof keeps review and save reachable in narrow mobile viewports',async({browser})=>{
+ test.slow()
+ const [{createServer},{default:react},{default:tailwind}]=await Promise.all([
+  import('vite'),import('@vitejs/plugin-react'),import('@tailwindcss/vite'),
+ ])
+ const app=await createServer({configFile:false,plugins:[react(),tailwind()],server:{host:'127.0.0.1',port:0}})
+ await app.listen()
+ const address=app.httpServer.address()
+ const origin='http://127.0.0.1:'+address.port
+ const fixturePath='/retro-proof-layout.html'
+ const html=await app.transformIndexHtml(fixturePath,`<!doctype html><html><head>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ </head><body><div id="root"></div><script type="module">
+  import {createElement} from 'react';
+  import {createRoot} from 'react-dom/client';
+  import '/src/index.css';
+  import RetroPaymentProof from '/src/components/RetroPaymentProof.jsx';
+  import {AppProvider,useApp} from '/src/context/AppContext.jsx';
+  const rows=Array.from({length:10},(_,i)=>({
+   id:'item-'+i,userId:'owner',type:'Installment',status:'paid',amount:2500,
+   description:'Cash Loan installment '+i+' – '+('Long description ').repeat(6),
+   dueDate:'2026-11-25',datePaid:'2026-11-30',
+  }));
+  const root=createRoot(document.getElementById('root'));
+  function SessionProof(){
+   const {isLive,session}=useApp();
+   return isLive?createElement(RetroPaymentProof,{
+    actor:session.user,borrowerId:session.user.id,transactions:rows,onClose:()=>root.unmount(),
+   }):null;
+  }
+  root.render(createElement(AppProvider,null,createElement(SessionProof)));
+ </script></body></html>`)
+ try{
+  for(const width of [320,390]){
+   const context=await browser.newContext({viewport:{width,height:660},isMobile:true,hasTouch:true,deviceScaleFactor:1})
+   try{
+    const page=await context.newPage()
+    await page.route(origin+fixturePath,route=>route.fulfill({contentType:'text/html',body:html}))
+    await page.route('**/src/supabaseClient.js',route=>route.fulfill({contentType:'text/javascript',body:`
+     export const mobileEnabled=true,stagingReadOnly=true;
+     export const setLoginPersistence=()=>{};
+     const profile={id:'owner',name:'Preview borrower',role:'user',status:'active',email:'fixture@example.invalid'};
+     const session={user:{id:profile.id}};
+     const empty={data:[],error:null};
+     export const supabase={
+      auth:{
+       onAuthStateChange(callback){
+        queueMicrotask(()=>callback('INITIAL_SESSION',session));
+        return {data:{subscription:{unsubscribe(){}}}};
+       },
+       async getSession(){return {data:{session}}}
+      },
+      from(){
+       return {select(){return this},eq(){return this},order(){return this},limit(){return this},
+        async single(){return {data:profile,error:null}},async range(){return empty},
+        then(resolve){return Promise.resolve(empty).then(resolve)}};
+      },
+      channel(){return {on(){return this},subscribe(){return this}}},
+      removeChannel(){}
+     };
+    `}))
+    await page.route('**/src/lib/retroProof.js',route=>route.fulfill({contentType:'text/javascript',body:`
+     export async function retroProofAction(_,payload){
+      return payload.action==='save'?{paidDate:payload.timestamp.slice(0,10)}:{
+       rows:payload.itemIds.map(id=>({id,description:'Cash Loan installment '+id,paid_date:'2026-11-30',current_proof:null})),
+       originals:[],history:[],
+      };
+     }
+     export async function uploadRetroProof(){return 'fake-path'}
+    `}))
+    await page.route('**/src/lib/retroProofOcr.js',route=>route.fulfill({contentType:'text/javascript',body:`
+     export async function readReceiptTimestamp(){return ''}
+     export function validReceiptTimestamp(value){return value==='2026-11-28T14:35'}
+    `}))
+    await page.goto(origin+fixturePath)
+    const dialog=page.getByRole('dialog',{name:'Attach proof to paid transactions'})
+    const body=dialog.locator('.retro-proof-body')
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByRole('textbox',{name:'Search paid transactions'})).toHaveCSS('font-size','16px')
+    await expect.poll(()=>body.evaluate(el=>el.scrollHeight>el.clientHeight&&el.scrollWidth<=el.clientWidth)).toBe(true)
+    await expect(dialog.locator('.retro-proof-items')).toHaveCSS('overflow-y','visible')
+    const first=dialog.getByRole('checkbox').first()
+    await first.check()
+    const review=dialog.getByRole('button',{name:'Review selected items'})
+    await expect(review).toBeInViewport({ratio:1})
+    await review.click()
+    await dialog.getByLabel('Proof file').setInputFiles({
+     name:'sample-receipt-with-a-very-long-filename-for-mobile-layout.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-fixture'),
+    })
+    const date=dialog.getByLabel('Payment date and time as shown on the receipt')
+    await expect(date).toHaveCSS('font-size','16px')
+    await date.fill('2026-11-28T14:35')
+    await expect(dialog.getByLabel('Date Paid preview')).toContainText('Nov 30, 2026 → Nov 28, 2026')
+    await page.setViewportSize({width,height:390})
+    const reason=dialog.getByLabel('Reason for the replacement or paid-date change')
+    await reason.fill('Receipt shows the earlier settlement date.')
+    const save=dialog.getByRole('button',{name:'Attach proof and update Date Paid'})
+    await expect(save).toBeEnabled()
+    await expect(save).toBeInViewport({ratio:1})
+    await expect.poll(()=>body.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
+    await save.click()
+    await expect(dialog.getByRole('status')).toContainText('Date Paid updated')
+   }finally{await context.close()}
+  }
+ }finally{await app.close()}
+})
+
 test('assessed fees in borrower History show the ledger paid date',async({page})=>{
  await fixture(page)
  await page.evaluate(()=>{

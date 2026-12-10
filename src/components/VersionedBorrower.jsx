@@ -1,4 +1,5 @@
-import { serviceEndpoint } from '../lib/serviceEndpoint'
+import RetroPaymentProof from './RetroPaymentProof'
+import { companionEnabled, serviceEndpoint } from '../lib/serviceEndpoint'
 import {readBalanceArtwork} from '../lib/balanceArtwork'
 import { guestSupportPayload } from '../lib/guestSupportPayload'
 import {mobileActionError} from '../lib/mobileActionError'
@@ -35,6 +36,7 @@ export default function VersionedBorrower({ children }) {
   const navigate = useNavigate()
   const frame = useRef(null)
   const [ready, setReady] = useState(false)
+  const [retroProofOwner,setRetroProofOwner]=useState(null)
   const [frameGeneration,setFrameGeneration]=useState(0)
   const lastDelivery=useRef(null)
   const [preference, setPreference] = useState(null)
@@ -100,7 +102,8 @@ export default function VersionedBorrower({ children }) {
         try { setLoginPersistence(event.data.remember!==false);const result = await latest.signInWithPassword(String(email || ''), String(password || '')); if (result.error) post({type:'error', message:result.error, authFailure:true, login:result.login}) }
         catch { post({type:'error', message:'Unable to sign in. Check your connection and try again.'}) }
       }
-      if (type === 'logout') await latest.signOut()
+      if(type==='retro-proof-open'&&companionEnabled&&latest.isLive&&!latest.isViewingAs&&latest.session?.user.role==='user')setRetroProofOwner(latest.session.user.id)
+      if (type === 'logout') { setRetroProofOwner(null); await latest.signOut() }
       if (type === 'refresh') await latest.refreshData()
       if(type==='mobile-call'){
         const requestId=event.data.requestId,action=event.data.action,payload=event.data.payload||{},owner=latest.session?.user
@@ -215,6 +218,7 @@ export default function VersionedBorrower({ children }) {
     // Every payload is borrower-scoped even if a provider carries cached data.
     const extra=extras?.userId===user.id?extras:null
     const data={user, integrationError:extrasError, tickets:extra?.tickets||[],notificationReactions:extra?.notificationReactions||[],ticketEvents:extra?.ticketEvents||[],hiddenMessages:extra?.hiddenMessages||[],statements:extra?.statements||[],requestRates:requests.rates,canRequest:requests.canRequest,requestEvents:own(requests.requests).flatMap(r=>requests.eventsFor(r.id)),preference:preference?.user_id===user.id?preference:null, loans:own(app.loans), transactions:own(app.transactions), payments:ownPayments, paymentLogs:own(app.paymentLogs), overrides:app.paymentDueOverrides.filter(o=>o.borrowerId===user.id), messages:messages.messagesFor(user.id), notifications:notifications.notifications.map(n=>({...n,isRead:notifications.isRead(n.id)})), invoices:own(invoices.invoices), disbursements:own(disbursements.disbursements), requests:own(requests.requests).map(r=>({...r,schedule:buildRequestSchedule(r),monthly:monthlyInstallment(r.amount,r.monthlyRate,r.termMonths)}))}
+    data.retroProofAvailable=companionEnabled&&app.isLive&&!app.isViewingAs&&user.role==='user'
     data.notificationCategories=notifications.categoriesAll
     const ownBrandTargets=new Set([...data.loans.map(l=>'loan:'+l.id),...data.transactions.map(t=>'transaction:'+t.id)])
     data.branding={ready:brands.ready,clientId:brands.clientId,rules:brands.rules,groupLogos:brands.groupLogos,...scopeRetailBranding(brands.assignments,brands.assets||[],ownBrandTargets)}
@@ -228,13 +232,14 @@ export default function VersionedBorrower({ children }) {
     // Group closely arriving provider updates and skip identical snapshots.
     const timer=setTimeout(()=>{lastDelivery.current=key;post({type:'snapshot',data})},80)
     return ()=>clearTimeout(timer)
-  }, [active, ready, releaseEnabled, borrower.ready, frameGeneration, preference, extras,extrasError,app.users,app.session, app.authLoading, app.dataReady, app.syncError, app.loans, app.transactions, app.archivedTransactions,app.paymentPostings,app.hiddenPaymentBreakdowns,app.payments, app.paymentLogs, app.paymentDueOverrides, messages, notifications, invoices.invoices, disbursements.disbursements, requests,brands])
+  }, [active, ready, releaseEnabled, borrower.ready, frameGeneration, preference, extras,extrasError,app.isLive,app.isViewingAs,app.users,app.session, app.authLoading, app.dataReady, app.syncError, app.loans, app.transactions, app.archivedTransactions,app.paymentPostings,app.hiddenPaymentBreakdowns,app.payments, app.paymentLogs, app.paymentDueOverrides, messages, notifications, invoices.invoices, disbursements.disbursements, requests,brands])
   if (!active) return children
   return <div style={{position:'fixed',inset:0,zIndex:100,display:'flex',flexDirection:'column',background:'#101a31'}}>
     {app.isViewingAs && <section aria-label="Borrower preview controls" className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950" style={{paddingTop:'max(8px, env(safe-area-inset-top))'}}>
       <span className="min-w-0 break-words">Viewing as <strong>{app.session.user.name}</strong></span>
       <button type="button" className="min-h-10 shrink-0 rounded-lg bg-amber-900 px-3 py-2 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-900" onClick={()=>{app.stopViewAs();navigate('/admin/users')}}>Return to Admin view</button>
     </section>}
+    {retroProofOwner&&retroProofOwner===app.session?.user.id&&!app.isViewingAs&&<RetroPaymentProof key={retroProofOwner} actor={app.session.user} borrowerId={retroProofOwner} transactions={app.transactions} onClose={()=>setRetroProofOwner(null)} onSaved={app.refreshData}/>}
     <iframe ref={frame} onLoad={()=>setReady(true)} title="LoanLedger PH · v4.12.26" allow="web-share" src="/borrower-v4.12.24.html" style={{flex:1,minHeight:0,width:'100%',border:0,background:'#101a31'}} />
   </div>
 }

@@ -16,6 +16,8 @@ import InstallmentGroupEditor from '../../components/admin/InstallmentGroupEdito
 import TransactionEntryForm from '../../components/admin/TransactionEntryForm'
 import TransactionGroupCell from '../../components/admin/TransactionGroupCell'
 import {transactionGroup,parseTransactionGroup,TRANSACTION_GROUPS} from '../../lib/transactionGroups'
+import RetroPaymentProof from '../../components/RetroPaymentProof'
+import {companionEnabled} from '../../lib/serviceEndpoint'
 import TransactionGrid from '../../components/admin/TransactionGrid'
 import RetailBrandManager from '../../components/admin/RetailBrandManager'
 import GroupLogoSettings from '../../components/admin/GroupLogoSettings'
@@ -83,7 +85,7 @@ function computeReplacement(desc, { find, replace, mode, matchCase }) {
 // Status written here is the same store the borrower views read from.
 export default function Transactions() {
   const {
-    session, users, loans, transactions, setTransactionStatus, correctTransaction, archiveTransactions,
+    session, isLive, refreshData, users, loans, transactions, setTransactionStatus, correctTransaction, archiveTransactions,
     replaceTransactionDescriptions, importTransactions, importLoans,
   } = useApp()
   const borrowers = users.filter((u) => u.role === 'user')
@@ -119,6 +121,7 @@ export default function Transactions() {
   const [actionTxn, setActionTxn] = useState(null)
   const liveActionTxn=transactions.find(transaction=>transaction.id===actionTxn?.id)||actionTxn
   const [addOpen,setAddOpen]=useState(false)
+  const [retroProof,setRetroProof]=useState(null)
   const [brandTargets,setBrandTargets]=useState(null)
   const [logoGroup,setLogoGroup]=useState(null),[groupLogoBusy,setGroupLogoBusy]=useState(false)
   const [correction,setCorrection]=useState(null)
@@ -533,6 +536,11 @@ export default function Transactions() {
           <div className="flex flex-wrap gap-2">
             <Button onClick={()=>setAddOpen(true)}><Icon name="plus" className="h-4 w-4" />Add transaction</Button>
             <InstallmentGroupEditor />
+            {isLive&&companionEnabled&&session?.user.role==='admin'&&<Button variant="secondary" onClick={()=>{
+              const rows=transactions.filter(t=>selected.has(t.id)&&t.status==='paid'&&groupKeys.get(t.id)!=='adjustments')
+              const owners=new Set(rows.map(t=>t.userId))
+              setRetroProof(owners.size===1&&rows.length<=100?{borrowerId:rows[0].userId,ids:rows.map(t=>t.id)}:{})
+            }}>Attach proof to paid items</Button>}
             <Button variant="secondary" onClick={()=>setBrandTargets(filtered)}>Brand logos</Button>
             <RefreshButton />
             <input
@@ -570,6 +578,7 @@ export default function Transactions() {
           </div>
         }
       />
+      {retroProof&&<RetroPaymentProof actor={session.user} borrowers={borrowers} borrowerId={retroProof.borrowerId} initialIds={retroProof.ids} transactions={transactions} onClose={()=>setRetroProof(null)} onSaved={refreshData}/>}
       <PaymentAdjustmentActivity />
       {addOpen&&<TransactionEntryForm onClose={()=>setAddOpen(false)} onSaved={transaction=>{setAddOpen(false);setImportNotice("Added "+transaction.description+" ("+formatPeso(transaction.amount)+").")}}/>}
 

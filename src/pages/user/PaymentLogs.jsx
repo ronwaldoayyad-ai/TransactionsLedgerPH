@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useApp } from '../../context/AppContext'
 import { PageHeader } from '../../components/AppShell'
-import { Badge, Card, CardHeader, EmptyState, inputClass } from '../../components/ui'
+import RetroPaymentProof from '../../components/RetroPaymentProof'
+import {companionEnabled} from '../../lib/serviceEndpoint'
+import { Badge, Button, Card, CardHeader, EmptyState, inputClass } from '../../components/ui'
 import { formatDate, formatPeso } from '../../lib/amortization'
 import PaymentAdjustmentActivity from '../../components/PaymentAdjustmentActivity'
 import BorrowerCreditActivity from '../../components/BorrowerCreditActivity'
@@ -14,11 +16,12 @@ const allocBadge = {
 }
 const ALLOC_STATUSES = ['Settled', 'Overpayment', 'Underpayment', 'Credited']
 
-// Borrower view of their own Payment Logs — strictly read-only. RLS scopes the
+// Borrower view of their own payment acknowledgements. RLS scopes the
 // data to the signed-in borrower; we also filter by the effective session id so
 // the admin "view as borrower" mode shows the right person's logs.
 export default function PaymentLogs() {
-  const { session, paymentLogs } = useApp()
+  const {session,paymentLogs,transactions,isLive,isViewingAs,refreshData}=useApp()
+  const [retroProof,setRetroProof]=useState(false)
   const myId = session.user.id
 
   const rows = useMemo(
@@ -66,8 +69,10 @@ export default function PaymentLogs() {
     <>
       <PageHeader
         title="Payment Logs"
-        subtitle="Acknowledgements of payments received, recorded by the administrator. Read-only."
+        subtitle="Acknowledgements of payments received, recorded by the administrator."
+        action={isLive&&companionEnabled&&!isViewingAs&&<Button variant="secondary" onClick={()=>setRetroProof(true)}>Attach proof to paid items</Button>}
       />
+      {retroProof&&isLive&&!isViewingAs&&<RetroPaymentProof actor={session.user} borrowerId={myId} transactions={transactions} onClose={()=>setRetroProof(false)} onSaved={refreshData}/>}
       <PaymentAdjustmentActivity />
       <BorrowerCreditActivity />
       <Card>

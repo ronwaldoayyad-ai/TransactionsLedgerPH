@@ -14,5 +14,11 @@ function assessedFeeHistory(){
   const row='<div data-fee-ledger-id="'+htmlSafe(t.id)+'">'+transactionItem('! ',htmlSafe(t.description),dates,t.amount,'red','Assessed fee',stagingStatus(t),'assessed-fee-entry',stagingDate(t.txnDate))+'</div>';return typeof retailTransactionRowHTML==='function'?retailTransactionRowHTML(row,t.id):row;
  })+'</section>';
 }
-const historyBeforeAssessedFees=history;history=()=>insertCreditActivity(historyBeforeAssessedFees(),assessedFeeHistory());
+const historyBeforeAssessedFees=history;
+history=()=>{
+ const content=insertCreditActivity(historyBeforeAssessedFees(),assessedFeeHistory());
+ const button=stagingData?.retroProofAvailable
+  ?'<div class="section"><button type="button" class="secondary" onclick="stagingSend({type:\'retro-proof-open\'})">Attach proof to paid items</button></div>':'';
+ return button?insertCreditActivity(content,button):content;
+};
 if(['transactions','history','straight','dashboard'].includes(page))render();

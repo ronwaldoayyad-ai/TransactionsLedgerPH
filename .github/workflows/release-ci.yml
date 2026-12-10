@@ -73,7 +73,7 @@ jobs:
           node-version: 24.22.1
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - name: Verify borrower activity links and mobile branding using isolated fixtures
         run: |
           python3 -m http.server 5182 --bind 127.0.0.1 --directory public &
@@ -84,5 +84,6 @@ jobs:
             sleep 1
           done
           npx playwright test tests/e2e/borrower-activity-links.spec.js --project=Chromium
+          npx playwright test tests/e2e/borrower-activity-links.spec.js --project=WebKit --grep 'retroactive proof keeps review'
         env:
           APP_TEST_URL: http://127.0.0.1:5182
