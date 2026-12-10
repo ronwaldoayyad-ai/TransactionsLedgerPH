@@ -184,19 +184,21 @@ renderRecentPayments=()=>{recentBeforeConfirmationDownloads();decorateConfirmati
 decorateConfirmationDownloads();
 
 let borrowerShareDialog=null;
-function chooseBorrowerDocument(title,loadFile,{iconOnlyClose=true}={}){
+function chooseBorrowerDocument(title,loadFile,{iconOnlyClose=true,preview=false}={}){
  if(document.querySelector('dialog[open]'))return false;
  const owner=paymentConfirmationOwner(),origin=page,trigger=document.activeElement;
  const dialog=document.createElement('dialog');
  dialog.className='payment-document-dialog';dialog.setAttribute('aria-labelledby','borrowerShareHeading');
  dialog.innerHTML='<div class="payment-document-heading"><h2 id="borrowerShareHeading">'+htmlSafe(title)+'</h2>'+documentActionButton('close','Close',iconOnlyClose)+'</div><div class="payment-document-options">'+documentActionButton('share','Share')+documentActionButton('download','Download')+'</div><p role="status">Preparing file…</p>';
  const [close,share,download]=dialog.querySelectorAll('button'),notice=dialog.querySelector('[role="status"]');
+ let previewUrl=null;
  const current=()=>borrowerShareDialog===dialog&&dialog.open&&owner===paymentConfirmationOwner()&&origin===page;
  dialog.dataset.owner=owner||'';dialog.dataset.page=origin;
  borrowerShareDialog=dialog;share.disabled=true;download.disabled=true;
  close.onclick=()=>dialog.close();
  dialog.addEventListener('close',()=>{
   if(borrowerShareDialog===dialog)borrowerShareDialog=null;
+  if(previewUrl)URL.revokeObjectURL(previewUrl);
   dialog.remove();if(trigger?.isConnected&&owner===paymentConfirmationOwner())trigger.focus({preventScroll:true});
  },{once:true});
  document.body.append(dialog);dialog.showModal();
@@ -204,6 +206,10 @@ function chooseBorrowerDocument(title,loadFile,{iconOnlyClose=true}={}){
   if(!current())return;
   if(!(blob instanceof Blob)||!blob.size)throw Error();
   notice.hidden=true;share.disabled=false;download.disabled=false;
+  if(preview){
+   const link=document.createElement('a');link.className='secondary document-action';link.textContent='Preview';link.target='_blank';link.rel='noopener noreferrer';
+   previewUrl=URL.createObjectURL(blob);link.href=previewUrl;dialog.querySelector('.payment-document-options').prepend(link);
+  }
   share.onclick=()=>{if(current())shareBorrowerDocument(blob,name);};
   download.onclick=async()=>{if(current()&&await downloadAppFile(blob,name,blob.type,null,current))dialog.close();};
  }).catch(()=>{if(current())notice.textContent='Unable to prepare this file. Close and try again.';});
