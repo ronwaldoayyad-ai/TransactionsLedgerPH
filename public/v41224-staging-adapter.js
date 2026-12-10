@@ -28,11 +28,64 @@ const stagingDue=(view=mode)=>{
 };
 const stagingTotal=(view=mode)=>stagingDue(view).reduce((sum,t)=>sum+t.amount,0);
 function paymentConfirmationDate(value,time=false){if(!value)return '';if(time&&/^\d{4}-\d{2}-\d{2}$/.test(String(value)))time=false;const date=new Date(time?value:String(value).slice(0,10)+'T00:00:00');if(!Number.isFinite(date.getTime()))return '';return date.toLocaleString('en-PH',time?{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZone:'Asia/Manila'}:{month:'short',day:'numeric',year:'numeric'});}
-function paymentConfirmationApprovalDate(record){
- const values=[record.reviewedAt,record.approvedAt,record.postedAt],timestamp=values.find(value=>/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(String(value))&&Number.isFinite(new Date(value).getTime()));
- if(timestamp)return paymentConfirmationDate(timestamp,true);
- const date=values.map(value=>paymentConfirmationDate(value)).find(Boolean);return date?date+' · Time not recorded':'Not recorded';
+let receiptTimeOwner=null;
+const proofReceiptTimes=new Map();
+let receiptTimeQueue=Promise.resolve();
+function exactApprovalTimestamp(record){
+ return [record.reviewedAt,record.approvedAt,record.postedAt].find(value=>/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(String(value))&&Number.isFinite(Date.parse(value)));
 }
+function syncReceiptTimeOwner(){
+ const owner=typeof stagingData==='undefined'?null:stagingData?.user?.id;
+ if(owner!==receiptTimeOwner){receiptTimeOwner=owner;proofReceiptTimes.clear();}
+ return owner;
+}
+function paymentConfirmationApprovalDate(record){
+ const exact=exactApprovalTimestamp(record);
+ if(exact)return paymentConfirmationDate(exact,true);
+ syncReceiptTimeOwner();
+ const date=[record.reviewedAt,record.approvedAt,record.postedAt].map(value=>paymentConfirmationDate(value)).find(Boolean);
+ const receipt=proofReceiptTimes.get(record.id)?.timestamp;
+ if(receipt)return [date,'Receipt transaction '+paymentConfirmationDate(receipt+'+08:00',true)].filter(Boolean).join(' · ');
+ return date?date+' · Time not recorded':'Not recorded';
+}
+function resolveApprovalReceiptTime(record){
+ const owner=syncReceiptTimeOwner();
+ if(!owner||record.status!=='approved'||record.retractedAt||exactApprovalTimestamp(record)||typeof mobileCall!=='function')return;
+ if(!record.fileName&&!record.fileType)return;
+ if(proofReceiptTimes.has(record.id))return proofReceiptTimes.get(record.id).promise;
+ const entry={timestamp:''};
+ proofReceiptTimes.set(record.id,entry);
+ entry.promise=receiptTimeQueue.then(async()=>{
+  if(syncReceiptTimeOwner()!==owner||proofReceiptTimes.get(record.id)!==entry)return;
+  try{
+   const {timestamp}=await mobileCall('proof-receipt-time',{id:record.id});
+   if(syncReceiptTimeOwner()!==owner||proofReceiptTimes.get(record.id)!==entry||!timestamp)return;
+   if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d)?$/.test(timestamp)||!Number.isFinite(Date.parse(timestamp+'+08:00')))return;
+   entry.timestamp=timestamp;
+   const label=paymentConfirmationApprovalDate(record);
+   document.querySelectorAll('[data-approval-receipt]').forEach(node=>{
+    if(node.dataset.approvalReceipt===String(record.id))node.textContent=label;
+   });
+   if(typeof refreshPaymentConfirmation==='function'&&typeof paymentConfirmationState!=='undefined'&&paymentConfirmationState?.model.id===String(record.id))refreshPaymentConfirmation(record);
+  }catch{}
+ });
+ receiptTimeQueue=entry.promise.catch(()=>{});
+ return entry.promise;
+}
+function watchApprovalReceiptTimes(){
+ if(typeof IntersectionObserver==='undefined')return;
+ if(!approvalReceiptObserver)approvalReceiptObserver=new IntersectionObserver(entries=>{
+  for(const entry of entries){
+   if(!entry.isIntersecting)continue;
+   approvalReceiptObserver.unobserve(entry.target);
+   const record=stagingData?.payments.find(p=>String(p.id)===entry.target.dataset.approvalReceipt);
+   if(record)void resolveApprovalReceiptTime(record);
+  }
+ });
+ approvalReceiptObserver.disconnect();
+ document.querySelectorAll('[data-approval-receipt]').forEach(node=>approvalReceiptObserver.observe(node));
+}
+let approvalReceiptObserver=null;
 function borrowerProofStatusLabel(proof){
   if(proof.status==='approved'&&!proof.retractedAt){
     if(proof.approvalSource==='automatic')return 'Auto-approved';
@@ -45,7 +98,7 @@ function borrowerProofStatusLabel(proof){
 function proofSubmissionActivityDetails(proof){
   const submitted='Submitted on '+htmlSafe(paymentConfirmationDate(proof.submittedAt,true)||'Not recorded');
   if(proof.retractedAt||proof.status!=='approved')return submitted;
-  return submitted+'<br><span>Approved on</span> '+htmlSafe(paymentConfirmationApprovalDate(proof));
+  return submitted+'<br><span>Approved on</span> <span data-approval-receipt="'+htmlSafe(proof.id)+'">'+htmlSafe(paymentConfirmationApprovalDate(proof))+'</span>';
 }
 function proofSubmissionActivityRow(proof,icon='▣'){
   const approved=!proof.retractedAt&&proof.status==='approved';
@@ -55,6 +108,11 @@ function proofSubmissionActivityRow(proof,icon='▣'){
   return transactionItem(icon,'Payment Proof Submitted',proofSubmissionActivityDetails(proof),proof.amount,'','Proof submission')
     .replace('</small></div>','</small></div>'+pill)
     .replace(/^<(div|button)\b/,'<$1 data-payment-proof-id="'+htmlSafe(proof.id)+'"');
+}
+let dashboardActivityExpanded=false;
+function expandDashboardActivity(){
+ dashboardActivityExpanded=true;
+ document.querySelectorAll('[data-dashboard-activity-group]').forEach(group=>{group.open=true;});
 }
 const expandableBeforeRecentActivity=expandableRowsHTML;
 expandableRowsHTML=(key,rows,limit)=>{
@@ -68,7 +126,7 @@ expandableRowsHTML=(key,rows,limit)=>{
  const formatter=new Intl.DateTimeFormat('en-PH',{month:'long',year:'numeric',timeZone:'UTC'});
  return [...groups].sort(([a],[b])=>b.localeCompare(a)).map(([month,items],index)=>{
   const name=month?formatter.format(new Date(month+'-01T00:00:00Z')):'Date not recorded';
-  return '<details class="pad"'+(index===0?' open':'')+'><summary style="cursor:pointer;font-weight:700">'+htmlSafe(name)+' · '+items.length+'</summary>'+items.join('')+'</details>';
+  return '<details class="pad" data-dashboard-activity-group'+(index===0||dashboardActivityExpanded?' open':'')+'><summary style="cursor:pointer;font-weight:700">'+htmlSafe(name)+' · '+items.length+'</summary>'+items.join('')+'</details>';
  }).join('');
 };
 
@@ -167,7 +225,7 @@ window.addEventListener('message',event=>{
     notificationItems=stagingData.notifications.map(n=>({id:n.id,kind:({payment:'Payment',document:'Loan',account:'Account',general:'Account'}[n.category]||'Account'),icon:'♧',title:htmlSafe(n.title),detail:htmlSafe(n.body),time:new Date(n.createdAt).toLocaleString('en-PH')}));
     disbursementRecords=stagingData.disbursements.map(d=>({id:d.disbursementNumber,loanRef:d.reference,date:d.disbursementDate,issued:d.valueDate||d.disbursementDate,agreementDate:d.agreementDate,borrower:user.name,gross:d.grossAmount,deductions:d.deductionItems,acceptedAt:d.acknowledgedAt,release:d.status,mode:d.disbursementMode,receiving:[d.bankName,d.bankAccountNumber,d.bankAccountName].filter(Boolean).join(' · '),receivingBank:{bankName:d.bankName,accountNumber:d.bankAccountNumber,accountName:d.bankAccountName}}));
     loanRequests=stagingData.requests.map(r=>({...r,id:r.requestNumber||r.id,amount:r.amount,term:r.termMonths,rate:r.monthlyRate,bank:r.bankName,accountNumber:r.bankAccountNumber,accountName:r.bankAccountName,status:r.status,createdAt:r.createdAt,fees:{processing:r.processingFee,dst:r.dst,notarial:r.notarialFee},schedule:(r.schedule||[]).map(row=>({month:row.month,payment:row.totalPayment,remaining:row.remainingBalance}))}));
-    if(previousUser!==user.id||page==='login'){dashboardGreetingChoice=null;dashboardGreetingLanguage=null;dashboardGreetingTranslation=null;finderCompact=true;page='dashboard';previousPage='login';}
+    if(previousUser!==user.id||page==='login'){dashboardActivityExpanded=false;dashboardGreetingChoice=null;dashboardGreetingLanguage=null;dashboardGreetingTranslation=null;finderCompact=true;page='dashboard';previousPage='login';}
     stagingBusy=false;render();
     for(const saved of scroll){const target=document.querySelector(saved.selector);if(target){target.scrollTop=saved.top;target.scrollLeft=saved.left;}}
     if(focus){const target=document.getElementById(focus.id);if(target){target.focus({preventScroll:true});try{target.setSelectionRange(focus.start,focus.end)}catch{}}}
@@ -176,8 +234,62 @@ window.addEventListener('message',event=>{
 });
 render();stagingSend({type:'ready'});
 
-const borrowerReleaseNotes=[
- {title:'Proof for already-paid items',description:'Open My Payment → Paid items to filter by due date or paid date, check the selected total, and attach a receipt.'},
+const releaseVideo='/assets/updates/loanledger-payment-update.mp4';
+const releasePoster='/assets/updates/loanledger-payment-update.jpg';
+const borrowerReleaseClips=[
+ {title:'From balance to proof',time:'0,5',poster:releasePoster},
+ {title:'Paid Dues and payment history',time:'5,17',poster:'/assets/updates/loanledger-paid-dues.jpg'},
 ];
-quickAccessSectionHTML=()=>'<section class="section"><div class="sectiontitle"><h2>What’s New</h2></div><div class="glass pad">'+borrowerReleaseNotes.map(note=>'<article><h3>'+htmlSafe(note.title)+'</h3><p class="muted">'+htmlSafe(note.description)+'</p>'+(note.video?.startsWith('/')&&!note.video.startsWith('//')?'<video controls playsinline preload="none" style="width:100%" src="'+htmlSafe(note.video)+'"></video>':'')+'</article>').join('')+'</div></section>';
-
+let releaseClip=0,releaseCarouselTimer,releaseCarouselPaused=false;
+function releaseVideoHTML(){
+ return '<video class="borrower-release-video" controls playsinline preload="none" poster="'+releasePoster+'" aria-label="LoanLedger PH payment walkthrough"><source src="'+releaseVideo+'" type="video/mp4"></video>';
+}
+function releaseClipHTML(index){
+ const clip=borrowerReleaseClips[index];
+ return '<article class="release-clip" data-release-clip="'+index+'"'+(index===releaseClip?'':' hidden')+'><h3>'+clip.title+'</h3><video class="borrower-release-video" controls playsinline preload="none" poster="'+clip.poster+'" aria-label="'+clip.title+'"><source src="'+releaseVideo+'#t='+clip.time+'" type="video/mp4"></video></article>';
+}
+quickAccessSectionHTML=()=>'<section class="section" id="borrowerWhatsNew"><div class="sectiontitle"><h2>What’s New</h2></div><div class="glass pad release-carousel" aria-label="What’s New videos">'+borrowerReleaseClips.map((_,index)=>releaseClipHTML(index)).join('')+'<div class="release-controls"><button type="button" class="secondary" aria-label="Previous update" onclick="switchReleaseClip(-1)">‹</button><span id="releasePosition">'+(releaseClip+1)+' / '+borrowerReleaseClips.length+'</span><button type="button" class="secondary" aria-label="Next update" onclick="switchReleaseClip(1)">›</button><button type="button" id="releaseRotation" class="link" aria-pressed="'+releaseCarouselPaused+'" onclick="toggleReleaseRotation(this)">'+(releaseCarouselPaused?'Resume rotation':'Pause rotation')+'</button></div></div></section>';
+function switchReleaseClip(direction){
+ const host=$('#borrowerWhatsNew');
+ if(!host)return;
+ releaseClip=(releaseClip+direction+borrowerReleaseClips.length)%borrowerReleaseClips.length;
+ host.querySelectorAll('[data-release-clip]').forEach(clip=>{
+  clip.hidden=Number(clip.dataset.releaseClip)!==releaseClip;
+  if(clip.hidden)clip.querySelector('video').pause();
+ });
+ $('#releasePosition').textContent=(releaseClip+1)+' / '+borrowerReleaseClips.length;
+ scheduleReleaseClip(host);
+}
+function toggleReleaseRotation(button){
+ releaseCarouselPaused=!releaseCarouselPaused;
+ button.setAttribute('aria-pressed',String(releaseCarouselPaused));
+ button.textContent=releaseCarouselPaused?'Resume rotation':'Pause rotation';
+ scheduleReleaseClip($('#borrowerWhatsNew'));
+}
+function scheduleReleaseClip(host){
+ clearTimeout(releaseCarouselTimer);
+ if(!host||releaseCarouselPaused||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ releaseCarouselTimer=setTimeout(()=>{
+  if(!host.isConnected)return;
+  const video=host.querySelector('[data-release-clip]:not([hidden]) video');
+  if(document.hidden||host.contains(document.activeElement)||video&&!video.paused){scheduleReleaseClip(host);return;}
+  switchReleaseClip(1);
+ },5000);
+}
+const dashboardBeforeReleaseCarousel=dashboard;
+dashboard=()=>dashboardBeforeReleaseCarousel().replace('onclick="go(\'history\')">View all</button>','onclick="expandDashboardActivity()">View all</button>');
+const aboutBeforeReleaseVideo=aboutScreen;
+aboutScreen=()=>aboutBeforeReleaseVideo().replace('<div class="about-version">',releaseVideoHTML()+'<div class="about-version">');
+window.addEventListener('loanledger-screen-rendered',()=>{
+ const host=$('#borrowerWhatsNew');scheduleReleaseClip(host);watchApprovalReceiptTimes();
+ if(!host)return;
+ $('#releaseRotation').hidden=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let start;
+ host.addEventListener('touchstart',event=>{const touch=event.touches[0];start=event.touches.length===1?{x:touch.clientX,y:touch.clientY}:null;},{passive:true});
+ host.addEventListener('touchend',event=>{
+  if(!start)return;
+  const touch=event.changedTouches[0],x=touch.clientX-start.x,y=touch.clientY-start.y;start=null;
+  if(Math.abs(x)>45&&Math.abs(x)>Math.abs(y)*1.5)switchReleaseClip(x<0?1:-1);
+ },{passive:true});
+ host.addEventListener('touchcancel',()=>{start=null;},{passive:true});
+});

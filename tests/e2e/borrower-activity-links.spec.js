@@ -232,9 +232,10 @@ test('dashboard groups recent activity into independently expandable months',asy
  await page.evaluate(()=>{
   const seed=stagingData.payments[0]
   stagingData={...stagingData,transactions:[],payments:[
-   {...seed,id:'nov-proof',submittedAt:'2026-11-02T00:00:00Z'},
+   {...seed,id:'nov-proof',submittedAt:'2026-11-02T00:00:00Z',reviewedAt:'2026-11-03'},
    {...seed,id:'dec-proof',submittedAt:'2026-12-02T00:00:00Z'},
   ]}
+  mobileCall=async action=>action==='proof-receipt-time'?{timestamp:'2026-11-01T13:45'}:null
   render()
  })
  await expect(page.getByRole('heading',{name:'What’s New'})).toBeVisible()
@@ -243,10 +244,26 @@ test('dashboard groups recent activity into independently expandable months',asy
  const december=page.locator('details').filter({hasText:'December 2026'})
  await expect(december.locator('[data-payment-proof-id="dec-proof"]')).toBeVisible()
  await expect(november.locator('[data-payment-proof-id="nov-proof"]')).toBeHidden()
- await november.locator('summary').click()
+ await page.getByRole('button',{name:'View all',exact:true}).last().click()
+ await expect(page.locator('#app.dashboard-view')).toBeVisible()
  await expect(november.locator('[data-payment-proof-id="nov-proof"]')).toBeVisible()
  await december.locator('summary').click()
  await expect(december.locator('[data-payment-proof-id="dec-proof"]')).toBeHidden()
+ await expect(november.locator('[data-approval-receipt]')).toContainText(/Receipt transaction Nov 1, 2026, 1:45\s*PM/)
+ const whatsNew=page.locator('#borrowerWhatsNew')
+ await expect(whatsNew.locator('article:not([hidden]) h3')).toHaveText('From balance to proof')
+ await whatsNew.getByRole('button',{name:'Next update'}).click()
+ await expect(whatsNew.locator('article:not([hidden]) h3')).toHaveText('Paid Dues and payment history')
+ await whatsNew.evaluate(target=>{
+  const event=(type,x)=>Object.assign(new Event(type,{bubbles:true}),{touches:[{clientX:x,clientY:120}],changedTouches:[{clientX:x,clientY:120}]})
+  target.dispatchEvent(event('touchstart',50))
+  target.dispatchEvent(event('touchend',180))
+  document.activeElement?.blur()
+ })
+ await expect(whatsNew.locator('article:not([hidden]) h3')).toHaveText('From balance to proof')
+ await expect(whatsNew.locator('article:not([hidden]) h3')).toHaveText('Paid Dues and payment history',{timeout:8000})
+ await page.evaluate(()=>go('about'))
+ await expect(page.locator('.about-document video')).toHaveAttribute('poster',/payment-update/)
 })
 test('My Payment submits paid proof inline and opens confirmation',async({page})=>{
  await page.setViewportSize({width:320,height:740})
@@ -284,6 +301,9 @@ test('My Payment submits paid proof inline and opens confirmation',async({page})
  },[from,to])
  await swipe(240,80)
  const panel=page.locator('#paidProofPanel')
+ await expect(panel.locator('#paidProofDue')).toBeHidden()
+ await panel.getByRole('button',{name:'Show applicable paid due dates'}).click()
+ await expect(panel.locator('#paidProofDue')).toBeVisible()
  await panel.locator('[data-paid-due="2026-11-25"]').click()
  await expect(panel.locator('[data-paid-due="2026-10-25"]')).toHaveCount(0)
  await expect(panel.getByText('Already covered on mixed date',{exact:false})).toHaveCount(0)
@@ -300,6 +320,7 @@ test('My Payment submits paid proof inline and opens confirmation',async({page})
  await panel.getByLabel('Confirm Allocation').check()
  await submit.click()
  await expect(panel.locator('#paidProofFileError')).toHaveText('Choose a proof file.')
+ await expect(panel.locator('#paidProofUploadButton')).toBeFocused()
  await expect(panel.locator('#paidProofAmountError')).toBeVisible()
  await expect(panel.locator('#paidProofTimestampError')).toBeVisible()
  await expect(panel.locator('#paidProofReferenceError')).toBeVisible()
@@ -849,6 +870,25 @@ test('balance detail switches in both directions and retains its Back destinatio
  await page.locator('#app .screen-back').click()
  await expect(page.locator('#app.dashboard-view')).toBeVisible()
  await expect(page.locator('.footer-brand')).toHaveText('LoanLedger PH · v4.12.26')
+})
+
+test('balance proof entry preselects current or next items and still requires confirmation',async({page})=>{
+ await fixture(page)
+ await page.evaluate(()=>{
+  const seed=stagingData.transactions[0]
+  stagingData={...stagingData,transactions:[
+   {...seed,id:'due-now',description:'Current balance item',status:'unpaid',dueDate:'2026-11-25'},
+   {...seed,id:'due-next',description:'Next balance item',status:'unpaid',dueDate:'2026-12-10'},
+  ],overrides:[{dueDates:['2026-11-25'],nextDueDates:['2026-12-10']}]}
+  mode=0;go('balance')
+ })
+ for(const [name,date] of [['Current balance item','Nov 25, 2026'],['Next balance item','Dec 10, 2026']]){
+  await page.getByRole('button',{name:'Attach Proof of Payment'}).click()
+  await expect(page.locator('#paymentSelectedDate')).toHaveText(date)
+  await expect(page.getByRole('checkbox',{name:'Select '+name})).toBeChecked()
+  await expect(page.locator('#allocationConfirm')).not.toBeChecked()
+  await page.evaluate(()=>{go('dashboard');mode=1;go('balance')})
+ }
 })
 
 test('Dashboard payment cards use shared artwork, switch views and move transfer accounts',async({page})=>{

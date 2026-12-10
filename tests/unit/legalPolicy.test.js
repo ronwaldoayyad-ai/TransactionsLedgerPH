@@ -9,7 +9,7 @@ const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>'
 function context(extra={}){return vm.createContext({legalContent:legal,legalLoadError:'',htmlSafe:escape,...extra})}
 
 test('legal documents have current dates and distinct stable sections',()=>{
- assert.equal(legal.updated,'October 25, 2026')
+ assert.equal(legal.updated,'December 11, 2026')
  for(const kind of ['privacy','terms']){
   assert.equal(new Set(legal[kind].map(s=>s.id)).size,legal[kind].length)
   for(const s of legal[kind]){assert.match(s.id,/^[a-z0-9-]+$/);assert.ok(s.title&&s.text)}

@@ -83,7 +83,7 @@ async function showPaymentConfirmation(record,owner=paymentConfirmationOwner(),b
  const filename='Payment-submission-'+(model.receipt||model.id).replace(/[^a-z0-9_-]/gi,'-').slice(0,90)+'.png';paymentConfirmationState={dialog,model,owner,image,filename,focus:document.activeElement,busy:false,version:0};
  dialog.querySelector('.payment-confirmation-top-close').onclick=closePaymentConfirmation;dialog.querySelector('.payment-confirmation-save').onclick=()=>savePaymentConfirmationImage();dialog.querySelector('.payment-confirmation-share').onclick=sharePaymentConfirmationImage;
  dialog.addEventListener('cancel',event=>{event.preventDefault();closePaymentConfirmation();});dialog.addEventListener('click',event=>{if(event.target===dialog){const box=dialog.getBoundingClientRect();if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)closePaymentConfirmation();}});
- beforeOpen?.();closeAcknowledgement();document.body.append(dialog);dialog.showModal();refreshPaymentConfirmation();dialog.querySelector('.payment-confirmation-top-close').focus({preventScroll:true});return true;
+ beforeOpen?.();closeAcknowledgement();document.body.append(dialog);dialog.showModal();if(typeof resolveApprovalReceiptTime==='function')void resolveApprovalReceiptTime(record);refreshPaymentConfirmation();dialog.querySelector('.payment-confirmation-top-close').focus({preventScroll:true});return true;
 }
 function paymentConfirmationBusy(state,busy){state.busy=busy;state.dialog.querySelectorAll('.confirmation-top-toolbar button:not(.payment-confirmation-top-close)').forEach(button=>{button.disabled=busy;button.setAttribute('aria-busy',String(busy));});}
 async function savePaymentConfirmationImage(){

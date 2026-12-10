@@ -1,5 +1,5 @@
 {
-  "updated": "October 25, 2026",
+  "updated": "December 11, 2026",
   "privacy": [
     {
       "title": "Scope and account records",
@@ -47,7 +47,7 @@
     },
     {
       "title": "Payment proof recognition and optional voice input",
-      "text": "Payment proof OCR runs in the browser to assist with entering receipt details. Review and correct the extracted fields before submitting. Selected proofs are uploaded when you submit them for lender review. OCR resources may be downloaded or loaded from the app’s bundled files. Finder voice input starts only when selected and may use the browser’s speech-recognition service; its availability and processing depend on your browser.",
+      "text": "Receipt recognition runs in the browser. For a new upload, it helps fill in payment details for review. For an existing proof with a missing approval time, the app may read the receipt’s transaction date and time for display. The receipt time describes the transfer. OCR resources may be loaded from the app’s bundled files. Finder voice input starts only when selected and may use your browser’s speech-recognition service.",
       "id": "payment-proof-recognition-and-optional-voice-input"
     },
     {
@@ -88,7 +88,7 @@
     },
     {
       "title": "Payments and acknowledgements",
-      "text": "Uploading proof requests payment review and records your requested allocation. It does not execute a payment or verify receipt of funds. An acknowledgement receipt records submitted details and review status; it is not a tax invoice or independent confirmation of settlement. The lender’s verification and applicable loan agreement determine payment status and the final applied allocation.",
+      "text": "For current dues, uploading proof records the proposed allocation for automatic checks or lender review, as applicable. Uploading evidence for already-paid items associates the receipt with those records and may update Date Paid. It does not execute a transfer. A receipt replacement retains the earlier version and the reason in the audit history. Acknowledgement receipts record details supplied with the submission and are not tax invoices or independent proof of bank settlement. The lender’s records and the applicable agreement determine the final allocation.",
       "id": "payments-and-acknowledgements"
     },
     {

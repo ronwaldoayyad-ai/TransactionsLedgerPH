@@ -164,6 +164,11 @@ function decorateConfirmationDownloads(){
    const approved=proofStatusKey(record.status)==='approved'&&!record.retractedAt;
    const reviewed=approved?' · Approved on '+paymentConfirmationApprovalDate(record):record.reviewedAt?' · Reviewed date: '+paymentConfirmationDate(record.reviewedAt,true):'';
    details.textContent='Submitted date: '+submitted+reviewed;
+   if(approved){
+    details.textContent='Submitted date: '+submitted+' · Approved on ';
+    const stamp=document.createElement('span');stamp.dataset.approvalReceipt=String(record.id);
+    stamp.textContent=paymentConfirmationApprovalDate(record);details.append(stamp);
+   }
   }
   let group=actions.querySelector('.recent-downloads');
   if(!group){group=document.createElement('div');group.className='recent-downloads';group.setAttribute('role','group');group.setAttribute('aria-label','Payment downloads');actions.prepend(group);}
@@ -178,6 +183,7 @@ function decorateConfirmationDownloads(){
   group.append(proof,receipt,confirmation);
  });
  decoratePaymentDownloads();
+ if(typeof watchApprovalReceiptTimes==='function')watchApprovalReceiptTimes();
 }
 const recentBeforeConfirmationDownloads=renderRecentPayments;
 renderRecentPayments=()=>{recentBeforeConfirmationDownloads();decorateConfirmationDownloads();};
