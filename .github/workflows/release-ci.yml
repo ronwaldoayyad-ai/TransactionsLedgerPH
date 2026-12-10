@@ -65,7 +65,7 @@ jobs:
 # No production deploy job. Hosted acceptance and a reviewed migration are gates.
 
   borrower-activity-navigation:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -75,7 +75,7 @@ jobs:
       - run: npm ci
       - name: Install Chromium and WebKit dependencies
         timeout-minutes: 6
-        run: timeout 150s npx playwright install --with-deps chromium webkit || timeout 150s npx playwright install --with-deps chromium webkit
+        run: npx playwright install --with-deps chromium webkit
       - name: Verify borrower activity links and mobile branding using isolated fixtures
         run: |
           python3 -m http.server 5182 --bind 127.0.0.1 --directory public &
