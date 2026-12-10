@@ -21,6 +21,7 @@ const experienceBusy=setPaymentDraftBusy;setPaymentDraftBusy=busy=>{experienceBu
 const experienceRender=render;render=()=>{experienceRender();if(page==='payment')refreshChangeProof();};
 refreshChangeProof();
 
+if(typeof payment==='function'){
 const paymentBeforePaidTabs=payment;
 payment=()=>{
  const current=paymentBeforePaidTabs();
@@ -29,9 +30,10 @@ payment=()=>{
  if(start<0)return current;
  return current.slice(0,start)+'<div class="filter" aria-label="Payment proof type"><button type="button" class="sel" aria-pressed="true" onclick="showPaidProofTab(false)">Current dues</button><button type="button" aria-pressed="false" onclick="showPaidProofTab(true)">Paid items</button></div><div id="currentProofPanel">'+current.slice(start)+'</div><section id="paidProofPanel" class="glass pad" hidden><h2>Attach proof to paid items</h2><label class="field">Description<input id="paidProofSearch" type="search" oninput="renderPaidProofItems()"></label><label class="field">Due Date<input id="paidProofDue" type="date" onchange="renderPaidProofItems()"></label><label class="field">Paid Date<input id="paidProofDate" type="date" onchange="renderPaidProofItems()"></label><div id="paidProofItems"></div><p id="paidProofTotal" role="status"></p><button type="button" class="primary" id="paidProofReview" onclick="stagingSend({type:\'retro-proof-open\',itemIds:[...paidProofSelection]})">Review selected items</button></section>';
 };
+}
 let paidProofSelection=new Set(),paidProofOwner=null,paidProofTab=false;
 let paidProofFilters={};
-window.addEventListener('loanledger-screen-rendered',()=>{
+if(typeof window!=='undefined')window.addEventListener('loanledger-screen-rendered',()=>{
  if(page!=='payment'){paidProofTab=false;return;}
  if(paidProofTab&&$('#paidProofPanel'))showPaidProofTab(true);
 });
