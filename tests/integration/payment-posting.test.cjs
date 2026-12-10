@@ -17,6 +17,7 @@ before(async()=>{
  await db.query("insert into storage.buckets(id,name,file_size_limit) values('payment-proofs','payment-proofs',10485760)");
  await db.query(fs.readFileSync(path.join(root,'release/option3/forward-candidate.sql'),'utf8'));
  await db.query(fs.readFileSync(path.join(root,'supabase/migrations/20261209104352_retroactive_payment_proof.sql'),'utf8'));
+ await db.query(fs.readFileSync(path.join(root,'supabase/migrations/20261211000100_retroactive_proof_receipt_details.sql'),'utf8'));
  await db.query('set row_security=on;set check_function_bodies=on');
  await db.query(fs.readFileSync(path.join(root,'supabase/migrations/20261207113000_late_paid_fee_assessment.sql'),'utf8'));
  await db.query(fs.readFileSync(path.join(root,'supabase/migrations/20261207145000_automatic_payment_proof_approval.sql'),'utf8'));
@@ -848,7 +849,7 @@ test('retroactive proof saves one receipt and a date-only audit for multiple pai
   await db.query("insert into mobile_private.verified_uploads(object_id,owner_id,bucket,path,updated_at,sha256,mime,size) values($1,$2,$3,$4,$5,$6,'image/png',100)",[object.id,actor.id,bucket,uploadPath,object.updated_at,'a'.repeat(64)]);
   return {key,path:uploadPath};
  }
- const payload={...input,...await upload(),action:'save',name:'receipt.png',source:'manual',timestamp:'2026-06-11T14:23',expected:review.rows};
+ const payload={...input,...await upload(),action:'save',name:'receipt.png',source:'manual',receipt:{amount:'1030.00',reference:'BANK-20260611'},timestamp:'2026-06-11T14:23',expected:review.rows};
  await assert.rejects(service(req,payload),/Enter a reason/);
  const saved=await service(req,{...payload,reason:'Receipt shows the actual payment date.'});
  assert.deepEqual(await service(req,{...payload,reason:'Receipt shows the actual payment date.'}),saved);
@@ -857,6 +858,8 @@ test('retroactive proof saves one receipt and a date-only audit for multiple pai
  assert.deepEqual(dates,[{date:'2026-06-11'}]);
  const inspected=await service(req,{...input,action:'inspect'});
  assert.equal(inspected.history.length,1);
+ assert.equal(inspected.history[0].receipt_details.reference,'BANK-20260611');
+ assert.equal(inspected.history[0].receipt_details.items.length,2);
  assert.equal(inspected.history[0].actor_id,actor.id);
  assert.equal(inspected.history[0].items.find(item=>item.id===second).previousDate,'2026-06-10');
  actor.id=f.admin;actor.role='admin';
