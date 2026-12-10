@@ -581,6 +581,9 @@ test('retroactive proof keeps review and save reachable in narrow mobile viewpor
     await expect(dialog.getByRole('status')).toContainText('Date Paid updated')
     await expect(dialog.getByRole('button',{name:'Acknowledgement Receipt'})).toBeVisible()
     await expect(dialog.getByRole('button',{name:'Payment Confirmation'})).toBeVisible()
+    await dialog.getByRole('button',{name:'Acknowledgement Receipt'}).click()
+    await expect(dialog.getByRole('link',{name:'Preview Acknowledgement Receipt'})).toHaveAttribute('href',/^blob:/)
+    await expect(dialog.getByRole('link',{name:'Download'})).toHaveAttribute('download',/Acknowledgement-Receipt.*\.pdf$/)
    }finally{await context.close()}
   }
  }finally{await app.close()}
