@@ -28,9 +28,11 @@ export default function ReceiptTimeBackfill(){
      if(error||!blob?.size||blob.size>10485760)throw Error('Proof unavailable.')
      const extension=proof.filePath.split('.').pop()?.toLowerCase()
      const file=new File([blob],proof.fileName||'receipt',{type:mimeTypes[extension]||blob.type})
-     const {timestamp,time}=await readReceiptDetails(file,signal,{knownDate:proof.paidDate,timestampOnly:true})
-     batch.push({id:proof.id,path:proof.filePath,stamp:timestamp||null,clock:!timestamp&&time||null})
-     if(timestamp||time)recognized++
+     const details=await readReceiptDetails(file,signal,{knownDate:proof.paidDate,timestampOnly:true})
+     const stamp=details.classification==='invalid'?null:details.timestamp||null
+     const clock=details.classification==='invalid'||stamp?null:details.time||null
+     batch.push({id:proof.id,path:proof.filePath,stamp,clock})
+     if(stamp||clock)recognized++
     }catch{failed++}
     completed++
     setStatus('Scanned '+completed+' of '+pending.length+' files')
