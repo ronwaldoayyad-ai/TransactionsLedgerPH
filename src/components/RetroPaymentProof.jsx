@@ -10,18 +10,21 @@ import {retroProofAction,uploadRetroProof} from '../lib/retroProof'
 const dateLabel=date=>date?formatDate(date):'Not recorded'
 const clockLabel=timestamp=>timestamp.replace('T',' ')
 const limit=100
+const noInitialItems=[]
 
-export default function RetroPaymentProof({actor,borrowers,borrowerId,transactions,initialIds=[],onClose,onSaved}){
+export default function RetroPaymentProof({actor,borrowers,borrowerId,transactions,initialIds=noInitialItems,onClose,onSaved}){
  const [owner,setOwner]=useState(borrowerId||'')
  const [selection,setSelection]=useState(()=>new Set(initialIds))
  const [filter,setFilter]=useState('')
+ const [dueFilter,setDueFilter]=useState('')
+ const [paidFilter,setPaidFilter]=useState('')
  const [review,setReview]=useState(null)
  const [file,setFile]=useState(null)
  const [preview,setPreview]=useState('')
  const [timestamp,setTimestamp]=useState('')
  const [detected,setDetected]=useState('')
  const [reason,setReason]=useState('')
- const [busy,setBusy]=useState('')
+ const [busy,setBusy]=useState(initialIds.length?'review':'')
  const [reading,setReading]=useState(false)
  const [error,setError]=useState('')
  const [saved,setSaved]=useState('')
@@ -56,14 +59,24 @@ export default function RetroPaymentProof({actor,borrowers,borrowerId,transactio
   bodyRef.current?.scrollTo({top:0})
   titleRef.current?.focus({preventScroll:true})
  },[review,saved])
+ useEffect(()=>{
+  if(!initialIds.length||!borrowerId)return undefined
+  const controller=new AbortController()
+  retroProofAction('retro-proof',{action:'inspect',borrowerId,itemIds:[...initialIds].sort()},controller.signal)
+   .then(result=>{if(!controller.signal.aborted)setReview(result)})
+   .catch(error=>{if(!controller.signal.aborted)setError(error.message)})
+   .finally(()=>{if(!controller.signal.aborted)setBusy('')})
+  return ()=>controller.abort()
+ },[borrowerId,initialIds])
  useEffect(()=>()=>{if(preview)URL.revokeObjectURL(preview)},[preview])
 
  const search=filter.trim().toLowerCase()
  const eligible=transactions.filter(t=>t.userId===owner&&t.status==='paid'&&!t.archivedAt&&transactionGroup(t)!=='adjustments'&&
-  (!search||[t.description,t.dueDate,t.datePaid].some(text=>String(text||'').toLowerCase().includes(search))))
+  (!dueFilter||t.dueDate===dueFilter)&&(!paidFilter||t.datePaid===paidFilter)&&(!search||[t.description,t.dueDate,t.datePaid].some(text=>String(text||'').toLowerCase().includes(search))))
  const date=timestamp.slice(0,10)
  const needsReason=review&&(review.originals.length>0||review.rows.some(row=>row.current_proof||(row.paid_date&&row.paid_date!==date)))
  const ids=[...selection].sort()
+ const selectedTotal=transactions.filter(t=>t.userId===owner&&selection.has(t.id)).reduce((sum,t)=>sum+Math.round(Number(t.originalAmount??t.amount)*100),0)/100
 
  function toggle(id){
   setSelection(previous=>{
@@ -156,8 +169,12 @@ export default function RetroPaymentProof({actor,borrowers,borrowerId,transactio
      </label>}
      {owner&&<>
       <label className="block space-y-1 text-sm">Search paid transactions
-       <input className={inputClass} value={filter} onChange={event=>setFilter(event.target.value)} placeholder="Description, due date, or paid date" disabled={!!busy}/>
+       <input className={inputClass} value={filter} onChange={event=>setFilter(event.target.value)} placeholder="Description or date (YYYY-MM-DD)" disabled={!!busy}/>
       </label>
+      <div className="grid grid-cols-2 gap-2">
+       <label className="min-w-0 text-sm">Due Date<input className={inputClass} type="date" value={dueFilter} onChange={event=>setDueFilter(event.target.value)}/></label>
+       <label className="min-w-0 text-sm">Paid Date<input className={inputClass} type="date" value={paidFilter} onChange={event=>setPaidFilter(event.target.value)}/></label>
+      </div>
       <div className="retro-proof-items space-y-2 rounded-xl border border-slate-200 p-2">
        {eligible.length?eligible.map(t=><label key={t.id} className="retro-proof-item flex items-start gap-3 rounded-lg p-2 text-sm hover:bg-slate-50">
         <input type="checkbox" className="retro-proof-checkbox mt-1 shrink-0" checked={selection.has(t.id)} onChange={()=>toggle(t.id)} disabled={!!busy||selection.size>=limit&&!selection.has(t.id)}/>
@@ -176,6 +193,7 @@ export default function RetroPaymentProof({actor,borrowers,borrowerId,transactio
       </div>)}
       {savedUrl&&<a className="retro-proof-link font-semibold text-blue-800 underline" href={savedUrl.url} target="_blank" rel="noreferrer">Open {savedUrl.name||'proof'}</a>}
      </section>}
+     <p className="font-semibold">Selected total {formatPeso(selectedTotal)}</p>
      <fieldset disabled={!!busy} className="space-y-4">
       <label className="block space-y-1 text-sm">Proof file
        <input className={inputClass} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required onChange={event=>readFile(event.target.files[0])}/>
@@ -203,7 +221,7 @@ export default function RetroPaymentProof({actor,borrowers,borrowerId,transactio
      {busy==='save'?'Saving…':'Attach proof and update Date Paid'}
     </Button>
    </>:<>
-    <p className="text-sm text-slate-600" aria-live="polite">{selection.size} of {limit} items selected</p>
+    <p className="text-sm text-slate-600" aria-live="polite">{selection.size} of {limit} items selected · Total {formatPeso(selectedTotal)}</p>
     <Button onClick={reviewItems} disabled={!selection.size||!!busy}>{busy?'Loading…':'Review selected items'}</Button>
    </>}
   </footer>
