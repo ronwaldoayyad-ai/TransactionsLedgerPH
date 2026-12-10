@@ -25,9 +25,9 @@ const documentActionPaths={
  download:'<path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/>',
  close:'<path d="m6 6 12 12M18 6 6 18"/>'
 };
-function documentActionButton(action,label,iconOnly=action==='close'){
+function documentActionButton(action,label,iconOnly=action==='close',className=''){
  const presentation=iconOnly?' document-action-icon-only" aria-label="'+label+'"':'"';
- return '<button type="button" class="secondary document-action'+presentation+' data-file-action="'+action+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+documentActionPaths[action]+'</svg>'+(iconOnly?'':'<span>'+label+'</span>')+'</button>';
+ return '<button type="button" class="secondary document-action'+(className?' '+className:'')+presentation+' data-file-action="'+action+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+documentActionPaths[action]+'</svg>'+(iconOnly?'':'<span>'+label+'</span>')+'</button>';
 }
 async function shareBorrowerDocument(blob,name){
  const file=new File([blob],name,{type:blob.type||'application/octet-stream'});
