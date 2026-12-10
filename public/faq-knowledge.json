@@ -92,14 +92,14 @@
     {
       "id": "reorder-shortcuts",
       "category": "Getting started",
-      "question": "How do I expand all months in Recent Activity?",
+      "question": "How do I open a month in Recent Activity?",
       "summary": "Dashboard activity is organized by month.",
       "steps": [
         "Scroll to Recent Activity on Dashboard.",
-        "Tap a month header to open or close that month.",
-        "Choose View all to expand every month on Dashboard."
+        "Tap each month header to open or close that month.",
+        "Scroll through the expanded month to browse its records."
       ],
-      "answer": "Dashboard activity is organized by month.\n\n1. Scroll to Recent Activity on Dashboard.\n2. Tap a month header to open or close that month.\n3. Choose View all to expand every month on Dashboard.",
+      "answer": "Dashboard activity is organized by month.\n\n1. Scroll to Recent Activity on Dashboard.\n2. Tap each month header to open or close that month.\n3. Scroll through the expanded month to browse its records.",
       "keywords": [
         "recent activity",
         "months",
@@ -1203,7 +1203,7 @@
       "steps": [
         "Open the paid due-date picker and select the dates. Only paid items awaiting proof are offered here.",
         "Confirm the items, upload the receipt, and check the amount, transaction date and time, and reference read from it.",
-        "Choose an applicable reason if the recorded paid date changes or you replace earlier proof under Manage existing proofs. Submit to save the proof and update Date Paid."
+        "Choose an applicable reason if the recorded paid date changes, then submit once the upload succeeds. Ask the lender about replacing an existing proof."
       ],
       "keywords": [
         "paid dues",
@@ -1214,7 +1214,7 @@
         "receipt"
       ],
       "page": "payment",
-      "answer": "Use the Paid Dues tab in My Payment to attach proof to an item already marked paid.\n\n1. Open the paid due-date picker and select the dates. Only paid items awaiting proof are offered here.\n2. Confirm the items, upload the receipt, and check the amount, transaction date and time, and reference read from it.\n3. Choose an applicable reason if the recorded paid date changes or you replace earlier proof under Manage existing proofs. Submit to save the proof and update Date Paid."
+      "answer": "Use the Paid Dues tab in My Payment to attach proof to an item already marked paid.\n\n1. Open the paid due-date picker and select the dates. Only paid items awaiting proof are offered here.\n2. Confirm the items, upload the receipt, and check the amount, transaction date and time, and reference read from it.\n3. Choose an applicable reason if the recorded paid date changes, then submit once the upload succeeds. Ask the lender about replacing an existing proof."
     },
     {
       "id": "proof-types",

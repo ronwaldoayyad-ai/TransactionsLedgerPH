@@ -232,10 +232,9 @@ test('dashboard groups recent activity into independently expandable months',asy
  await page.evaluate(()=>{
   const seed=stagingData.payments[0]
   stagingData={...stagingData,transactions:[],payments:[
-   {...seed,id:'nov-proof',submittedAt:'2026-11-02T00:00:00Z',reviewedAt:'2026-11-03'},
+   {...seed,id:'nov-proof',submittedAt:'2026-11-02T00:00:00Z',reviewedAt:'2026-11-03',receiptTransactionAt:'2026-11-01T13:45:00',receiptScannedAt:'2026-12-10T00:00:00Z'},
    {...seed,id:'dec-proof',submittedAt:'2026-12-02T00:00:00Z'},
   ]}
-  mobileCall=async action=>action==='proof-receipt-time'?{timestamp:'2026-11-01T13:45'}:null
   render()
  })
  await expect(page.getByRole('heading',{name:'What’s New'})).toBeVisible()
@@ -244,25 +243,27 @@ test('dashboard groups recent activity into independently expandable months',asy
  const december=page.locator('details').filter({hasText:'December 2026'})
  await expect(december.locator('[data-payment-proof-id="dec-proof"]')).toBeVisible()
  await expect(november.locator('[data-payment-proof-id="nov-proof"]')).toBeHidden()
- await page.getByRole('button',{name:'View all',exact:true}).last().click()
+ const activity=page.getByRole('heading',{name:'Recent Activity'}).locator('xpath=../..')
+ await expect(activity.getByRole('button',{name:'View all',exact:true})).toHaveCount(0)
+ await november.locator('summary').click()
  await expect(page.locator('#app.dashboard-view')).toBeVisible()
  await expect(november.locator('[data-payment-proof-id="nov-proof"]')).toBeVisible()
  await december.locator('summary').click()
  await expect(december.locator('[data-payment-proof-id="dec-proof"]')).toBeHidden()
  await november.locator('[data-approval-receipt]').scrollIntoViewIfNeeded()
- await expect(november.locator('[data-approval-receipt]')).toContainText(/Receipt transaction Nov 1, 2026, 1:45\s*PM/)
+ await expect(november.locator('[data-approval-receipt]')).toContainText(/Receipt transaction Nov 1, 2026, 1:45:00\s*PM/)
  const whatsNew=page.locator('#borrowerWhatsNew')
- await expect(whatsNew.locator('article:not([hidden]) h3')).toHaveText('From balance to proof')
- await whatsNew.getByRole('button',{name:'Next update'}).click()
  await expect(whatsNew.locator('article:not([hidden]) h3')).toHaveText('Paid Dues and payment history')
+ await whatsNew.getByRole('button',{name:'Next update'}).click()
+ await expect(whatsNew.locator('article:not([hidden]) h3')).toHaveText('Q.Access menu sheet')
  await whatsNew.evaluate(target=>{
   const event=(type,x)=>Object.assign(new Event(type,{bubbles:true}),{touches:[{clientX:x,clientY:120}],changedTouches:[{clientX:x,clientY:120}]})
   target.dispatchEvent(event('touchstart',50))
   target.dispatchEvent(event('touchend',180))
   document.activeElement?.blur()
  })
- await expect(whatsNew.locator('article:not([hidden]) h3')).toHaveText('From balance to proof')
- await expect(whatsNew.locator('article:not([hidden]) h3')).toHaveText('Paid Dues and payment history',{timeout:8000})
+ await expect(whatsNew.locator('article:not([hidden]) h3')).toHaveText('Paid Dues and payment history')
+ await expect(whatsNew.locator('article:not([hidden]) h3')).toHaveText('Q.Access menu sheet',{timeout:8000})
  await page.evaluate(()=>go('about'))
  await expect(page.locator('.about-document video')).toHaveAttribute('poster',/loanledger-overview/)
 })
@@ -290,6 +291,10 @@ test('My Payment submits paid proof inline and opens confirmation',async({page})
    if(action==='paid-proof-scan'){
     if(payload.file.name==='invoice.png')return {classification:'invalid'}
     return {timestamp:'2026-11-28T14:35',amount:'500.00',reference:'BANK-123',classification:payload.file.name==='unclear.png'?'inconclusive':'receipt'}
+   }
+   if(action==='paid-proof-stage'){
+    if(payload.file.name==='receipt.png')await new Promise(resolve=>{window.finishPaidUpload=resolve})
+    return {path:'activity-owner/'+payload.key+'.png'}
    }
    if(action==='paid-proof-submit'){
     window.savedPaidPayload=payload
@@ -328,9 +333,7 @@ test('My Payment submits paid proof inline and opens confirmation',async({page})
  await panel.getByLabel('Confirm Allocation').check()
  await expect(panel.locator('#paidProofDetails')).toBeVisible()
  await expect(panel.locator('#paidProofReview')).toBeHidden()
- await submit.click()
- await expect(panel.locator('#paidProofFileError')).toHaveText('Choose a proof file.')
- await expect(panel.locator('#paidProofUploadButton')).toBeFocused()
+ await expect(submit).toBeDisabled()
  await expect(panel.locator('#paidProofReview')).toBeHidden()
  const fileInput=panel.getByLabel('Proof file')
  await fileInput.setInputFiles({name:'invoice.png',mimeType:'image/png',buffer:Buffer.from('proof')})
@@ -341,6 +344,10 @@ test('My Payment submits paid proof inline and opens confirmation',async({page})
  await submit.click()
  await expect(panel.locator('#paidProofManualError')).toBeVisible()
  await fileInput.setInputFiles({name:'receipt.png',mimeType:'image/png',buffer:Buffer.from('proof')})
+ await expect(panel.locator('#paidProofStatus')).toHaveText('Uploading and checking your proof…')
+ await expect(submit).toBeDisabled()
+ await page.evaluate(()=>window.finishPaidUpload())
+ await expect(submit).toBeEnabled()
  await expect(panel.locator('#paidProofManualCheck')).toBeHidden()
  await expect(panel.locator('#paidProofReview')).toBeVisible()
  await expect(panel.getByLabel('Amount Paid')).toHaveValue('500.00')
@@ -363,9 +370,7 @@ test('My Payment submits paid proof inline and opens confirmation',async({page})
   await expect(panel.getByRole('button',{name,exact:true})).toBeVisible()
  await expect.poll(()=>page.evaluate(()=>window.savedPaidPayload?.source)).toBe('manual')
  await expect(panel.locator('[data-paid-due="2026-11-25"]')).toHaveCount(0)
- await panel.getByRole('button',{name:'Manage existing proofs'}).click()
- await expect(panel.locator('#paidProofDue')).toBeHidden()
- await expect(panel.getByText('Already covered on mixed date',{exact:false})).toBeVisible()
+ await expect(panel.getByRole('button',{name:/manage existing proof/i})).toHaveCount(0)
  await swipe(240,80)
  await expect(page.getByRole('tabpanel',{name:'Recent Payments'}).locator('summary')).toHaveText(['December 2026','November 2026'])
  await swipe(80,240)
@@ -408,12 +413,10 @@ test('History filters scroll in order and proof records paginate',async({page})=
  await fixture(page)
  await page.evaluate(()=>{
   const seed=stagingData.payments[0],txn=stagingData.transactions[0]
-  stagingData={...stagingData,payments:Array.from({length:28},(_,i)=>({...seed,id:'history-proof-'+i,submittedAt:i<4?'2026-12-04':'2026-11-04',reviewedAt:i===0?'2026-12-05':seed.reviewedAt})),transactions:[
+  stagingData={...stagingData,payments:Array.from({length:28},(_,i)=>({...seed,id:'history-proof-'+i,submittedAt:i<4?'2026-12-04':'2026-11-04',reviewedAt:i===0?'2026-12-05':seed.reviewedAt,receiptTransactionTime:i===0?'14:47':null,receiptScannedAt:i===0?'2026-12-11T00:00:00Z':null})),transactions:[
    txn,{...txn,id:'history-straight',loanId:null,type:'Straight',description:'Direct fixture payment'}
   ]}
   disbursementRecords=[{id:'FIXTURE-DISBURSEMENT',date:'2026-11-02',release:'Disbursed',gross:1000,deductions:[]}]
-  window.historyReceiptReads=0
-  mobileCall=async action=>{if(action==='proof-receipt-time'){window.historyReceiptReads++;return {time:'14:47'}}}
   go('history')
  })
  const filters=page.getByRole('group',{name:'Filter history'})
@@ -426,7 +429,6 @@ test('History filters scroll in order and proof records paginate',async({page})=
  await legacyTime.scrollIntoViewIfNeeded()
  await expect(legacyTime).toContainText(/Receipt transaction time 2:47\s*PM/)
  await checkBorrowerListPaging(proofs,'[data-payment-proof-id]')
- expect(await page.evaluate(()=>window.historyReceiptReads)).toBe(1)
  await filters.getByRole('button',{name:'Installment Transactions',exact:true}).click()
  await expect(page.locator('#app')).toContainText('Fixture installment')
  await expect(page.locator('#app')).not.toContainText('Direct fixture payment')

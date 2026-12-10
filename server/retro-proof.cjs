@@ -109,7 +109,7 @@ module.exports=function retroProofService({db,active,api,jwt}){
    const {rows:originals}=await client.query(originalsSql,[owner,ids]);
    if(rows.some((row,i)=>expected[i]?.id!==row.id||expected[i].paid_date!==row.paid_date||expected[i].current_proof!==row.current_proof))
     throw reject('A payment date or proof changed. Reopen the form and review the latest records.',409);
-   if(body.newProofOnly===true&&(rows.some(row=>row.current_proof)||originals.length))
+   if((actor.role!=='admin'||body.newProofOnly===true)&&(rows.some(row=>row.current_proof)||originals.length))
     throw reject('A selected transaction already has a proof. Refresh the list and try again.',409);
    const date=timestamp.slice(0,10);
    if((await client.query("select $1::date>(now() at time zone 'Asia/Manila')::date as future",[date])).rows[0].future)
@@ -138,8 +138,25 @@ module.exports=function retroProofService({db,active,api,jwt}){
   }catch(error){await client.query('rollback');throw error;}
   finally{client.release();}
  }
+ async function recordReceiptScans(actor,results){
+  if(actor.role!=='admin')throw reject('Only an admin can record receipt scans.',403);
+  const validStamp=value=>typeof value==='string'&&/^(?!0000)\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d)?$/.test(value)&&
+   Number.isFinite(Date.parse(value+'Z'))&&new Date(value+'Z').toISOString().startsWith(value);
+  if(!Array.isArray(results)||!results.length||results.length>10||results.some(row=>!row||!uuid.test(row.id||'')||
+   typeof row.path!=='string'||!row.path||row.path.length>400||row.stamp!==null&&!validStamp(row.stamp)||
+   row.clock!==null&&!/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(row.clock)||row.stamp&&row.clock))
+   throw reject('The receipt scan results are invalid.');
+  const {rows}=await db.query(`
+   update public.payments p
+   set receipt_transaction_at=r.stamp, receipt_transaction_time=r.clock, receipt_scanned_at=now()
+   from jsonb_to_recordset($1::jsonb) as r(id uuid,path text,stamp timestamp,clock time)
+   where p.id=r.id and p.file_path=r.path and p.receipt_scanned_at is null
+   returning p.id`,[JSON.stringify(results)]);
+  return {updatedIds:rows.map(row=>row.id)};
+ }
  return async(req,body)=>{
   const actor=await active(req),{borrowerId,action,itemIds}=body||{};
+  if(action==='record-receipt-scans')return recordReceiptScans(actor,body.results);
   const owner=actor.role==='admin'?borrowerId:actor.id;
   if(!uuid.test(owner||'')||(actor.role!=='admin'&&borrowerId!==owner))throw reject('Choose a borrower you can access.',403);
   if(action==='coverage'){

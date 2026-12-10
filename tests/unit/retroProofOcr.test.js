@@ -29,3 +29,11 @@ test('classifies completed proof separately from failures, bills and unreadable 
  assert.equal(receiptDetails('Tax invoice\nInvoice total PHP 1,500.00').classification,'invalid')
  assert.equal(receiptDetails('No readable fields').classification,'inconclusive')
 })
+
+test('BPI confirmation slips retain printed seconds after a semicolon',()=>{
+ const sample='Transfer successful!\nThursday, Oct 22 2026; 07:44:50 PM (GMT +8)\nConfirmation No. SAMPLE-48012\nTransfer amount PHP 111,967.00'
+ const result=receiptDetails(sample)
+ assert.equal(result.timestamp,'2026-10-22T19:44:50')
+ assert.equal(result.reference,'SAMPLE-48012')
+ assert.equal(result.classification,'receipt')
+})

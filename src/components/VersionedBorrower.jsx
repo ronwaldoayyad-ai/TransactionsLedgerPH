@@ -117,7 +117,7 @@ export default function VersionedBorrower({ children }) {
         try{
           let result
           if(['support-submit','guest-support'].includes(action)&&(typeof payload.description!=='string'||payload.description.trim().length<10||payload.description.length>2000))throw Error('Describe the issue in 10 to 2,000 characters.')
-          if(['paid-proof-coverage','paid-proof-inspect','paid-proof-scan','paid-proof-submit','paid-proof-open'].includes(action)){
+          if(['paid-proof-coverage','paid-proof-inspect','paid-proof-scan','paid-proof-stage','paid-proof-submit','paid-proof-open'].includes(action)){
             if(!companionEnabled||!latest.isLive||latest.isViewingAs||owner?.role!=='user')throw Error('Sign in as a borrower to submit a paid proof.')
             const {file,itemIds,key,timestamp,source,reason,receipt,expected}=payload
             if(action==='paid-proof-scan'){
@@ -125,6 +125,10 @@ export default function VersionedBorrower({ children }) {
               await validateMobileFile(file,'payment-submit')
               try{result=await readReceiptDetails(file,AbortSignal.timeout(40000))}
               catch{result={classification:'inconclusive',timestamp:'',amount:'',reference:''}}
+            }else if(action==='paid-proof-stage'){
+              if(!(file instanceof File)||typeof key!=='string'||!/^[-a-f0-9]{36}$/i.test(key))throw Error('Choose a proof file.')
+              const path=await uploadRetroProof(owner.id,key,file)
+              result={path}
             }else if(action==='paid-proof-open'){
               result=await retroProofAction('retro-proof',{action:'open',borrowerId:owner.id,itemIds,id:payload.id,original:payload.original===true})
             }else if(action==='paid-proof-coverage'){
@@ -132,9 +136,8 @@ export default function VersionedBorrower({ children }) {
             }else if(action==='paid-proof-inspect'){
               result=await retroProofAction('retro-proof',{action:'inspect',borrowerId:owner.id,itemIds})
             }else{
-              if(!(file instanceof File)||typeof key!=='string'||!/^[-a-f0-9]{36}$/i.test(key))throw Error('Choose a proof file.')
-              const path=await uploadRetroProof(owner.id,key,file)
-              result=await retroProofAction('retro-proof',{action:'save',borrowerId:owner.id,itemIds,key,path,name:file.name,timestamp,source,reason,receipt,expected,newProofOnly:payload.newProofOnly===true})
+              if(typeof payload.path!=='string'||typeof payload.name!=='string')throw Error('Upload a proof before submitting.')
+              result=await retroProofAction('retro-proof',{action:'save',borrowerId:owner.id,itemIds,key,path:payload.path,name:payload.name,timestamp,source,reason,receipt,expected,newProofOnly:true})
               latest.refreshData({preservePageState:true}).catch(()=>{})
             }
           }else if(action==='notification-presentation'){
@@ -179,27 +182,10 @@ export default function VersionedBorrower({ children }) {
               result={url:signed.data.signedUrl}
             }else if(action==='balance-artwork'){
               result=await readBalanceArtwork({scope:payload.scope,frames:payload.frames===true})
-            }else if(action==='proof-download'||action==='proof-receipt-time'){
+            }else if(action==='proof-download'){
               const proof=latest.payments.find(p=>p.id===payload.id&&p.userId===owner.id)
               if(!proof)throw Error('Proof not found.')
-              if(action==='proof-download')result={url:await latest.getProofUrl(proof),name:proof.fileName}
-              else{
-                if(proof.status!=='approved'||proof.retractedAt)throw Error('Approved proof not found.')
-                const signal=AbortSignal.timeout(40000)
-                if(!proof.filePath)result={timestamp:'',time:''}
-                else{
-                  const {data:blob,error}=await supabase.storage.from('payment-proofs').download(proof.filePath,{}, {signal})
-                  if(error)throw Error('Proof file unavailable.')
-                  if(!blob?.size||blob.size>10485760)result={timestamp:'',time:''}
-                  else{
-                    const extension=proof.filePath.split('.').pop()?.toLowerCase()
-                    const mime={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'}[extension]||blob.type
-                    const upload=new File([blob],proof.fileName||'receipt',{type:mime})
-                    const {timestamp,time}=await readReceiptDetails(upload,signal,{knownDate:proof.paidDate,timestampOnly:true})
-                    result={timestamp,time}
-                  }
-                }
-              }
+              result={url:await latest.getProofUrl(proof),name:proof.fileName}
             }else if(action==='issued-invoice'){
               const invoice=current.current.invoices.invoices.find(i=>i.id===payload.id&&i.userId===owner.id)
               if(!invoice)throw Error('Invoice not found.')
