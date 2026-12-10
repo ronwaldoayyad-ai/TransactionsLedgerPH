@@ -66,8 +66,8 @@ async function recognize(canvas,signal){
 }
 
 export function receiptDetails(text){
- const amountPattern=/(?:amount\s*(?:paid|sent|transferred)|(?:transfer|payment)\s+amount)\s*[:\-]?\s*(?:PHP|₱)?\s*([\d,]+\.\d{2})/gi;
- const referencePattern=/(?:reference|ref\.?)\s*(?:number|no\.?|#)?\s*[:#\-]?\s*([A-Z0-9][A-Z0-9-]{4,79})/gi;
+ const amountPattern=/(?:amount\s*(?:paid|sent|transferred)|(?:transfer|payment)\s+amount)\s*[:-]?\s*(?:PHP|₱)?\s*([\d,]+\.\d{2})/gi;
+ const referencePattern=/(?:reference|ref\.?)\s*(?:number|no\.?|#)?\s*[:#-]?\s*([A-Z0-9][A-Z0-9-]{4,79})/gi;
  const amounts=new Set([...text.matchAll(amountPattern)].map(match=>match[1].replaceAll(',','')));
  const references=new Set([...text.matchAll(referencePattern)].map(match=>match[1]).filter(ref=>/\d/.test(ref)));
  return {timestamp:receiptTimestamp(text),amount:amounts.size===1?[...amounts][0]:'',reference:references.size===1?[...references][0]:''};
@@ -96,7 +96,8 @@ export async function readReceiptDetails(file,signal){
    const canvas=document.createElement('canvas');
    canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
    await page.render({canvas,viewport}).promise;
-   return receiptDetails(await recognize(canvas,signal));
+   const scanned=receiptDetails(await recognize(canvas,signal));
+   return {timestamp:value.timestamp||scanned.timestamp,amount:value.amount||scanned.amount,reference:value.reference||scanned.reference};
   }finally{await task.destroy();}
  }
  const image=await createImageBitmap(file);
