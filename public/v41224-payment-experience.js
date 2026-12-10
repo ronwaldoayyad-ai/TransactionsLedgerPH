@@ -27,18 +27,28 @@ payment=()=>{
  if(!stagingData?.retroProofAvailable)return current;
  const start=current.indexOf('<div class="glass pad payment-card">');
  if(start<0)return current;
- return current.slice(0,start)+'<div class="filter" aria-label="Payment proof type"><button type="button" aria-pressed="true" onclick="showPaidProofTab(false)">Current dues</button><button type="button" aria-pressed="false" onclick="showPaidProofTab(true)">Paid items</button></div><div id="currentProofPanel">'+current.slice(start)+'</div><section id="paidProofPanel" class="glass pad" hidden><h2>Attach proof to paid items</h2><label class="field">Description<input id="paidProofSearch" type="search" oninput="renderPaidProofItems()"></label><label class="field">Due Date<input id="paidProofDue" type="date" onchange="renderPaidProofItems()"></label><label class="field">Paid Date<input id="paidProofDate" type="date" onchange="renderPaidProofItems()"></label><div id="paidProofItems"></div><p id="paidProofTotal" role="status"></p><button type="button" class="primary" id="paidProofReview" onclick="stagingSend({type:\'retro-proof-open\',itemIds:[...paidProofSelection]})">Review selected items</button></section>';
+ return current.slice(0,start)+'<div class="filter" aria-label="Payment proof type"><button type="button" class="sel" aria-pressed="true" onclick="showPaidProofTab(false)">Current dues</button><button type="button" aria-pressed="false" onclick="showPaidProofTab(true)">Paid items</button></div><div id="currentProofPanel">'+current.slice(start)+'</div><section id="paidProofPanel" class="glass pad" hidden><h2>Attach proof to paid items</h2><label class="field">Description<input id="paidProofSearch" type="search" oninput="renderPaidProofItems()"></label><label class="field">Due Date<input id="paidProofDue" type="date" onchange="renderPaidProofItems()"></label><label class="field">Paid Date<input id="paidProofDate" type="date" onchange="renderPaidProofItems()"></label><div id="paidProofItems"></div><p id="paidProofTotal" role="status"></p><button type="button" class="primary" id="paidProofReview" onclick="stagingSend({type:\'retro-proof-open\',itemIds:[...paidProofSelection]})">Review selected items</button></section>';
 };
-let paidProofSelection=new Set(),paidProofOwner=null;
+let paidProofSelection=new Set(),paidProofOwner=null,paidProofTab=false;
+let paidProofFilters={};
+window.addEventListener('loanledger-screen-rendered',()=>{
+ if(page!=='payment'){paidProofTab=false;return;}
+ if(paidProofTab&&$('#paidProofPanel'))showPaidProofTab(true);
+});
 function showPaidProofTab(paid){
- if(paidProofOwner!==stagingData?.user.id){paidProofOwner=stagingData?.user.id;paidProofSelection.clear();}
+ if(paidProofOwner!==stagingData?.user.id){paidProofOwner=stagingData?.user.id;paidProofSelection.clear();paidProofFilters={};}
+ paidProofTab=paid;
  $('#currentProofPanel').hidden=paid;$('#paidProofPanel').hidden=!paid;
  const tabs=$('#currentProofPanel').previousElementSibling;
  [...tabs.querySelectorAll('button')].forEach((button,index)=>{button.classList.toggle('sel',index===Number(paid));button.setAttribute('aria-pressed',String(index===Number(paid)));});
- if(paid)renderPaidProofItems();
+ if(paid){
+  for(const [id,value] of Object.entries(paidProofFilters))$(id).value=value;
+  renderPaidProofItems();
+ }
 }
 function renderPaidProofItems(){
  const due=$('#paidProofDue').value,paid=$('#paidProofDate').value,query=$('#paidProofSearch').value.trim().toLowerCase();
+ paidProofFilters={'#paidProofDue':due,'#paidProofDate':paid,'#paidProofSearch':$('#paidProofSearch').value};
  const rows=stagingRows().filter(row=>row.status==='paid'&&TransactionGroups.transactionGroup(row)!=='adjustments');
  const visible=rows.filter(row=>(!due||row.dueDate===due)&&(!paid||row.datePaid===paid)&&row.description.toLowerCase().includes(query));
  const host=$('#paidProofItems');
