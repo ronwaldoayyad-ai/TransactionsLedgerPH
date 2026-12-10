@@ -839,6 +839,8 @@ test('retroactive proof saves one receipt and a date-only audit for multiple pai
  const input={borrowerId:f.borrower,itemIds:[f.due,second]};
  const review=await service(req,{...input,action:'inspect'});
  assert.equal(review.originals[0].id,f.proof);
+ assert.deepEqual((await service(req,{borrowerId:f.borrower,action:'coverage'})).coveredIds,[f.due]);
+ await assert.rejects(service(req,{borrowerId:f.admin,action:'coverage'}),/borrower you can access/);
  assert.equal(review.rows.length,2);
  await assert.rejects(service(req,{...input,action:'inspect',borrowerId:f.admin}),/borrower you can access/);
  await assert.rejects(service(req,{...input,action:'inspect',itemIds:[f.due,unpaid]}),/Select paid transactions/);
@@ -851,11 +853,13 @@ test('retroactive proof saves one receipt and a date-only audit for multiple pai
  }
  const payload={...input,...await upload(),action:'save',name:'receipt.png',source:'manual',receipt:{amount:'1030.00',reference:'BANK-20260611'},timestamp:'2026-06-11T14:23',expected:review.rows};
  await assert.rejects(service(req,payload),/Enter a reason/);
+ await assert.rejects(service(req,{...payload,newProofOnly:true,reason:'Receipt shows the actual payment date.'}),/already has a proof/);
  const saved=await service(req,{...payload,reason:'Receipt shows the actual payment date.'});
  assert.deepEqual(await service(req,{...payload,reason:'Receipt shows the actual payment date.'}),saved);
  assert.deepEqual((await db.query("select amount_applied::text,status from public.transactions where id=$1",[f.due])).rows[0],before);
  const dates=(await db.query("select distinct date_paid::text as date from public.transactions where id=any($1::text[])",[input.itemIds])).rows;
  assert.deepEqual(dates,[{date:'2026-06-11'}]);
+ assert.deepEqual(new Set((await service(req,{borrowerId:f.borrower,action:'coverage'})).coveredIds),new Set(input.itemIds));
  const inspected=await service(req,{...input,action:'inspect'});
  assert.equal(inspected.history.length,1);
  assert.equal(inspected.history[0].receipt_details.reference,'BANK-20260611');
