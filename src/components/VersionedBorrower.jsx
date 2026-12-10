@@ -117,7 +117,7 @@ export default function VersionedBorrower({ children }) {
         try{
           let result
           if(['support-submit','guest-support'].includes(action)&&(typeof payload.description!=='string'||payload.description.trim().length<10||payload.description.length>2000))throw Error('Describe the issue in 10 to 2,000 characters.')
-          if(['paid-proof-inspect','paid-proof-scan','paid-proof-submit','paid-proof-open'].includes(action)){
+          if(['paid-proof-coverage','paid-proof-inspect','paid-proof-scan','paid-proof-submit','paid-proof-open'].includes(action)){
             if(!companionEnabled||!latest.isLive||latest.isViewingAs||owner?.role!=='user')throw Error('Sign in as a borrower to submit a paid proof.')
             const {file,itemIds,key,timestamp,source,reason,receipt,expected}=payload
             if(action==='paid-proof-scan'){
@@ -126,12 +126,14 @@ export default function VersionedBorrower({ children }) {
               result=await readReceiptDetails(file,AbortSignal.timeout(40000))
             }else if(action==='paid-proof-open'){
               result=await retroProofAction('retro-proof',{action:'open',borrowerId:owner.id,itemIds,id:payload.id,original:payload.original===true})
+            }else if(action==='paid-proof-coverage'){
+              result=await retroProofAction('retro-proof',{action:'coverage',borrowerId:owner.id})
             }else if(action==='paid-proof-inspect'){
               result=await retroProofAction('retro-proof',{action:'inspect',borrowerId:owner.id,itemIds})
             }else{
               if(!(file instanceof File)||typeof key!=='string'||!/^[-a-f0-9]{36}$/i.test(key))throw Error('Choose a proof file.')
               const path=await uploadRetroProof(owner.id,key,file)
-              result=await retroProofAction('retro-proof',{action:'save',borrowerId:owner.id,itemIds,key,path,name:file.name,timestamp,source,reason,receipt,expected})
+              result=await retroProofAction('retro-proof',{action:'save',borrowerId:owner.id,itemIds,key,path,name:file.name,timestamp,source,reason,receipt,expected,newProofOnly:payload.newProofOnly===true})
               latest.refreshData({preservePageState:true}).catch(()=>{})
             }
           }else if(action==='notification-presentation'){

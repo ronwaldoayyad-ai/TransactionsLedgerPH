@@ -21,3 +21,39 @@ function setRecentPaymentSort(value) {
   renderRecentPayments();
   document.querySelector('#recentPaymentSort')?.focus();
 }
+
+const recentPaymentMonth = new Intl.DateTimeFormat('en-PH', {
+  month: 'long', year: 'numeric', timeZone: 'Asia/Manila',
+});
+if (typeof document !== 'undefined' && typeof renderRecentPayments === 'function') {
+  const renderUngroupedRecentPayments = renderRecentPayments;
+  renderRecentPayments = () => {
+    renderUngroupedRecentPayments();
+    const list = document.querySelector('#recentPaymentsPanel .recent-payment-list');
+    if (!list) return;
+    const byId = new Map(recentPayments.map(payment => [String(payment.id), payment]));
+    if (mostRecentPayment) {
+      const id = mostRecentPayment.id || 'latest-' + (mostRecentPayment.submittedAt || '');
+      if (!byId.has(String(id))) byId.set(String(id), mostRecentPayment);
+    }
+    const groups = new Map();
+    for (const row of list.querySelectorAll(':scope > .recent-payment-row')) {
+      const id = row.querySelector('[onclick^="downloadRecentPayment"]')?.getAttribute('onclick').match(/'([^']+)'/)?.[1];
+      const payment = byId.get(id);
+      const timestamp = payment ? recentPaymentTimestamp(payment) : null;
+      const month = timestamp === null ? 'Date unavailable' : recentPaymentMonth.format(timestamp);
+      let group = groups.get(month);
+      if (!group) {
+        const heading = document.createElement('summary');
+        heading.textContent = month;
+        group = document.createElement('details');
+        group.className = 'recent-payment-month';
+        group.open = true;
+        group.append(heading);
+        groups.set(month, group);
+        list.append(group);
+      }
+      group.append(row);
+    }
+  };
+}

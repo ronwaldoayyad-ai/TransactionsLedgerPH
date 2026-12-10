@@ -86,6 +86,6 @@ jobs:
             sleep 1
           done
           npx playwright test tests/e2e/borrower-activity-links.spec.js --project=Chromium
-          npx playwright test tests/e2e/borrower-activity-links.spec.js --project=WebKit --grep 'retroactive proof keeps review'
+          npx playwright test tests/e2e/borrower-activity-links.spec.js --project=WebKit --grep 'retroactive proof keeps review|submits paid proof inline'
         env:
           APP_TEST_URL: http://127.0.0.1:5182

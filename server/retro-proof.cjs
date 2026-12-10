@@ -25,6 +25,19 @@ const originalsSql=`
  where a.transaction_id=any($2::text[]) and a.user_id=$1 and b.user_id=$1
  and p.file_path is not null and b.reversal_of is null and p.status='approved'`;
 
+const coveredSql=`
+ select i.transaction_id from mobile_private.retro_proof_items i
+ join mobile_private.retro_proofs f on f.id=i.proof_id
+ join public.transactions t on t.id=i.transaction_id and t.user_id=f.borrower_id
+ where f.borrower_id=$1 and t.status='paid' and t.archived_at is null
+ union
+ select a.transaction_id from public.payment_allocations a
+ join public.payment_postings b on b.id=a.posting_id and b.user_id=a.user_id
+ join public.payments p on p.id=b.payment_id and p.user_id=b.user_id
+ join public.transactions t on t.id=a.transaction_id and t.user_id=a.user_id
+ where a.user_id=$1 and p.file_path is not null and b.reversal_of is null
+ and p.status='approved' and t.status='paid' and t.archived_at is null`;
+
 module.exports=function retroProofService({db,active,api,jwt}){
  async function inspect(client,owner,ids){
   const {rows}=await client.query(mirrorsSql,[owner,ids]);
@@ -91,6 +104,8 @@ module.exports=function retroProofService({db,active,api,jwt}){
    const {rows,originals}=await inspect(client,owner,ids);
    if(rows.some((row,i)=>expected[i]?.id!==row.id||expected[i].paid_date!==row.paid_date||expected[i].current_proof!==row.current_proof))
     throw reject('A payment date or proof changed. Reopen the form and review the latest records.',409);
+   if(body.newProofOnly===true&&(rows.some(row=>row.current_proof)||originals.length))
+    throw reject('A selected transaction already has a proof. Refresh the list and try again.',409);
    const date=timestamp.slice(0,10);
    if((await client.query("select $1::date>(now() at time zone 'Asia/Manila')::date as future",[date])).rows[0].future)
     throw reject('Date Paid cannot be in the future.');
@@ -122,6 +137,10 @@ module.exports=function retroProofService({db,active,api,jwt}){
   const actor=await active(req),{borrowerId,action,itemIds}=body||{};
   const owner=actor.role==='admin'?borrowerId:actor.id;
   if(!uuid.test(owner||'')||(actor.role!=='admin'&&borrowerId!==owner))throw reject('Choose a borrower you can access.',403);
+  if(action==='coverage'){
+   const {rows}=await db.query(coveredSql,[owner]);
+   return {coveredIds:rows.map(row=>row.transaction_id)};
+  }
   if(!Array.isArray(itemIds)||!itemIds.length||itemIds.length>100||itemIds.some(id=>typeof id!=='string'||!id||id.length>160)||new Set(itemIds).size!==itemIds.length)
    throw reject('Choose between 1 and 100 paid transactions for one borrower.');
   const ids=[...itemIds].sort();
