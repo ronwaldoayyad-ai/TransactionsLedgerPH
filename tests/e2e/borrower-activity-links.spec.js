@@ -461,19 +461,14 @@ test('issued document waves are drawn behind every jsPDF page',async()=>{
  }
 })
 
-test('borrower History opens retroactive proof even without eligible paid transactions',async({page})=>{
+test('borrower History omits the paid-proof upload shortcut',async({page})=>{
  await fixture(page)
  await page.evaluate(()=>{
-  stagingData={...stagingData,retroProofAvailable:true,transactions:[]}
-  window.addEventListener('message',event=>{
-   if(event.data?.channel==='loanledger-v41224'&&event.data.type==='retro-proof-open')window.retroProofOpened=true
-  })
+  stagingData={...stagingData,retroProofAvailable:true}
   go('history')
  })
- const action=page.getByRole('button',{name:'Attach proof to paid items'})
- await expect(action).toBeVisible()
- await action.click()
- await expect.poll(()=>page.evaluate(()=>window.retroProofOpened)).toBe(true)
+ await expect(page.getByRole('heading',{name:'History',exact:true})).toBeVisible()
+ await expect(page.getByRole('button',{name:'Attach proof to paid items'})).toHaveCount(0)
 })
 
 test('retroactive proof keeps review and save reachable in narrow mobile viewports',async({browser})=>{
