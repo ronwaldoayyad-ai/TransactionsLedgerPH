@@ -56,6 +56,22 @@ function proofSubmissionActivityRow(proof,icon='▣'){
     .replace('</small></div>','</small></div>'+pill)
     .replace(/^<(div|button)\b/,'<$1 data-payment-proof-id="'+htmlSafe(proof.id)+'"');
 }
+const expandableBeforeRecentActivity=expandableRowsHTML;
+expandableRowsHTML=(key,rows,limit)=>{
+ if(key!=='dashboardRecentActivity'||!rows.length)return expandableBeforeRecentActivity(key,rows,limit);
+ const groups=new Map();
+ for(const row of rows){
+  const month=row.match(/data-activity-month="(\d{4}-\d{2})"/)?.[1]||'';
+  if(!groups.has(month))groups.set(month,[]);
+  groups.get(month).push(row);
+ }
+ const formatter=new Intl.DateTimeFormat('en-PH',{month:'long',year:'numeric',timeZone:'UTC'});
+ return [...groups].sort(([a],[b])=>b.localeCompare(a)).map(([month,items],index)=>{
+  const name=month?formatter.format(new Date(month+'-01T00:00:00Z')):'Date not recorded';
+  return '<details class="pad"'+(index===0?' open':'')+'><summary style="cursor:pointer;font-weight:700">'+htmlSafe(name)+' · '+items.length+'</summary>'+items.join('')+'</details>';
+ }).join('');
+};
+
 function stagingRecentActivity(){
   const activity=stagingRows().filter(t=>['paid','refunded'].includes(t.status)).map(t=>({date:t.datePaid||t.txnDate,markup:()=>transactionItem(t.status==='paid'?'✓':'↩',htmlSafe(t.description),stagingDate(t.datePaid),t.amount,t.status==='paid'?'green':'purple',t.status==='paid'?'Payment Received':'Refund Processed').replace(/<(div|button) /,'<$1 data-staging-transaction-id="'+htmlSafe(t.id)+'" ')}));
   (stagingData?.payments||[]).forEach(p=>activity.push({date:p.submittedAt,markup:()=>proofSubmissionActivityRow(p)}));
@@ -165,18 +181,3 @@ const borrowerReleaseNotes=[
 ];
 quickAccessSectionHTML=()=>'<section class="section"><div class="sectiontitle"><h2>What’s New</h2></div><div class="glass pad">'+borrowerReleaseNotes.map(note=>'<article><h3>'+htmlSafe(note.title)+'</h3><p class="muted">'+htmlSafe(note.description)+'</p>'+(note.video?.startsWith('/')&&!note.video.startsWith('//')?'<video controls playsinline preload="none" style="width:100%" src="'+htmlSafe(note.video)+'"></video>':'')+'</article>').join('')+'</div></section>';
 
-const borrowerExpandableRows=expandableRowsHTML;
-expandableRowsHTML=(key,rows,limit)=>{
- if(key!=='dashboardRecentActivity'||!rows.length)return borrowerExpandableRows(key,rows,limit);
- const groups=new Map();
- for(const row of rows){
-  const month=row.match(/data-activity-month="(\d{4}-\d{2})"/)?.[1]||'';
-  if(!groups.has(month))groups.set(month,[]);
-  groups.get(month).push(row);
- }
- const formatter=new Intl.DateTimeFormat('en-PH',{month:'long',year:'numeric',timeZone:'UTC'});
- return [...groups].sort(([a],[b])=>b.localeCompare(a)).map(([month,items],index)=>{
-  const name=month?formatter.format(new Date(month+'-01T00:00:00Z')):'Date not recorded';
-  return '<details class="pad"'+(index===0?' open':'')+'><summary style="cursor:pointer;font-weight:700">'+htmlSafe(name)+' · '+items.length+'</summary>'+items.join('')+'</details>';
- }).join('');
-};
