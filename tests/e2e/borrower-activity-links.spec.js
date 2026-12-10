@@ -248,7 +248,7 @@ test('dashboard groups recent activity into independently expandable months',asy
  await december.locator('summary').click()
  await expect(december.locator('[data-payment-proof-id="dec-proof"]')).toBeHidden()
 })
-test('My Payment filters already-paid items by date and totals selections',async({page})=>{
+test('My Payment submits paid proof inline and opens confirmation',async({page})=>{
  await fixture(page)
  await page.evaluate(()=>{
   const seed=stagingData.transactions[0]
@@ -256,23 +256,47 @@ test('My Payment filters already-paid items by date and totals selections',async
    {...seed,id:'nov',description:'November receipt',amount:500,dueDate:'2026-11-25',datePaid:'2026-11-30'},
    {...seed,id:'dec',description:'December receipt',amount:750,dueDate:'2026-12-10',datePaid:'2026-12-02'},
   ]}
+  mobileCall=async(action,payload)=>{
+   if(action==='paid-proof-inspect')return {
+    rows:stagingData.transactions.filter(row=>payload.itemIds.includes(row.id)).map(row=>({id:row.id,paid_date:row.datePaid,current_proof:null})),
+    originals:[],history:[],
+   }
+   if(action==='paid-proof-scan')return {timestamp:'2026-11-28T14:35',amount:'500.00',reference:'BANK-123'}
+   if(action==='paid-proof-submit'){
+    window.savedPaidPayload=payload
+    return {id:'paid-fixture',paidDate:payload.timestamp.slice(0,10),receipt:{...payload.receipt,timestamp:payload.timestamp,items:[{description:'November receipt',amount:'500.00',dueDate:'2026-11-25'}]}}
+   }
+   throw Error('Unexpected action '+action)
+  }
   go('payment')
  })
  await page.getByRole('tab',{name:'Paid Dues',exact:true}).click()
  const panel=page.locator('#paidProofPanel')
  await panel.locator('[data-paid-due="2026-11-25"]').click()
  await expect(panel.locator('#paidProofItems input')).toBeChecked()
- await expect(panel.getByRole('status')).toContainText('500.00')
+ await expect(panel.locator('#paidProofTotal')).toContainText('500.00')
  await panel.locator('[data-paid-due="2026-12-10"]').click()
- await expect(panel.getByRole('status')).toContainText('1,250.00')
- await panel.getByLabel('Paid Date',{exact:true}).fill('2026-12-02')
- await expect(panel.locator('#paidProofItems input')).toHaveCount(1)
- await panel.locator('#paidProofItems input').uncheck()
- await expect(panel.getByRole('status')).toContainText('500.00')
- const review=panel.getByRole('button',{name:'Review selected items'})
- await expect(review).toBeDisabled()
+ await expect(panel.locator('#paidProofTotal')).toContainText('1,250.00')
+ await expect(panel.getByLabel('Paid Date',{exact:true})).toHaveCount(0)
+ await expect(panel.getByLabel('Description',{exact:true})).toHaveCount(0)
+ await panel.locator('#paidProofItems input').last().uncheck()
+ await expect(panel.locator('#paidProofTotal')).toContainText('500.00')
+ const submit=panel.getByRole('button',{name:'Submit Proof of Payment'})
+ await expect(submit).toBeDisabled()
  await panel.getByLabel('Confirm Allocation').check()
- await expect(review).toBeEnabled()
+ await panel.getByLabel('Proof file').setInputFiles({name:'receipt.png',mimeType:'image/png',buffer:Buffer.from('proof')})
+ await expect(panel.getByLabel('Amount Paid')).toHaveValue('500.00')
+ await expect(panel.getByLabel('Reference Number')).toHaveValue('BANK-123')
+ await panel.getByLabel('Transaction Date and Time').fill('2026-11-29T15:00')
+ await panel.getByLabel('Reason for changing Date Paid or replacing proof').fill('Receipt date corrected.')
+ await submit.click()
+ const confirmation=page.getByRole('dialog',{name:'Proof of Payment Submitted!'})
+ await expect(confirmation).toBeVisible()
+ await expect(confirmation.locator('[data-confirmation="date"]')).toContainText('Nov 29, 2026')
+ await confirmation.getByRole('button',{name:'Close'}).click()
+ for(const name of ['Payment Proof','Acknowledgement Receipt','Payment Confirmation'])
+  await expect(panel.getByRole('button',{name,exact:true})).toBeVisible()
+ await expect.poll(()=>page.evaluate(()=>window.savedPaidPayload?.source)).toBe('manual')
  await page.getByRole('tab',{name:'Current Dues',exact:true}).click()
  await expect(panel).toBeHidden()
  await page.getByRole('tab',{name:'Current Dues'}).press('End')
