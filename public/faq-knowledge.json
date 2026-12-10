@@ -1,19 +1,19 @@
 {
-  "version": "2026-10-28.2",
+  "version": "2026-12-11.1",
   "name": "LoanLedger PH FAQ",
-  "reviewed": "October 28, 2026",
+  "reviewed": "December 11, 2026",
   "entries": [
     {
       "id": "navigation",
       "category": "Getting started",
       "question": "How do I navigate the app?",
-      "summary": "The same account records are available through mobile bottom tabs or the desktop left sidebar.",
+      "summary": "Use the bottom navigation on mobile or the left sidebar on desktop.",
       "steps": [
-        "Use Dashboard for your balance, transfer channels, shortcuts and recent activity.",
-        "Open Transactions for installment schedules and straight entries, or Payments to select dues and submit proof.",
-        "Use History for recorded payments and credit activity. More or the sidebar includes documents, messages, profile and support."
+        "Open Dashboard for balances, transfer accounts, What’s New and Recent Activity.",
+        "Open Transactions for account activity or tap Q.Access → Submit Payment to open My Payment.",
+        "Use History for recorded payments and account credit activity. More includes account, document, and support options."
       ],
-      "answer": "The same account records are available through mobile bottom tabs or the desktop left sidebar.\n\n1. Use Dashboard for your balance, transfer channels, shortcuts and recent activity.\n2. Open Transactions for installment schedules and straight entries, or Payments to select dues and submit proof.\n3. Use History for recorded payments and credit activity. More or the sidebar includes documents, messages, profile and support.\n\nRemember: Some features appear only when the lender enables them for your account.",
+      "answer": "Use the bottom navigation on mobile or the left sidebar on desktop.\n\n1. Open Dashboard for balances, transfer accounts, What’s New and Recent Activity.\n2. Open Transactions for account activity or tap Q.Access → Submit Payment to open My Payment.\n3. Use History for recorded payments and account credit activity. More includes account, document, and support options.\n\nRemember: Availability of some features depends on your account settings.",
       "keywords": [
         "navigation",
         "navigate",
@@ -22,20 +22,20 @@
         "sidebar"
       ],
       "page": "dashboard",
-      "note": "Some features appear only when the lender enables them for your account.",
+      "note": "Availability of some features depends on your account settings.",
       "illustration": "navigation"
     },
     {
       "id": "desktop-navigation",
       "category": "Getting started",
       "question": "How is the desktop view different from the mobile view?",
-      "summary": "Desktop offers persistent left navigation and wider layouts; mobile uses compact cards and bottom navigation.",
+      "summary": "Desktop uses a left sidebar. Mobile uses bottom navigation and a Q.Access menu.",
       "steps": [
-        "On a computer, choose a destination from the left sidebar.",
-        "On a phone, use the bottom tabs and More; swipe inside card or Quick Access strips for additional items.",
-        "Sign in with the same account on each device and match the account identity before comparing records."
+        "On a computer, choose the screen from the sidebar.",
+        "On a phone, tap Dashboard, Transactions, Q.Access, History or More.",
+        "Use the same borrower account when comparing records across devices."
       ],
-      "answer": "Desktop offers persistent left navigation and wider layouts; mobile uses compact cards and bottom navigation.\n\n1. On a computer, choose a destination from the left sidebar.\n2. On a phone, use the bottom tabs and More; swipe inside card or Quick Access strips for additional items.\n3. Sign in with the same account on each device and match the account identity before comparing records.\n\nRemember: A larger screen does not grant more account permissions.",
+      "answer": "Desktop uses a left sidebar. Mobile uses bottom navigation and a Q.Access menu.\n\n1. On a computer, choose the screen from the sidebar.\n2. On a phone, tap Dashboard, Transactions, Q.Access, History or More.\n3. Use the same borrower account when comparing records across devices.",
       "keywords": [
         "desktop",
         "navigation",
@@ -43,70 +43,71 @@
         "mobile",
         "browser"
       ],
-      "page": "dashboard",
-      "note": "A larger screen does not grant more account permissions."
+      "page": "dashboard"
     },
     {
       "id": "payment-fan",
       "category": "Getting started",
-      "question": "What happens when I tap the central Payments button on mobile?",
-      "summary": "Payments opens a fan of shortcuts without immediately leaving your current screen.",
+      "question": "What does the center Q.Access button do?",
+      "summary": "Q.Access opens a menu sheet over the current screen.",
       "steps": [
-        "Tap Payments once to open the fan.",
-        "Choose Installment Transactions, Straight Transactions, Submit Payment, My Invoices or Loan Profile. Submit Payment opens the full Payments screen including Recent Payments.",
-        "Tap the central × to close without navigating. Backdrop taps and Escape do not close this fan."
+        "Tap the center Q.Access button.",
+        "Choose Submit Payment, Finder, Installment Transactions, Straight Transactions, My Invoices, Loan Profile, or Pawcheebels.",
+        "Tap outside the sheet or swipe down to close it."
       ],
-      "answer": "Payments opens a fan of shortcuts without immediately leaving your current screen.\n\n1. Tap Payments once to open the fan.\n2. Choose Installment Transactions, Straight Transactions, Submit Payment, My Invoices or Loan Profile. Submit Payment opens the full Payments screen including Recent Payments.\n3. Tap the central × to close without navigating. Backdrop taps and Escape do not close this fan.\n\nRemember: The desktop sidebar Payments link opens Payments directly.",
+      "answer": "Q.Access opens a menu sheet over the current screen.\n\n1. Tap the center Q.Access button.\n2. Choose Submit Payment, Finder, Installment Transactions, Straight Transactions, My Invoices, Loan Profile, or Pawcheebels.\n3. Tap outside the sheet or swipe down to close it.\n\nRemember: On desktop, choose Payments from the sidebar.",
       "keywords": [
+        "q.access",
+        "quick access",
+        "menu sheet",
         "payment",
-        "fan",
-        "radial",
-        "close",
-        "shortcuts"
+        "finder"
       ],
       "page": "payment",
-      "note": "The desktop sidebar Payments link opens Payments directly.",
+      "note": "On desktop, choose Payments from the sidebar.",
       "illustration": "navigation"
     },
     {
       "id": "quick-access",
       "category": "Getting started",
-      "question": "How do I see all Quick Access shortcuts?",
-      "summary": "Dashboard Quick Access initially shows a compact row while retaining all available shortcuts.",
+      "question": "Where can I see what’s new in LoanLedger PH?",
+      "summary": "The Dashboard’s What’s New section contains short walkthroughs.",
       "steps": [
-        "Find Quick Access on Dashboard.",
-        "Swipe the shortcut strip horizontally, scroll it on a computer, or use its arrows.",
-        "Choose the shortcut you need. Request a Loan is available only when the lender enables it."
+        "Find What’s New on Dashboard.",
+        "Swipe left or right or use the arrow buttons to browse the videos.",
+        "Tap Play to watch a clip, or open About to watch the full walkthrough."
       ],
-      "answer": "Dashboard Quick Access initially shows a compact row while retaining all available shortcuts.\n\n1. Find Quick Access on Dashboard.\n2. Swipe the shortcut strip horizontally, scroll it on a computer, or use its arrows.\n3. Choose the shortcut you need. Request a Loan is available only when the lender enables it.\n\nRemember: Four shortcuts are shown by default where width permits; the number physically visible varies with screen size.",
+      "answer": "The Dashboard’s What’s New section contains short walkthroughs.\n\n1. Find What’s New on Dashboard.\n2. Swipe left or right or use the arrow buttons to browse the videos.\n3. Tap Play to watch a clip, or open About to watch the full walkthrough.\n\nRemember: The card advances every five seconds when idle.",
       "keywords": [
-        "quick",
-        "access",
-        "horizontal",
-        "scroll",
+        "what’s new",
+        "dashboard",
+        "videos",
+        "walkthrough",
+        "updates",
         "swipe"
       ],
       "page": "dashboard",
-      "note": "Four shortcuts are shown by default where width permits; the number physically visible varies with screen size."
+      "note": "The card advances every five seconds when idle."
     },
     {
       "id": "reorder-shortcuts",
       "category": "Getting started",
-      "question": "Can I rearrange Quick Access shortcuts?",
-      "summary": "You can place frequently used destinations earlier in the shortcut row.",
+      "question": "How do I expand all months in Recent Activity?",
+      "summary": "Dashboard activity is organized by month.",
       "steps": [
-        "Choose Edit beside Quick Access.",
-        "Use the available reorder controls to arrange the shortcuts.",
-        "Finish the editor and scroll the row to check the result."
+        "Scroll to Recent Activity on Dashboard.",
+        "Tap a month header to open or close that month.",
+        "Choose View all to expand every month on Dashboard."
       ],
-      "answer": "You can place frequently used destinations earlier in the shortcut row.\n\n1. Choose Edit beside Quick Access.\n2. Use the available reorder controls to arrange the shortcuts.\n3. Finish the editor and scroll the row to check the result.\n\nRemember: Reordering navigation does not change records, due dates or payment priority.",
+      "answer": "Dashboard activity is organized by month.\n\n1. Scroll to Recent Activity on Dashboard.\n2. Tap a month header to open or close that month.\n3. Choose View all to expand every month on Dashboard.",
       "keywords": [
-        "reorder",
-        "shortcuts",
-        "edit"
+        "recent activity",
+        "months",
+        "expand",
+        "collapse",
+        "view all"
       ],
-      "page": "dashboard",
-      "note": "Reordering navigation does not change records, due dates or payment priority."
+      "page": "dashboard"
     },
     {
       "id": "finder",
@@ -114,11 +115,11 @@
       "question": "How do I use Finder?",
       "summary": "Finder searches available account content and links to matching screens.",
       "steps": [
-        "Open the floating orb and choose Finder.",
+        "Tap Q.Access and choose Finder.",
         "Enter a distinctive description, amount or date, then select a matching result.",
         "On mobile, keep the input above the keyboard; dismiss the keyboard to inspect more results when needed."
       ],
-      "answer": "Finder searches available account content and links to matching screens.\n\n1. Open the floating orb and choose Finder.\n2. Enter a distinctive description, amount or date, then select a matching result.\n3. On mobile, keep the input above the keyboard; dismiss the keyboard to inspect more results when needed.\n\nRemember: Confirm amounts and status on the destination screen; a search result is a navigation aid.",
+      "answer": "Finder searches available account content and links to matching screens.\n\n1. Tap Q.Access and choose Finder.\n2. Enter a distinctive description, amount or date, then select a matching result.\n3. On mobile, keep the input above the keyboard; dismiss the keyboard to inspect more results when needed.\n\nRemember: Confirm amounts and status on the destination screen; a search result is a navigation aid.",
       "keywords": [
         "finder",
         "search",
@@ -452,21 +453,19 @@
       "id": "current-next",
       "category": "Dashboard & balances",
       "question": "What is the difference between Current Balance Due and Next Balance Due?",
-      "summary": "These are separate configured sets of dues; Next does not guarantee every listed date is in the future.",
+      "summary": "Current and Next show separately configured groups of payable items.",
       "steps": [
-        "On Dashboard, choose Current Balance Due or Next Balance Due, or swipe the card.",
-        "Open View All to see the contributing transactions.",
-        "On either balance detail screen, swipe left for Next or right for Current, or tap the swipe hint below the card. The amount, item count, and breakdown update together.",
-        "Use Back to return to the Dashboard."
+        "Swipe the Dashboard balance card or choose the balance you want to inspect.",
+        "Open the detailed breakdown to review the included dates and items.",
+        "Tap Attach Proof of Payment to open Current Dues with those payable items selected. Review and confirm the selection before uploading."
       ],
-      "answer": "These are separate configured sets of dues; Next does not guarantee every listed date is in the future.\n\n1. On Dashboard, choose Current Balance Due or Next Balance Due, or swipe the card.\n2. Open View All to see the contributing transactions.\n3. On either balance detail screen, swipe left for Next or right for Current, or tap the swipe hint below the card. The amount, item count, and breakdown update together.\n4. Use Back to return to the Dashboard.\n\nRemember: Your lender can configure included dates. Read the actual due dates rather than relying on the label alone.",
+      "answer": "Current and Next show separately configured groups of payable items.\n\n1. Swipe the Dashboard balance card or choose the balance you want to inspect.\n2. Open the detailed breakdown to review the included dates and items.\n3. Tap Attach Proof of Payment to open Current Dues with those payable items selected. Review and confirm the selection before uploading.",
       "keywords": [
         "current",
         "next",
         "balance"
       ],
       "page": "dashboard",
-      "note": "Your lender can configure included dates. Read the actual due dates rather than relying on the label alone.",
       "illustration": "balance"
     },
     {
@@ -624,9 +623,9 @@
       "steps": [
         "Choose View transfer accounts or a supported channel logo on Dashboard.",
         "Review the displayed bank/channel, recipient name, number and QR details.",
-        "Transfer through your bank or wallet, then submit its proof in Payments."
+        "Transfer through your bank or wallet, then submit its proof in My Payment."
       ],
-      "answer": "Use the details inside the app rather than an old screenshot.\n\n1. Choose View transfer accounts or a supported channel logo on Dashboard.\n2. Review the displayed bank/channel, recipient name, number and QR details.\n3. Transfer through your bank or wallet, then submit its proof in Payments.\n\nRemember: Opening/copying details does not move funds. Verify the recipient in your bank before confirming a transfer.",
+      "answer": "Use the details inside the app rather than an old screenshot.\n\n1. Choose View transfer accounts or a supported channel logo on Dashboard.\n2. Review the displayed bank/channel, recipient name, number and QR details.\n3. Transfer through your bank or wallet, then submit its proof in My Payment.\n\nRemember: Opening/copying details does not move funds. Verify the recipient in your bank before confirming a transfer.",
       "keywords": [
         "transfer",
         "accounts",
@@ -649,9 +648,9 @@
       "steps": [
         "Check the recipient details in the app.",
         "Complete your bank/wallet’s normal transfer process and inspect its confirmation.",
-        "Return to Payments and submit the resulting evidence for lender verification."
+        "Return to My Payment and submit the resulting evidence for lender verification."
       ],
-      "answer": "No. These actions help prepare a transfer outside LoanLedger.\n\n1. Check the recipient details in the app.\n2. Complete your bank/wallet’s normal transfer process and inspect its confirmation.\n3. Return to Payments and submit the resulting evidence for lender verification.\n\nRemember: Bank transfer, proof submission and lender posting are separate stages.",
+      "answer": "No. These actions help prepare a transfer outside LoanLedger.\n\n1. Check the recipient details in the app.\n2. Complete your bank/wallet’s normal transfer process and inspect its confirmation.\n3. Return to My Payment and submit the resulting evidence for lender verification.\n\nRemember: Bank transfer, proof submission and lender posting are separate stages.",
       "keywords": [
         "copied",
         "details",
@@ -960,11 +959,11 @@
       "question": "What is a payment allocation?",
       "summary": "Allocation identifies dues you request a payment to cover; the lender reviews the final posting.",
       "steps": [
-        "Select due dates in Payments.",
+        "Select due dates in My Payment.",
         "Review positive items and included reductions, then confirm allocation.",
         "After review, inspect the saved breakdown for amounts applied to each due and any credit."
       ],
-      "answer": "Allocation identifies dues you request a payment to cover; the lender reviews the final posting.\n\n1. Select due dates in Payments.\n2. Review positive items and included reductions, then confirm allocation.\n3. After review, inspect the saved breakdown for amounts applied to each due and any credit.\n\nRemember: Requested allocation is not automatically the final lender allocation.",
+      "answer": "Allocation identifies dues you request a payment to cover; the lender reviews the final posting.\n\n1. Select due dates in My Payment.\n2. Review positive items and included reductions, then confirm allocation.\n3. After review, inspect the saved breakdown for amounts applied to each due and any credit.\n\nRemember: Requested allocation is not automatically the final lender allocation.",
       "keywords": [
         "allocation",
         "selected",
@@ -981,11 +980,11 @@
       "question": "How do I pay for several due dates together?",
       "summary": "You can include multiple applicable dates in one proof submission.",
       "steps": [
-        "Expand the due-date picker in Payments.",
+        "Expand the due-date picker in My Payment.",
         "Select the dates you intend to cover and inspect the combined item list.",
         "Adjust positive-item selection, review the totals and confirm before uploading proof."
       ],
-      "answer": "You can include multiple applicable dates in one proof submission.\n\n1. Expand the due-date picker in Payments.\n2. Select the dates you intend to cover and inspect the combined item list.\n3. Adjust positive-item selection, review the totals and confirm before uploading proof.\n\nRemember: Partial or excess submissions require the lender to review how every amount is allocated.",
+      "answer": "You can include multiple applicable dates in one proof submission.\n\n1. Expand the due-date picker in My Payment.\n2. Select the dates you intend to cover and inspect the combined item list.\n3. Adjust positive-item selection, review the totals and confirm before uploading proof.\n\nRemember: Partial or excess submissions require the lender to review how every amount is allocated.",
       "keywords": [
         "select",
         "multiple",
@@ -1179,13 +1178,13 @@
       "id": "proof",
       "category": "Payment proofs & OCR",
       "question": "How do I upload proof of payment?",
-      "summary": "Submit actual transfer evidence after selecting and confirming the intended dues.",
+      "summary": "Submit evidence of a transfer through My Payment.",
       "steps": [
-        "Open Payments, select due dates and inspect payable items and the three-part total.",
-        "Confirm allocation and attach JPG, PNG, WEBP or PDF up to 5 MB. Use Change uploaded image if necessary.",
-        "Review amount, paid date, method and reference; correct missing fields, submit once and inspect Recent Payments."
+        "Open Q.Access → Submit Payment → Current Dues. When you start from a balance’s Attach Proof of Payment button, the applicable dates and payable items are preselected.",
+        "Review the totals and confirm allocation. Upload a JPG, PNG, WEBP or PDF up to 5 MB.",
+        "Check the receipt details, correct any missing fields, and submit. Find the saved record under Recent Payments."
       ],
-      "answer": "Submit actual transfer evidence after selecting and confirming the intended dues.\n\n1. Open Payments, select due dates and inspect payable items and the three-part total.\n2. Confirm allocation and attach JPG, PNG, WEBP or PDF up to 5 MB. Use Change uploaded image if necessary.\n3. Review amount, paid date, method and reference; correct missing fields, submit once and inspect Recent Payments.\n\nRemember: Submission is pending lender review; it does not automatically verify funds or mark installments paid.",
+      "answer": "Submit evidence of a transfer through My Payment.\n\n1. Open Q.Access → Submit Payment → Current Dues. When you start from a balance’s Attach Proof of Payment button, the applicable dates and payable items are preselected.\n2. Review the totals and confirm allocation. Upload a JPG, PNG, WEBP or PDF up to 5 MB.\n3. Check the receipt details, correct any missing fields, and submit. Find the saved record under Recent Payments.",
       "keywords": [
         "proof",
         "upload",
@@ -1194,8 +1193,28 @@
         "MB"
       ],
       "page": "payment",
-      "note": "Submission is pending lender review; it does not automatically verify funds or mark installments paid.",
       "illustration": "proof"
+    },
+    {
+      "id": "paid-dues-proof",
+      "category": "Payment proofs & OCR",
+      "question": "How do I attach proof to an already-paid item?",
+      "summary": "Use the Paid Dues tab in My Payment to attach proof to an item already marked paid.",
+      "steps": [
+        "Open the paid due-date picker and select the dates. Only paid items awaiting proof are offered here.",
+        "Confirm the items, upload the receipt, and check the amount, transaction date and time, and reference read from it.",
+        "Choose an applicable reason if the recorded paid date changes or you replace earlier proof under Manage existing proofs. Submit to save the proof and update Date Paid."
+      ],
+      "keywords": [
+        "paid dues",
+        "retroactive",
+        "payment proof",
+        "replace proof",
+        "paid date",
+        "receipt"
+      ],
+      "page": "payment",
+      "answer": "Use the Paid Dues tab in My Payment to attach proof to an item already marked paid.\n\n1. Open the paid due-date picker and select the dates. Only paid items awaiting proof are offered here.\n2. Confirm the items, upload the receipt, and check the amount, transaction date and time, and reference read from it.\n3. Choose an applicable reason if the recorded paid date changes or you replace earlier proof under Manage existing proofs. Submit to save the proof and update Date Paid."
     },
     {
       "id": "proof-types",
@@ -1424,11 +1443,11 @@
       "question": "Can I resume an unfinished payment proof?",
       "summary": "A draft can be retained for the same signed-in borrower when device storage is available.",
       "steps": [
-        "Return to Payments in the same account.",
+        "Return to My Payment in the same account.",
         "Review restored dates, attachment and details; reconfirm if selected items changed.",
         "Use Discard draft only when you intentionally want to remove the unsubmitted draft."
       ],
-      "answer": "A draft can be retained for the same signed-in borrower when device storage is available.\n\n1. Return to Payments in the same account.\n2. Review restored dates, attachment and details; reconfirm if selected items changed.\n3. Use Discard draft only when you intentionally want to remove the unsubmitted draft.\n\nRemember: A retained draft is not a submitted payment. Clearing site data/storage restrictions can prevent restoration.",
+      "answer": "A draft can be retained for the same signed-in borrower when device storage is available.\n\n1. Return to My Payment in the same account.\n2. Review restored dates, attachment and details; reconfirm if selected items changed.\n3. Use Discard draft only when you intentionally want to remove the unsubmitted draft.\n\nRemember: A retained draft is not a submitted payment. Clearing site data/storage restrictions can prevent restoration.",
       "keywords": [
         "payment",
         "draft",
@@ -1512,13 +1531,13 @@
       "id": "approval-timing",
       "category": "Payment review & history",
       "question": "How long does payment approval take?",
-      "summary": "The lender must verify the transfer and allocation. The app promises no fixed approval time.",
+      "summary": "Proofs can be approved automatically when the applicable checks pass. Other submissions may need lender review.",
       "steps": [
-        "Check Pending in Recent Payments.",
-        "Confirm that the saved proof, reference and actual amount are correct.",
-        "Message the lender with the existing reference if you need an update."
+        "Open Recent Payments and check the submission’s status.",
+        "Confirm the reference and the amount shown on the saved record.",
+        "If you need an update, message your lender with the saved reference."
       ],
-      "answer": "The lender must verify the transfer and allocation. The app promises no fixed approval time.\n\n1. Check Pending in Recent Payments.\n2. Confirm that the saved proof, reference and actual amount are correct.\n3. Message the lender with the existing reference if you need an update.\n\nRemember: OCR completion and submission confirmation do not skip lender review.",
+      "answer": "Proofs can be approved automatically when the applicable checks pass. Other submissions may need lender review.\n\n1. Open Recent Payments and check the submission’s status.\n2. Confirm the reference and the amount shown on the saved record.\n3. If you need an update, message your lender with the saved reference.",
       "keywords": [
         "approval",
         "timing",
@@ -1526,8 +1545,7 @@
         "waiting",
         "verification"
       ],
-      "page": "payment",
-      "note": "OCR completion and submission confirmation do not skip lender review."
+      "page": "payment"
     },
     {
       "id": "partial-payment",
@@ -1613,13 +1631,13 @@
       "id": "recent-payments",
       "category": "Payment review & history",
       "question": "How do I see and sort all Recent Payments?",
-      "summary": "Recent Payments contains your saved submissions below the payment form.",
+      "summary": "Recent Payments groups submitted proofs by month and year.",
       "steps": [
-        "Choose Pending, Approved, Rejected or All.",
-        "Use Sort by date: Newest first is default, Oldest first reverses it.",
-        "Five records appear initially. Choose Show more below the final visible record for additional items."
+        "Open Q.Access → Submit Payment, then tap or swipe to Recent Payments.",
+        "Use Pending, Approved, Rejected or All and change the date sort if needed.",
+        "Open a month or choose Show more to see additional records and use a submission’s document actions."
       ],
-      "answer": "Recent Payments contains your saved submissions below the payment form.\n\n1. Choose Pending, Approved, Rejected or All.\n2. Use Sort by date: Newest first is default, Oldest first reverses it.\n3. Five records appear initially. Choose Show more below the final visible record for additional items.\n\nRemember: An empty filtered list can mean no submissions match that status.",
+      "answer": "Recent Payments groups submitted proofs by month and year.\n\n1. Open Q.Access → Submit Payment, then tap or swipe to Recent Payments.\n2. Use Pending, Approved, Rejected or All and change the date sort if needed.\n3. Open a month or choose Show more to see additional records and use a submission’s document actions.",
       "keywords": [
         "recent",
         "payments",
@@ -1628,8 +1646,7 @@
         "newest",
         "oldest"
       ],
-      "page": "payment",
-      "note": "An empty filtered list can mean no submissions match that status."
+      "page": "payment"
     },
     {
       "id": "history-vs-payments",
@@ -1787,11 +1804,11 @@
       "question": "How do I generate an invoice or remove one I created?",
       "summary": "My Invoices contains due-date generation and document history.",
       "steps": [
-        "Open My Invoices from the Payments menu, More or the sidebar.",
+        "Open My Invoices from Q.Access, More or the sidebar.",
         "Select one or more due dates, use the custom date fields or sliders, choose a preset period, or select All due dates and pick a status.",
         "Check and sort the matching transactions, then choose Generate and Download. To remove a statement you created, use its removal action in Generated invoices."
       ],
-      "answer": "My Invoices contains due-date generation and document history.\n\n1. Open My Invoices from the Payments menu, More or the sidebar.\n2. Select one or more due dates, use the custom date fields or sliders, choose a preset period, or select All due dates and pick a status.\n3. Check and sort the matching transactions, then choose Generate and Download. To remove a statement you created, use its removal action in Generated invoices.\n\nRemember: Generating/deleting a document does not erase a due or settle a payment.",
+      "answer": "My Invoices contains due-date generation and document history.\n\n1. Open My Invoices from Q.Access, More or the sidebar.\n2. Select one or more due dates, use the custom date fields or sliders, choose a preset period, or select All due dates and pick a status.\n3. Check and sort the matching transactions, then choose Generate and Download. To remove a statement you created, use its removal action in Generated invoices.\n\nRemember: Generating/deleting a document does not erase a due or settle a payment.",
       "keywords": [
         "invoice",
         "generate",
@@ -1909,13 +1926,13 @@
       "id": "confirmation-approval-time",
       "category": "Invoices & downloads",
       "question": "Why do Approved on and Submitted on differ?",
-      "summary": "They record two events: proof receipt by the app and approval by the lender.",
+      "summary": "Submission time and approval time describe separate events in the app.",
       "steps": [
         "Open Confirmation for the saved proof.",
-        "Compare its two date-and-time fields and current status.",
-        "Match the reference to Recent Payments and the reviewed ledger."
+        "Read Approved on for the recorded approval timestamp when available.",
+        "For older proofs without an exact approval time, the app may show the receipt transaction date and time separately when it can read the uploaded file."
       ],
-      "answer": "They record two events: proof receipt by the app and approval by the lender.\n\n1. Open Confirmation for the saved proof.\n2. Compare its two date-and-time fields and current status.\n3. Match the reference to Recent Payments and the reviewed ledger.\n\nRemember: The bank payment date is separate from both app timestamps.",
+      "answer": "Submission time and approval time describe separate events in the app.\n\n1. Open Confirmation for the saved proof.\n2. Read Approved on for the recorded approval timestamp when available.\n3. For older proofs without an exact approval time, the app may show the receipt transaction date and time separately when it can read the uploaded file.",
       "keywords": [
         "confirmation",
         "approval",
@@ -1924,8 +1941,7 @@
         "submitted",
         "timestamp"
       ],
-      "page": "payment",
-      "note": "The bank payment date is separate from both app timestamps."
+      "page": "payment"
     },
     {
       "id": "loan-request",
@@ -1954,11 +1970,11 @@
       "question": "Why is Request a Loan missing?",
       "summary": "Your lender controls feature visibility for each borrower.",
       "steps": [
-        "Check More and available shortcuts.",
+        "Check More for Request a Loan.",
         "Ask the lender whether loan requests are enabled for your account.",
         "After they confirm a change, check the relevant screen again."
       ],
-      "answer": "Your lender controls feature visibility for each borrower.\n\n1. Check More and available shortcuts.\n2. Ask the lender whether loan requests are enabled for your account.\n3. After they confirm a change, check the relevant screen again.\n\nRemember: The FAQ and Pawcheebels cannot grant access or approve a loan.",
+      "answer": "Your lender controls feature visibility for each borrower.\n\n1. Check More for Request a Loan.\n2. Ask the lender whether loan requests are enabled for your account.\n3. After they confirm a change, check the relevant screen again.\n\nRemember: The FAQ and Pawcheebels cannot grant access or approve a loan.",
       "keywords": [
         "loan",
         "request",
@@ -2283,11 +2299,11 @@
       "question": "How do I message my lender?",
       "summary": "Message lender is a human conversation, separate from Ask Pawcheebels.",
       "steps": [
-        "Choose Message lender from the orb, More or sidebar.",
+        "Choose Message lender from More or the sidebar.",
         "Write the message and attach relevant supported evidence if needed.",
         "Send once; stay connected for replies or return when the unread badge appears."
       ],
-      "answer": "Message lender is a human conversation, separate from Ask Pawcheebels.\n\n1. Choose Message lender from the orb, More or sidebar.\n2. Write the message and attach relevant supported evidence if needed.\n3. Send once; stay connected for replies or return when the unread badge appears.\n\nRemember: Sign-in is required. Never send passwords, Login Codes or OTPs.",
+      "answer": "Message lender is a human conversation, separate from Ask Pawcheebels.\n\n1. Choose Message lender from More or the sidebar.\n2. Write the message and attach relevant supported evidence if needed.\n3. Send once; stay connected for replies or return when the unread badge appears.\n\nRemember: Sign-in is required. Never send passwords, Login Codes or OTPs.",
       "keywords": [
         "lender",
         "chat",
@@ -2301,13 +2317,13 @@
       "id": "unread-chat",
       "category": "Messages & notifications",
       "question": "What does the number badge on the orb mean?",
-      "summary": "The orb and its Message lender item can show unread lender messages.",
+      "summary": "The messaging shortcut can show unread lender messages.",
       "steps": [
-        "Open the orb and inspect Message lender.",
+        "Open More and look for Message lender.",
         "Open the conversation to read its messages.",
         "Check the badge after read state updates."
       ],
-      "answer": "The orb and its Message lender item can show unread lender messages.\n\n1. Open the orb and inspect Message lender.\n2. Open the conversation to read its messages.\n3. Check the badge after read state updates.\n\nRemember: Chat unread counts are separate from Notifications counts.",
+      "answer": "The messaging shortcut can show unread lender messages.\n\n1. Open More and look for Message lender.\n2. Open the conversation to read its messages.\n3. Check the badge after read state updates.\n\nRemember: Chat unread counts are separate from Notifications counts.",
       "keywords": [
         "unread",
         "chat",
@@ -2620,10 +2636,10 @@
       "summary": "Responsive layouts and supported browser/device reading settings can help.",
       "steps": [
         "Try supported zoom or text-size controls.",
-        "Scroll inside horizontal shortcuts/cards for additional content.",
+        "Swipe inside card carousels or use their arrow controls.",
         "Report clipped/unreachable controls with screen and device details."
       ],
-      "answer": "Responsive layouts and supported browser/device reading settings can help.\n\n1. Try supported zoom or text-size controls.\n2. Scroll inside horizontal shortcuts/cards for additional content.\n3. Report clipped/unreachable controls with screen and device details.\n\nRemember: Open the item details before editing a value you can see only partially.",
+      "answer": "Responsive layouts and supported browser/device reading settings can help.\n\n1. Try supported zoom or text-size controls.\n2. Swipe inside card carousels or use their arrow controls.\n3. Report clipped/unreachable controls with screen and device details.\n\nRemember: Open the item details before editing a value you can see only partially.",
       "keywords": [
         "text",
         "size",

@@ -178,10 +178,23 @@ export default function VersionedBorrower({ children }) {
               result={url:signed.data.signedUrl}
             }else if(action==='balance-artwork'){
               result=await readBalanceArtwork({scope:payload.scope,frames:payload.frames===true})
-            }else if(action==='proof-download'){
+            }else if(action==='proof-download'||action==='proof-receipt-time'){
               const proof=latest.payments.find(p=>p.id===payload.id&&p.userId===owner.id)
               if(!proof)throw Error('Proof not found.')
-              result={url:await latest.getProofUrl(proof),name:proof.fileName}
+              const url=await latest.getProofUrl(proof)
+              if(action==='proof-download')result={url,name:proof.fileName}
+              else{
+                if(proof.status!=='approved'||proof.retractedAt)throw Error('Approved proof not found.')
+                const signal=AbortSignal.timeout(40000)
+                const response=await fetch(url,{signal})
+                if(!response.ok)throw Error('Proof file unavailable.')
+                const blob=await response.blob()
+                if(blob.size>5242880)throw Error('Receipt could not be read.')
+                const upload=new File([blob],proof.fileName||'receipt',{type:blob.type})
+                await validateMobileFile(upload,'payment-submit')
+                const {timestamp}=await readReceiptDetails(upload,signal)
+                result={timestamp}
+              }
             }else if(action==='issued-invoice'){
               const invoice=current.current.invoices.invoices.find(i=>i.id===payload.id&&i.userId===owner.id)
               if(!invoice)throw Error('Invoice not found.')

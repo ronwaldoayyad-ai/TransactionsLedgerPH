@@ -35,6 +35,20 @@ function paidValidationMessage(id){
  return '<span class="paid-proof-field-error" id="'+id+'Error" aria-live="polite" hidden></span>';
 }
 
+function openBalancePayment(){
+ const owner=stagingData?.user?.id,items=new Set(stagingBalanceRows().map(row=>row.id));
+ go('payment');
+ requestAnimationFrame(()=>{
+  if(page!=='payment'||owner!==stagingData?.user?.id||!$('#currentProofPanel'))return;
+  showPaymentScreenTab('currentProofPanel');
+  const payable=borrowerPayableRecords();
+  paymentDueKeys=new Set(payable.filter(row=>items.has(row[4])&&paymentItemSelectable(row)).map(row=>row[3]));
+  paymentRows=payable.filter(row=>paymentDueKeys.has(row[3]));
+  paymentSelected=new Set(paymentRows.flatMap((row,index)=>items.has(row[4])&&paymentItemSelectable(row)?[index]:[]));
+  $('#allocationConfirm').checked=false;
+  renderPaymentDates();renderPaymentItems();paymentAllocationChanged();capturePaymentDraft();
+ });
+}
 if(typeof payment==='function'){
 const paymentBeforePaidTabs=payment;
 payment=()=>{
@@ -45,7 +59,7 @@ payment=()=>{
  const controls=tabs.map(([id,label],index)=>'<button type="button" role="tab" id="payment-tab-'+id+'" aria-controls="'+id+'" aria-selected="'+(index===0)+'" tabindex="'+(index===0?0:-1)+'" onclick="showPaymentScreenTab(\''+id+'\')" onkeydown="paymentScreenTabKey(event)">'+label+'</button>').join('');
  const strip='<div class="payment-screen-tabs" role="tablist" aria-label="My Payment" style="--payment-tab-count:'+tabs.length+'">'+controls+'<span class="payment-screen-tab-track" aria-hidden="true"></span></div>';
  const currentPanel=current.slice(start).replace('<div id="recentPaymentPanel"></div>','').replace('<div id="recentPaymentsPanel"></div>','');
- const paid=stagingData?.retroProofAvailable?'<section id="paidProofPanel" role="tabpanel" aria-labelledby="payment-tab-paidProofPanel" class="glass pad" hidden><h2>Attach proof to paid items</h2><button type="button" id="paidProofMode" class="secondary" onclick="togglePaidProofMode()" hidden>Manage existing proofs</button><p id="paidCoverageStatus" role="status"></p><button id="paidCoverageRetry" type="button" class="secondary" onclick="loadPaidProofCoverage()" hidden>Retry loading paid items</button><div class="payment-step" id="paidProofDueHeading"><span>1</span><h2>Select due dates</h2></div><div id="paidProofDue" class="filter" role="group" aria-label="Paid items due dates" style="flex-wrap:wrap"></div><div class="payment-step"><span id="paidProofChooseStep">2</span><h2>Choose transactions</h2></div><div id="paidProofItems"></div><p id="paidProofTotal" role="status"></p><label class="checkrow"><input id="paidProofConfirm" type="checkbox" onchange="confirmPaidAllocation(this.checked)"> Confirm Allocation</label><fieldset id="paidProofDetails" disabled><div class="payment-step"><span id="paidProofUploadStep">3</span><h2>Upload proof of payment</h2></div><label class="field">Proof file<input id="paidProofFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onchange="scanPaidProof(this)" required aria-describedby="paidProofFileName paidProofFileError"></label>'+paidValidationMessage('paidProofFile')+'<p class="muted" id="paidProofFileName"></p><div class="payment-step"><span id="paidProofReviewStep">4</span><h2>Verify receipt details</h2></div><label class="field">Amount Paid<input id="paidProofAmount" inputmode="decimal" oninput="changePaidReceipt(this)" required aria-describedby="paidProofAmountError"></label>'+paidValidationMessage('paidProofAmount')+'<label class="field">Transaction Date and Time<input id="paidProofTimestamp" type="datetime-local" step="1" oninput="changePaidReceipt(this)" required aria-describedby="paidProofDatePreview paidProofTimestampError"></label>'+paidValidationMessage('paidProofTimestamp')+'<p class="muted" id="paidProofDatePreview"></p><label class="field">Reference Number<input id="paidProofReference" maxlength="80" oninput="changePaidReceipt(this)" required aria-describedby="paidProofReferenceError"></label>'+paidValidationMessage('paidProofReference')+'<div id="paidProofReasonField" hidden><label class="field">Reason for changing Date Paid or replacing proof<select id="paidProofReason" onchange="changePaidReceipt(this)" aria-describedby="paidProofReasonError">'+paidProofReasonOptions+'</select></label>'+paidValidationMessage('paidProofReason')+'</div></fieldset><p id="paidProofStatus" role="status"></p><p id="paidProofError" role="alert"></p><button type="button" class="primary payment-submit" id="paidProofSubmit" onclick="submitPaidProof()">Submit Proof of Payment</button><div id="paidProofDocuments"></div><div id="paidProofArchive"></div></section>':'';
+ const paid=stagingData?.retroProofAvailable?'<section id="paidProofPanel" role="tabpanel" aria-labelledby="payment-tab-paidProofPanel" class="glass pad" hidden><h2>Attach proof to paid items</h2><button type="button" id="paidProofMode" class="secondary" onclick="togglePaidProofMode()" hidden>Manage existing proofs</button><p id="paidCoverageStatus" role="status"></p><button id="paidCoverageRetry" type="button" class="secondary" onclick="loadPaidProofCoverage()" hidden>Retry loading paid items</button><div class="payment-step" id="paidProofDueHeading"><span>1</span><h2>Select due dates</h2></div><div id="paidProofDueSummary" class="invoice-date-summary"><div id="paidProofSelectedDates" class="invoice-date-current"></div><button type="button" id="paidProofDateToggle" class="invoice-date-expand due-select-beacon" onclick="togglePaidProofDates()" aria-expanded="false" aria-controls="paidProofDue" aria-label="Show applicable paid due dates"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="4"/><path d="M8 3v4m8-4v4M4 10h16m-11 4 3 3 3-3"/></svg></button></div><div id="paidProofDue" class="invoice-date-grid" role="group" aria-label="Paid items due dates" hidden></div><div class="payment-step"><span id="paidProofChooseStep">2</span><h2>Choose transactions</h2></div><div id="paidProofItems"></div><p id="paidProofTotal" role="status"></p><label class="checkrow"><input id="paidProofConfirm" type="checkbox" onchange="confirmPaidAllocation(this.checked)"> Confirm Allocation</label><fieldset id="paidProofDetails" disabled><div class="payment-step"><span id="paidProofUploadStep">3</span><h2>Upload proof of payment</h2></div><button type="button" class="upload paid-proof-upload" id="paidProofUploadButton" onclick="document.getElementById(&quot;paidProofFile&quot;).click()" aria-describedby="paidProofFileError"><strong id="paidProofUploadTitle">Tap to upload proof</strong><small id="paidProofFileName">JPG, PNG, WebP or PDF · Max 5 MB</small></button><input id="paidProofFile" type="file" aria-label="Proof file" accept="image/jpeg,image/png,image/webp,application/pdf" onchange="scanPaidProof(this)" required aria-describedby="paidProofFileName paidProofFileError" hidden>'+paidValidationMessage('paidProofFile')+'<div class="payment-step"><span id="paidProofReviewStep">4</span><h2>Verify receipt details</h2></div><label class="field">Amount Paid<input id="paidProofAmount" inputmode="decimal" oninput="changePaidReceipt(this)" required aria-describedby="paidProofAmountError"></label>'+paidValidationMessage('paidProofAmount')+'<label class="field">Transaction Date and Time<input id="paidProofTimestamp" type="datetime-local" step="1" oninput="changePaidReceipt(this)" required aria-describedby="paidProofDatePreview paidProofTimestampError"></label>'+paidValidationMessage('paidProofTimestamp')+'<p class="muted" id="paidProofDatePreview"></p><label class="field">Reference Number<input id="paidProofReference" maxlength="80" oninput="changePaidReceipt(this)" required aria-describedby="paidProofReferenceError"></label>'+paidValidationMessage('paidProofReference')+'<div id="paidProofReasonField" hidden><label class="field">Reason for changing Date Paid or replacing proof<select id="paidProofReason" onchange="changePaidReceipt(this)" aria-describedby="paidProofReasonError">'+paidProofReasonOptions+'</select></label>'+paidValidationMessage('paidProofReason')+'</div></fieldset><p id="paidProofStatus" role="status"></p><p id="paidProofError" role="alert"></p><button type="button" class="primary payment-submit" id="paidProofSubmit" onclick="submitPaidProof()">Submit Proof of Payment</button><div id="paidProofDocuments"></div><div id="paidProofArchive"></div></section>':'';
  return current.slice(0,start)+strip+'<div id="currentProofPanel" role="tabpanel" aria-labelledby="payment-tab-currentProofPanel">'+currentPanel+'</div>'+paid+'<section id="recentProofPanel" role="tabpanel" aria-labelledby="payment-tab-recentProofPanel" class="glass pad payment-card" hidden><div id="recentPaymentPanel"></div><div id="recentPaymentsPanel"></div></section>';
 };
 }
@@ -53,7 +67,11 @@ function paymentScreenTabs(){
  return [['currentProofPanel','Current Dues'],...(stagingData?.retroProofAvailable?[['paidProofPanel','Paid Dues']]:[]),['recentProofPanel','Recent Payments']];
 }
 let paidProofSelection=new Set(),paidProofOwner=null,paymentScreenTab='currentProofPanel';
-let paidDueDates=new Set(),paidProofConfirmed=false;
+let paidDueDates=new Set(),paidProofConfirmed=false,paidProofDatesExpanded=false,paidProofDatesShown=6;
+function togglePaidProofDates(){
+ paidProofDatesExpanded=!paidProofDatesExpanded;
+ renderPaidProofItems();
+}
 let paidProofCoverage=null,paidProofCoverageRequest=null,paidProofCoverageError='',paidProofReplacement=false;
 let paymentSwipe=null;
 function togglePaidProofMode(){
@@ -120,7 +138,7 @@ function showPaymentScreenTab(id){
  if(id==='paidProofPanel'){
   if(paidProofOwner!==stagingData?.user.id){
    paidProofOwner=stagingData?.user.id;paidProofSelection.clear();paidDueDates.clear();paidProofConfirmed=false;paidProofDraft={};paidProofSaved=null;paidProofWorking=false;
-   paidProofCoverage=null;paidProofCoverageRequest=null;paidProofCoverageError='';paidProofReplacement=false;
+   paidProofCoverage=null;paidProofCoverageRequest=null;paidProofCoverageError='';paidProofReplacement=false;paidProofDatesExpanded=false;paidProofDatesShown=6;
   }
   renderPaidProofItems();
   if(entered||(!paidProofCoverage&&!paidProofCoverageError))void loadPaidProofCoverage();
@@ -159,7 +177,14 @@ function renderPaidProofItems(){
  const eligibleDates=[...new Set(rows.map(row=>row.dueDate).filter(Boolean))].sort().reverse();
  paidDueDates=new Set([...paidDueDates].filter(date=>eligibleDates.includes(date)));
  dateHost.replaceChildren();
- dateHost.hidden=paidProofReplacement;
+ dateHost.hidden=paidProofReplacement||!paidProofDatesExpanded;
+ $('#paidProofDueSummary').hidden=paidProofReplacement;
+ const picked=[...paidDueDates].sort(),dateToggle=$('#paidProofDateToggle');
+ $('#paidProofSelectedDates').textContent=picked.length?picked.slice(0,2).map(stagingDate).join(' · ')+(picked.length>2?' · +'+(picked.length-2)+' more':''):'Select one or more due dates';
+ dateToggle.disabled=!eligibleDates.length||paidProofWorking;
+ dateToggle.setAttribute('aria-expanded',String(paidProofDatesExpanded));
+ dateToggle.setAttribute('aria-label',paidProofDatesExpanded?'Hide paid due dates':'Show applicable paid due dates');
+ dateToggle.classList.toggle('needs-selection',!picked.length&&!paidProofDatesExpanded&&eligibleDates.length>0);
  $('#paidProofDueHeading').hidden=paidProofReplacement;
  $('#paidProofChooseStep').textContent=paidProofReplacement?'1':'2';
  $('#paidProofUploadStep').textContent=paidProofReplacement?'2':'3';
@@ -170,11 +195,20 @@ function renderPaidProofItems(){
  mode.textContent=paidProofReplacement?'Back to items without proof':'Manage existing proofs';
  $('#paidCoverageStatus').textContent=paidProofCoverageError||(!paidProofCoverage?'Checking which paid items already have proof…':'');
  $('#paidCoverageRetry').hidden=!paidProofCoverageError;
- for(const date of paidProofReplacement?[]:eligibleDates){
-  const button=document.createElement('button');button.type='button';button.textContent=stagingDate(date);button.dataset.paidDue=date;
-  button.classList.toggle('sel',paidDueDates.has(date));button.setAttribute('aria-pressed',String(paidDueDates.has(date)));
+ for(const date of paidProofReplacement?[]:eligibleDates.slice(0,paidProofDatesShown)){
+  const day=new Date(date+'T00:00:00'),button=document.createElement('button');
+  button.type='button';button.className='due-pill';button.dataset.paidDue=date;button.setAttribute('aria-label',stagingDate(date));
+  const month=document.createElement('small'),number=document.createElement('b');
+  month.textContent=day.toLocaleString('en',{month:'short'})+' '+day.getFullYear();number.textContent=day.getDate();
+  button.append(month,number);
+  button.classList.toggle('active',paidDueDates.has(date));button.setAttribute('aria-pressed',String(paidDueDates.has(date)));
   button.disabled=paidProofWorking;button.onclick=()=>togglePaidDue(date);dateHost.append(button);
   if(date===focusedDate)button.focus({preventScroll:true});
+ }
+ if(!paidProofReplacement&&eligibleDates.length>paidProofDatesShown){
+  const more=document.createElement('button');more.type='button';more.className='date-show-more';
+  more.textContent='Show '+Math.min(6,eligibleDates.length-paidProofDatesShown)+' more due dates ＋';
+  more.disabled=paidProofWorking;more.onclick=()=>{const first=eligibleDates[paidProofDatesShown];paidProofDatesShown+=6;renderPaidProofItems();dateHost.querySelector('[data-paid-due="'+first+'"]')?.focus();};dateHost.append(more);
  }
  const visible=paidProofReplacement?rows:rows.filter(row=>paidDueDates.has(row.dueDate));
  const host=$('#paidProofItems');
@@ -230,11 +264,12 @@ function renderPaidProofDetails(){
  $('#paidProofReason').required=needsReason;
  const errors=paidProofFieldErrors(draft);
  for(const id of paidProofFields){
-  const input=$('#'+id),message=$('#'+id+'Error');
+  const input=$('#'+(id==='paidProofFile'?'paidProofUploadButton':id)),message=$('#'+id+'Error');
   const error=!input.closest('[hidden]')&&(draft.validate||draft.touched?.has(id))?errors[id]:'';
   input.setAttribute('aria-invalid',String(!!error));
   message.textContent=error||'';message.hidden=!error;
  }
+ $('#paidProofUploadTitle').textContent=draft.file?'Change uploaded proof':'Tap to upload proof';
  $('#paidProofFileName').textContent=draft.file?.name||'JPG, PNG, WebP or PDF · Max 5 MB';
  $('#paidProofDatePreview').textContent=draft.paidProofTimestamp?'Date Paid will be set to '+stagingDate(draft.paidProofTimestamp.slice(0,10))+' for the selected items.':'Confirm the date read from the receipt, or enter it manually.';
  $('#paidProofError').textContent=draft.error||'';
@@ -283,7 +318,7 @@ async function submitPaidProof(){
  const draft=paidProofDraft,owner=paidProofOwner;
  if(!paidProofConfirmed||!draft.review||draft.scanning||paidProofWorking)return;
  const errors=paidProofFieldErrors(draft),first=paidProofFields.find(id=>errors[id]);
- if(first){draft.validate=true;renderPaidProofDetails();$('#'+first).focus();return;}
+ if(first){draft.validate=true;renderPaidProofDetails();$('#'+(first==='paidProofFile'?'paidProofUploadButton':first)).focus();return;}
  paidProofWorking=true;draft.error='';draft.key||=crypto.randomUUID();
  const itemIds=[...paidProofSelection].sort(),file=draft.file;
  renderPaidProofItems();
@@ -376,6 +411,9 @@ if(typeof document!=='undefined'&&document.head){
 #paidProofDetails [aria-invalid=true]{border-color:#be354e}
 .paid-proof-field-error{display:block;margin-top:5px;color:#b32541;font-size:.85rem}
 body.dark .paid-proof-field-error{color:#ff98ab}
+#paidProofDueSummary{margin-bottom:10px}
+#paidProofDue{margin-bottom:14px}
+#paidProofDetails .paid-proof-upload{display:grid;width:100%;color:inherit;font:inherit}
 .recent-payment-month{min-width:0}
 .recent-payment-month summary{cursor:pointer;font-weight:700;padding:12px 10px;min-height:44px}
 body.dark .payment-screen-tabs{--payment-tab-ink:#85d6af;--payment-tab-rail:#3d5063}
