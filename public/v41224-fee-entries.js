@@ -15,10 +15,5 @@ function assessedFeeHistory(){
  })+'</section>';
 }
 const historyBeforeAssessedFees=history;
-history=()=>{
- const content=insertCreditActivity(historyBeforeAssessedFees(),assessedFeeHistory());
- const button=stagingData?.retroProofAvailable
-  ?'<div class="section"><button type="button" class="secondary" onclick="stagingSend({type:\'retro-proof-open\'})">Attach proof to paid items</button></div>':'';
- return button?insertCreditActivity(content,button):content;
-};
+history=()=>insertCreditActivity(historyBeforeAssessedFees(),assessedFeeHistory());
 if(['transactions','history','straight','dashboard'].includes(page))render();

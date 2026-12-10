@@ -227,20 +227,50 @@ test('typing a loan amount regroups the digits and refreshes amortization',async
  await expect(amount).toHaveValue('150,000.00')
 })
 
-test('Recent Activity adds at most ten rows per click using its current snapshot',async({page})=>{
+test('dashboard groups recent activity into independently expandable months',async({page})=>{
  await fixture(page)
  await page.evaluate(()=>{
   const seed=stagingData.payments[0]
-  stagingData={...stagingData,transactions:[],payments:Array.from({length:28},(_,i)=>({...seed,id:'proof-'+i}))}
+  stagingData={...stagingData,transactions:[],payments:[
+   {...seed,id:'nov-proof',submittedAt:'2026-11-02T00:00:00Z'},
+   {...seed,id:'dec-proof',submittedAt:'2026-12-02T00:00:00Z'},
+  ]}
   render()
  })
- const rows=page.locator('[data-payment-proof-id]')
- await expect(rows).toHaveCount(5)
- for(const count of [15,25,28]){
-  await page.getByRole('button',{name:'View More',exact:true}).click()
-  await expect(rows).toHaveCount(count)
- }
- await expect(page.getByRole('button',{name:'View More',exact:true})).toHaveCount(0)
+ await expect(page.getByRole('heading',{name:'What’s New'})).toBeVisible()
+ await expect(page.locator('.quick-access-section')).toHaveCount(0)
+ const november=page.locator('details').filter({hasText:'November 2026'})
+ const december=page.locator('details').filter({hasText:'December 2026'})
+ await expect(december.locator('[data-payment-proof-id="dec-proof"]')).toBeVisible()
+ await expect(november.locator('[data-payment-proof-id="nov-proof"]')).toBeHidden()
+ await november.locator('summary').click()
+ await expect(november.locator('[data-payment-proof-id="nov-proof"]')).toBeVisible()
+ await december.locator('summary').click()
+ await expect(december.locator('[data-payment-proof-id="dec-proof"]')).toBeHidden()
+})
+test('My Payment filters already-paid items by date and totals selections',async({page})=>{
+ await fixture(page)
+ await page.evaluate(()=>{
+  const seed=stagingData.transactions[0]
+  stagingData={...stagingData,retroProofAvailable:true,transactions:[
+   {...seed,id:'nov',description:'November receipt',amount:500,dueDate:'2026-11-25',datePaid:'2026-11-30'},
+   {...seed,id:'dec',description:'December receipt',amount:750,dueDate:'2026-12-10',datePaid:'2026-12-02'},
+  ]}
+  go('payment')
+ })
+ await page.getByRole('button',{name:'Paid items',exact:true}).click()
+ const panel=page.locator('#paidProofPanel')
+ await panel.getByLabel('Due Date',{exact:true}).fill('2026-11-25')
+ await expect(panel.getByRole('checkbox')).toHaveCount(1)
+ await panel.getByRole('checkbox').check()
+ await expect(panel.getByRole('status')).toContainText('500.00')
+ await panel.getByLabel('Due Date',{exact:true}).fill('')
+ await panel.getByLabel('Paid Date',{exact:true}).fill('2026-12-02')
+ await expect(panel.getByRole('checkbox')).toHaveCount(1)
+ await panel.getByRole('checkbox').check()
+ await expect(panel.getByRole('status')).toContainText('1,250.00')
+ await page.getByRole('button',{name:'Current dues',exact:true}).click()
+ await expect(panel).toBeHidden()
 })
 test('the Payments shortcut focuses the newest submitted proof',async({page})=>{
  await page.setViewportSize({width:390,height:740})
@@ -431,19 +461,14 @@ test('issued document waves are drawn behind every jsPDF page',async()=>{
  }
 })
 
-test('borrower History opens retroactive proof even without eligible paid transactions',async({page})=>{
+test('borrower History omits the paid-proof upload shortcut',async({page})=>{
  await fixture(page)
  await page.evaluate(()=>{
-  stagingData={...stagingData,retroProofAvailable:true,transactions:[]}
-  window.addEventListener('message',event=>{
-   if(event.data?.channel==='loanledger-v41224'&&event.data.type==='retro-proof-open')window.retroProofOpened=true
-  })
+  stagingData={...stagingData,retroProofAvailable:true}
   go('history')
  })
- const action=page.getByRole('button',{name:'Attach proof to paid items'})
- await expect(action).toBeVisible()
- await action.click()
- await expect.poll(()=>page.evaluate(()=>window.retroProofOpened)).toBe(true)
+ await expect(page.getByRole('heading',{name:'History',exact:true})).toBeVisible()
+ await expect(page.getByRole('button',{name:'Attach proof to paid items'})).toHaveCount(0)
 })
 
 test('retroactive proof keeps review and save reachable in narrow mobile viewports',async({browser})=>{

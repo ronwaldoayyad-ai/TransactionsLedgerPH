@@ -37,6 +37,7 @@ export default function VersionedBorrower({ children }) {
   const frame = useRef(null)
   const [ready, setReady] = useState(false)
   const [retroProofOwner,setRetroProofOwner]=useState(null)
+  const [retroProofIds,setRetroProofIds]=useState([])
   const [frameGeneration,setFrameGeneration]=useState(0)
   const lastDelivery=useRef(null)
   const [preference, setPreference] = useState(null)
@@ -102,7 +103,11 @@ export default function VersionedBorrower({ children }) {
         try { setLoginPersistence(event.data.remember!==false);const result = await latest.signInWithPassword(String(email || ''), String(password || '')); if (result.error) post({type:'error', message:result.error, authFailure:true, login:result.login}) }
         catch { post({type:'error', message:'Unable to sign in. Check your connection and try again.'}) }
       }
-      if(type==='retro-proof-open'&&companionEnabled&&latest.isLive&&!latest.isViewingAs&&latest.session?.user.role==='user')setRetroProofOwner(latest.session.user.id)
+      if(type==='retro-proof-open'&&companionEnabled&&latest.isLive&&!latest.isViewingAs&&latest.session?.user.role==='user'){
+        const ids=event.data.itemIds
+        setRetroProofIds(Array.isArray(ids)?ids.filter(id=>typeof id==='string').slice(0,100):[])
+        setRetroProofOwner(latest.session.user.id)
+      }
       if (type === 'logout') { setRetroProofOwner(null); await latest.signOut() }
       if (type === 'refresh') await latest.refreshData()
       if(type==='mobile-call'){
@@ -239,7 +244,7 @@ export default function VersionedBorrower({ children }) {
       <span className="min-w-0 break-words">Viewing as <strong>{app.session.user.name}</strong></span>
       <button type="button" className="min-h-10 shrink-0 rounded-lg bg-amber-900 px-3 py-2 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-900" onClick={()=>{app.stopViewAs();navigate('/admin/users')}}>Return to Admin view</button>
     </section>}
-    {retroProofOwner&&retroProofOwner===app.session?.user.id&&!app.isViewingAs&&<RetroPaymentProof key={retroProofOwner} actor={app.session.user} borrowerId={retroProofOwner} transactions={app.transactions} onClose={()=>setRetroProofOwner(null)} onSaved={app.refreshData}/>}
+    {retroProofOwner&&retroProofOwner===app.session?.user.id&&!app.isViewingAs&&<RetroPaymentProof key={retroProofOwner} actor={app.session.user} borrowerId={retroProofOwner} initialIds={retroProofIds} transactions={app.transactions} onClose={()=>setRetroProofOwner(null)} onSaved={app.refreshData}/>}
     <iframe ref={frame} onLoad={()=>setReady(true)} title="LoanLedger PH · v4.12.26" allow="web-share" src="/borrower-v4.12.24.html" style={{flex:1,minHeight:0,width:'100%',border:0,background:'#101a31'}} />
   </div>
 }
