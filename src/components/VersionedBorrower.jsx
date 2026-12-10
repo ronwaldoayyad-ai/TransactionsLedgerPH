@@ -123,7 +123,8 @@ export default function VersionedBorrower({ children }) {
             if(action==='paid-proof-scan'){
               if(!(file instanceof File))throw Error('Choose a proof file.')
               await validateMobileFile(file,'payment-submit')
-              result=await readReceiptDetails(file,AbortSignal.timeout(40000))
+              try{result=await readReceiptDetails(file,AbortSignal.timeout(40000))}
+              catch{result={classification:'inconclusive',timestamp:'',amount:'',reference:''}}
             }else if(action==='paid-proof-open'){
               result=await retroProofAction('retro-proof',{action:'open',borrowerId:owner.id,itemIds,id:payload.id,original:payload.original===true})
             }else if(action==='paid-proof-coverage'){
@@ -181,19 +182,23 @@ export default function VersionedBorrower({ children }) {
             }else if(action==='proof-download'||action==='proof-receipt-time'){
               const proof=latest.payments.find(p=>p.id===payload.id&&p.userId===owner.id)
               if(!proof)throw Error('Proof not found.')
-              const url=await latest.getProofUrl(proof)
-              if(action==='proof-download')result={url,name:proof.fileName}
+              if(action==='proof-download')result={url:await latest.getProofUrl(proof),name:proof.fileName}
               else{
                 if(proof.status!=='approved'||proof.retractedAt)throw Error('Approved proof not found.')
                 const signal=AbortSignal.timeout(40000)
-                const response=await fetch(url,{signal})
-                if(!response.ok)throw Error('Proof file unavailable.')
-                const blob=await response.blob()
-                if(blob.size>5242880)throw Error('Receipt could not be read.')
-                const upload=new File([blob],proof.fileName||'receipt',{type:blob.type})
-                await validateMobileFile(upload,'payment-submit')
-                const {timestamp}=await readReceiptDetails(upload,signal)
-                result={timestamp}
+                if(!proof.filePath)result={timestamp:'',time:''}
+                else{
+                  const {data:blob,error}=await supabase.storage.from('payment-proofs').download(proof.filePath,{}, {signal})
+                  if(error)throw Error('Proof file unavailable.')
+                  if(!blob?.size||blob.size>10485760)result={timestamp:'',time:''}
+                  else{
+                    const extension=proof.filePath.split('.').pop()?.toLowerCase()
+                    const mime={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'}[extension]||blob.type
+                    const upload=new File([blob],proof.fileName||'receipt',{type:mime})
+                    const {timestamp,time}=await readReceiptDetails(upload,signal,{knownDate:proof.paidDate,timestampOnly:true})
+                    result={timestamp,time}
+                  }
+                }
               }
             }else if(action==='issued-invoice'){
               const invoice=current.current.invoices.invoices.find(i=>i.id===payload.id&&i.userId===owner.id)

@@ -24,7 +24,7 @@ function proofSubmissionHistoryHTML(){
  if(!stagingData||!['All','Proof of Payment'].includes(hf))return '';
  const proofs=(stagingData.payments||[]).filter(p=>!p.userId||p.userId===stagingData.user.id).slice().sort((a,b)=>String(b.submittedAt||'').localeCompare(String(a.submittedAt||''))||String(a.id).localeCompare(String(b.id)));if(!proofs.length)return '';
  const logo=proofSubmissionLogoHTML();
- return '<section class="section proof-submission-history" aria-label="Payment proof submissions"><div class="sectiontitle"><div><h2>Payment proof submissions</h2><small class="muted">Submission records only. Posted payments are listed separately.</small></div><span class="count">'+proofs.length+'</span></div><div class="glass">'+pagedBorrowerRows('proof-submission-history',proofs,p=>proofSubmissionActivityRow(p,logo||'▣'))+'</div></section>';
+ return '<section class="section proof-submission-history" aria-label="Payment proof submissions"><div class="sectiontitle"><div><h2>Payment proof submissions</h2><small class="muted">Submission records only. Posted payments are listed separately.</small></div><span class="count">'+proofs.length+'</span></div><div class="glass">'+pagedBorrowerRows('proof-submission-history',proofs,p=>proofSubmissionActivityRow(p,logo||'▣'),5,typeof groupPaymentSubmissionHistory==='function'?groupPaymentSubmissionHistory:null)+'</div></section>';
 }
 if(typeof history==='function'){const historyBeforeProofArtwork=history;history=()=>{const html=historyBeforeProofArtwork()+proofSubmissionHistoryHTML();return html.includes('<section')?html:html+'<p class="glass empty-state">No matching history records.</p>';};}
 if(stagingData)render();

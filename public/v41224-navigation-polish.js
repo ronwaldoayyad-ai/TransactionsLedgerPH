@@ -30,6 +30,7 @@ function openActivityPayment(id,showAll=true){
   recentPaymentFilter='All';recentShowAll=showAll;if(!showAll)recentPaymentSort='newest';renderRecentPayments();
   const row=[...document.querySelectorAll('#recentPaymentsPanel .recent-payment-row')].find(row=>row.dataset.paymentId===String(id));
   if(!row)return;
+  const month=row.closest('.recent-payment-month');if(month)month.open=true;
   row.classList.add('activity-payment-target');row.tabIndex=-1;
   row.setAttribute('aria-label','Selected payment submission');
   row.scrollIntoView({block:'center',behavior:'auto'});row.focus({preventScroll:true});

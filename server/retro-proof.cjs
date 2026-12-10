@@ -39,9 +39,13 @@ const coveredSql=`
  and p.status='approved' and t.status='paid' and t.archived_at is null`;
 
 module.exports=function retroProofService({db,active,api,jwt}){
- async function inspect(client,owner,ids){
+ async function matchPaidRows(client,owner,ids){
   const {rows}=await client.query(mirrorsSql,[owner,ids]);
   if(rows.length!==ids.length)throw reject('Select paid transactions for one borrower. Refresh and try again.',409);
+  return rows;
+ }
+ async function inspect(client,owner,ids){
+  const rows=await matchPaidRows(client,owner,ids);
   const {rows:history}=await client.query(`
    select f.id,f.name,f.actor_id,f.actor_role,f.created_at,f.receipt_timestamp::text,f.date_source,f.reason,f.receipt_details,
     jsonb_agg(jsonb_build_object('id',i.transaction_id,'previousDate',i.previous_date,'paidDate',i.paid_date) order by i.transaction_id) as items
@@ -101,7 +105,8 @@ module.exports=function retroProofService({db,active,api,jwt}){
    const borrowerExists=(await client.query("select 1 from public.profiles where id=$1 and role='user'",[owner])).rowCount;
    if(!borrowerExists)throw reject('Choose a borrower.');
    await client.query('select id from public.transactions where user_id=$1 and id=any($2::text[]) order by id for update',[owner,ids]);
-   const {rows,originals}=await inspect(client,owner,ids);
+   const rows=await matchPaidRows(client,owner,ids);
+   const {rows:originals}=await client.query(originalsSql,[owner,ids]);
    if(rows.some((row,i)=>expected[i]?.id!==row.id||expected[i].paid_date!==row.paid_date||expected[i].current_proof!==row.current_proof))
     throw reject('A payment date or proof changed. Reopen the form and review the latest records.',409);
    if(body.newProofOnly===true&&(rows.some(row=>row.current_proof)||originals.length))
@@ -146,7 +151,7 @@ module.exports=function retroProofService({db,active,api,jwt}){
   const ids=[...itemIds].sort();
   if(action==='inspect')return inspect(db,owner,ids);
   if(action==='open'){
-   if(body.original===true)await inspect(db,owner,ids);
+   if(body.original===true)await matchPaidRows(db,owner,ids);
    return sign(owner,body.id,body.original===true,ids);
   }
   if(action==='save')return save(actor,owner,ids,body);
