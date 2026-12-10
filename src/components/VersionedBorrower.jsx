@@ -117,13 +117,15 @@ export default function VersionedBorrower({ children }) {
         try{
           let result
           if(['support-submit','guest-support'].includes(action)&&(typeof payload.description!=='string'||payload.description.trim().length<10||payload.description.length>2000))throw Error('Describe the issue in 10 to 2,000 characters.')
-          if(['paid-proof-inspect','paid-proof-scan','paid-proof-submit'].includes(action)){
+          if(['paid-proof-inspect','paid-proof-scan','paid-proof-submit','paid-proof-open'].includes(action)){
             if(!companionEnabled||!latest.isLive||latest.isViewingAs||owner?.role!=='user')throw Error('Sign in as a borrower to submit a paid proof.')
             const {file,itemIds,key,timestamp,source,reason,receipt,expected}=payload
             if(action==='paid-proof-scan'){
               if(!(file instanceof File))throw Error('Choose a proof file.')
               await validateMobileFile(file,'payment-submit')
               result=await readReceiptDetails(file,AbortSignal.timeout(40000))
+            }else if(action==='paid-proof-open'){
+              result=await retroProofAction('retro-proof',{action:'open',borrowerId:owner.id,itemIds,id:payload.id,original:payload.original===true})
             }else if(action==='paid-proof-inspect'){
               result=await retroProofAction('retro-proof',{action:'inspect',borrowerId:owner.id,itemIds})
             }else{
