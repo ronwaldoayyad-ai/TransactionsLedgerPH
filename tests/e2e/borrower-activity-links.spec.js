@@ -258,7 +258,7 @@ test('My Payment filters already-paid items by date and totals selections',async
   ]}
   go('payment')
  })
- await page.getByRole('button',{name:'Paid items',exact:true}).click()
+ await page.getByRole('tab',{name:'Paid Dues',exact:true}).click()
  const panel=page.locator('#paidProofPanel')
  await panel.locator('[data-paid-due="2026-11-25"]').click()
  await expect(panel.locator('#paidProofItems input')).toBeChecked()
@@ -273,8 +273,12 @@ test('My Payment filters already-paid items by date and totals selections',async
  await expect(review).toBeDisabled()
  await panel.getByLabel('Confirm Allocation').check()
  await expect(review).toBeEnabled()
- await page.getByRole('button',{name:'Current dues',exact:true}).click()
+ await page.getByRole('tab',{name:'Current Dues',exact:true}).click()
  await expect(panel).toBeHidden()
+ await page.getByRole('tab',{name:'Current Dues'}).press('End')
+ await expect(page.getByRole('tab',{name:'Recent Payments'})).toBeFocused()
+ await expect(page.getByRole('tabpanel',{name:'Recent Payments'})).toBeVisible()
+ await expect(page.locator('#currentProofPanel')).toBeHidden()
 })
 test('the Payments shortcut focuses the newest submitted proof',async({page})=>{
  await page.setViewportSize({width:390,height:740})
