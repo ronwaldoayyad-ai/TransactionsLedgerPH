@@ -8,6 +8,10 @@ function paymentConfirmationModel(record){
  const rows=record.allocations===undefined?record.requestedAllocations:record.allocations;
  const known=Array.isArray(rows)&&rows.length>0&&rows.every(item=>item?.amount!=null&&Number.isSafeInteger(Math.round(Number(item.amount)*100)));
  const selected=known?rows.reduce((total,item)=>total+Math.round(Number(item.amount)*100),0):null,difference=known?selected-paid:null;
+ if(record.retroactive)return Object.freeze({id:String(record.id),receipt:String(record.receiptNumber||''),paid,selected:null,difference:null,recordedTotal:selected,
+  paymentDate:paymentConfirmationDate(record.paidDate),submittedAt:paymentConfirmationDate(record.submittedAt,true),approvedAt:'',approved:false,
+  title:'Proof of Payment Submitted!',subtitle:'Receipt attached to already-paid items. Date Paid has been updated.',statusKey:'recorded',
+  reference:String(record.reference||''),channel:'',status:'Recorded'});
  const raw=String(record.status||'pending').toLowerCase(),statusKey=record.retractedAt?'withdrawn':raw;
  const approved=statusKey==='approved',rejected=statusKey==='rejected',withdrawn=['withdrawn','retracted','cancelled','canceled'].includes(statusKey);
  const status=borrowerProofStatusLabel({...record,status:statusKey})||(approved?'Approved':rejected?'Rejected':withdrawn?'Withdrawn':'Submitted for review');
@@ -16,7 +20,7 @@ function paymentConfirmationModel(record){
  const approvedAt=approved?paymentConfirmationApprovalDate(record):'';
  return Object.freeze({id:String(record.id),receipt:String(record.receiptNumber||''),paid,selected,difference,coverage:difference===null?'':difference>0?'Partially covered':difference<0?'Excess submitted':'Fully covered',paymentDate:paymentConfirmationDate(record.paidDate),submittedAt:paymentConfirmationDate(record.submittedAt,true),approvedAt,approved,title,subtitle,statusKey,reference:String(record.reference||''),channel:({bank_transfer:'Bank Transfer',gcash:'GCash',maya:'Maya',cash:'Cash Deposit'}[record.method]||String(record.method||'')),status,reconciliationNote:approved?'Based on your submitted amount. Refer to your transaction ledger for the posted allocation and account credit.':'Based on the submitted amount. Dues update after lender approval.'});
 }
-function paymentConfirmationRows(model){return [model.channel&&['Payment channel',model.channel],['Amount paid',paymentConfirmationMoney(model.paid)],['Transaction status',model.status]].filter(Boolean);}
+function paymentConfirmationRows(model){return [model.channel&&['Payment channel',model.channel],['Amount paid',paymentConfirmationMoney(model.paid)],model.recordedTotal!=null&&['Selected payment total',paymentConfirmationMoney(model.recordedTotal)],['Transaction status',model.status]].filter(Boolean);}
 function paymentConfirmationReconciliation(model){if(model.selected===null)return [];return [['Total selected amount due',paymentConfirmationMoney(model.selected)],['Amount submitted',paymentConfirmationMoney(model.paid)],[model.difference<0?'Excess submitted amount':'Remaining balance / difference',paymentConfirmationMoney(Math.abs(model.difference))]];}
 // Reuse one wave silhouette in the dialog and the downloadable image.
 function drawPaymentConfirmationWave(ctx,width){
@@ -71,10 +75,10 @@ async function paymentConfirmationImage(model){
 }
 function closePaymentConfirmation(){paymentConfirmationGeneration++;const state=paymentConfirmationState;paymentConfirmationState=null;state?.dialog?.close();state?.dialog?.remove();if(state?.owner===paymentConfirmationOwner()&&state.focus?.isConnected)state.focus.focus({preventScroll:true});}
 function paymentConfirmationCurrent(){const state=paymentConfirmationState;if(!state||state.owner!==paymentConfirmationOwner()||!state.dialog.isConnected){closePaymentConfirmation();return null;}return state;}
-async function showPaymentConfirmation(record,owner=paymentConfirmationOwner(),beforeOpen=null){
+async function showPaymentConfirmation(record,owner=paymentConfirmationOwner(),beforeOpen=null,preparedImage=null){
  if(!owner||owner!==paymentConfirmationOwner())return false;closePaymentConfirmation();const generation=paymentConfirmationGeneration,model=paymentConfirmationModel(record),dialog=document.createElement('dialog');
  dialog.id='paymentConfirmationDialog';dialog.className='payment-confirmation-dialog';dialog.dataset.recordId=model.id;dialog.setAttribute('aria-labelledby','paymentConfirmationHeading');dialog.innerHTML=paymentConfirmationHTML(model);
- let image=null;try{image=await paymentConfirmationImage(model);}catch{}
+ let image=preparedImage;try{if(!image)image=await paymentConfirmationImage(model);}catch{}
  if(generation!==paymentConfirmationGeneration||owner!==paymentConfirmationOwner()||page!=='payment')return false;
  const filename='Payment-submission-'+(model.receipt||model.id).replace(/[^a-z0-9_-]/gi,'-').slice(0,90)+'.png';paymentConfirmationState={dialog,model,owner,image,filename,focus:document.activeElement,busy:false,version:0};
  dialog.querySelector('.payment-confirmation-top-close').onclick=closePaymentConfirmation;dialog.querySelector('.payment-confirmation-save').onclick=()=>savePaymentConfirmationImage();dialog.querySelector('.payment-confirmation-share').onclick=sharePaymentConfirmationImage;
