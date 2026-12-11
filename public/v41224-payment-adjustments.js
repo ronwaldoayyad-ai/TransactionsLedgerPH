@@ -66,6 +66,7 @@ document.addEventListener('keydown',event=>{
  selectTransactionActivity(next);
 });
 
-transactions=()=>insertCreditActivity(transactionsBeforeCreditActivity(),borrowerTransactionActivity());
+const adjustmentTransactions=transactions;
+transactions=()=>insertCreditActivity(adjustmentTransactions(),borrowerTransactionActivity());
 const adjustmentHistory=history;history=()=>insertCreditActivity(adjustmentHistory(),paymentAdjustmentSection(stagingData?.paymentAdjustments||[],{filter:hf,language:preferredLanguage,paginate:true}));
 if(['transactions','history'].includes(page))render();
