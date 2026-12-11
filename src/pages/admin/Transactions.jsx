@@ -1,3 +1,4 @@
+import ReceiptTimeBackfill from '../../components/ReceiptTimeBackfill'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../../context/AppContext'
 import { usePersistedState } from '../../hooks/usePersistedState'
@@ -540,7 +541,8 @@ export default function Transactions() {
               const rows=transactions.filter(t=>selected.has(t.id)&&t.status==='paid'&&groupKeys.get(t.id)!=='adjustments')
               const owners=new Set(rows.map(t=>t.userId))
               setRetroProof(owners.size===1&&rows.length<=100?{borrowerId:rows[0].userId,ids:rows.map(t=>t.id)}:{})
-            }}>Attach proof to paid items</Button>}
+            }}>Manage Existing Proof</Button>}
+            {isLive&&companionEnabled&&session?.user.role==='admin'&&<ReceiptTimeBackfill/>}
             <Button variant="secondary" onClick={()=>setBrandTargets(filtered)}>Brand logos</Button>
             <RefreshButton />
             <input

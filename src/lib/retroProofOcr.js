@@ -2,7 +2,7 @@ const months='jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
 const monthName='(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
 const datePattern='(?:\\d{4}[-/]\\d{1,2}[-/]\\d{1,2}|'+monthName+'[ .-]+\\d{1,2},?[ .-]+\\d{4}|\\d{1,2}[ .-]+'+monthName+'[ .-]+\\d{4}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{4})';
 const timePattern='\\d{1,2}\\s*:\\s*\\d{2}(?:\\s*:\\s*\\d{2})?(?:[ \\t]*[AP]\\.?[ \\t]*M\\.?)?';
-const dateTimeSeparator='[\\s,T·–|/-]*(?:(?:at|on|time|date)[ \\t]*:?[ \\t]*)?';
+const dateTimeSeparator='[\\s,T;·–|/-]*(?:(?:at|on|time|date)[ \\t]*:?[ \\t]*)?';
 const pad=value=>String(value).padStart(2,'0');
 
 function dateISO(value,knownDate){
@@ -94,7 +94,7 @@ async function recognize(canvas,signal){
 export function receiptDetails(text,knownDate=''){
  text=String(text).normalize('NFKC');
  const amountPattern=/(?:amount\s*(?:paid|sent|transferred)|(?:transfer|payment)\s+amount|total\s*(?:amount\s*)?(?:paid|sent|transferred))\s*[:-]?\s*(?:PHP|₱)?\s*([\d,]+\.\d{2})/gi;
- const referencePattern=/(?:reference|ref\.?|transaction)\s*(?:number|no\.?|id|#)?\s*[:#-]?\s*([A-Z0-9][A-Z0-9-]{4,79})/gi;
+ const referencePattern=/(?:confirmation|reference|ref\.?|transaction)\s*(?:number|no\.?|id|#)?\s*[:#-]?\s*([A-Z0-9][A-Z0-9-]{4,79})/gi;
  const amounts=new Set([...text.matchAll(amountPattern)].map(match=>match[1].replaceAll(',','')));
  const references=new Set([...text.matchAll(referencePattern)].map(match=>match[1]).filter(ref=>/\d/.test(ref)));
  const timestamp=receiptTimestamp(text,knownDate),time=receiptTimeOnly(text);

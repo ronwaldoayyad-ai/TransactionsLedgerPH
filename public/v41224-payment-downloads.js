@@ -183,7 +183,6 @@ function decorateConfirmationDownloads(){
   group.append(proof,receipt,confirmation);
  });
  decoratePaymentDownloads();
- if(typeof watchApprovalReceiptTimes==='function')watchApprovalReceiptTimes();
 }
 const recentBeforeConfirmationDownloads=renderRecentPayments;
 renderRecentPayments=()=>{recentBeforeConfirmationDownloads();decorateConfirmationDownloads();};
