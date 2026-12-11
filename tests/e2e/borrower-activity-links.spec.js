@@ -143,11 +143,14 @@ test('Quick Access opens a bottom sheet above a bordered nav across phone sizes'
   const layout=await payments.evaluate(button=>{
    const icon=button.querySelector('.ni'),bar=button.closest('#nav')
    const iconRect=icon.getBoundingClientRect(),barRect=bar.getBoundingClientRect()
+   const surface=getComputedStyle(bar,'::before')
+   const curved=CSS.supports('clip-path','shape(from 0 0, line to 100% 100%, close)')
    return {centered:Math.abs(iconRect.left+iconRect.width/2-barRect.left-barRect.width/2)<1,
     floats:iconRect.top<barRect.top,round:getComputedStyle(icon).borderRadius,
-    cutout:getComputedStyle(bar,'::before').maskImage.startsWith('radial-gradient'),border:getComputedStyle(bar,'::before').borderTopWidth}
+    inset:barRect.left>=7&&barRect.right<=innerWidth-7,
+    contour:curved?surface.clipPath.startsWith('shape('):surface.maskImage.startsWith('radial-gradient'),border:surface.borderTopWidth}
   })
-  expect(layout).toEqual({centered:true,floats:true,round:'50%',cutout:true,border:'1px'})
+  expect(layout).toEqual({centered:true,floats:true,round:'50%',inset:true,contour:true,border:'1px'})
   await payments.click();await expect(page.locator('#paymentFanDialog')).toHaveAttribute('data-phase','open')
   const menu=page.getByRole('dialog',{name:'Quick Access'})
   const icons=menu.locator('.payment-fan-icon')
