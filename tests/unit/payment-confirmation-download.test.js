@@ -16,7 +16,7 @@ test('final download guard cancels during feedback delay',async()=>{const source
 test('pending, rejected and withdrawn confirmations never claim approval; missing legacy approval time is explicit',()=>{
  const {context,record}=fixture();record.status='pending';let model=vm.runInContext("savedPaymentConfirmation('payment-1')",context);assert.equal(model.status,'Submitted for review');assert.equal(model.approvedAt,'');assert.equal(model.approved,false);
  record.status='rejected';model=vm.runInContext("savedPaymentConfirmation('payment-1')",context);assert.equal(model.status,'Rejected');assert.equal(model.approvedAt,'');
- record.status='approved';record.reviewedAt=null;model=vm.runInContext("savedPaymentConfirmation('payment-1')",context);assert.equal(model.approvedAt,'Not recorded');assert.notEqual(model.approvedAt,model.submittedAt);
+ record.status='approved';record.reviewedAt=null;model=vm.runInContext("savedPaymentConfirmation('payment-1')",context);assert.equal(model.approvedAt,'');assert.notEqual(model.approvedAt,model.submittedAt);
  record.retractedAt='2026-10-20T00:00:00Z';model=vm.runInContext("savedPaymentConfirmation('payment-1')",context);assert.equal(model.status,'Withdrawn');assert.equal(model.approvedAt,'');
 });
 test('approval reconciles reviewed allocations when they differ from requested totals',()=>{
@@ -29,7 +29,7 @@ test('date-only review fields use the exact saved posting timestamp, with the sa
 });
 
 test('historic approvals without a saved time never invent midnight or reuse the submission timestamp',()=>{
- const {context,record}=fixture();record.reviewedAt='2026-10-19';delete record.postedAt;const model=vm.runInContext("savedPaymentConfirmation('payment-1')",context);assert.equal(model.approvedAt,'Oct 19, 2026 · Time not recorded');assert.notEqual(model.approvedAt,model.submittedAt);
+ const {context,record}=fixture();record.reviewedAt='2026-10-19';delete record.postedAt;const model=vm.runInContext("savedPaymentConfirmation('payment-1')",context);assert.equal(model.approvedAt,'Oct 19, 2026');assert.notEqual(model.approvedAt,model.submittedAt);
 });
 test('a review change during image creation cancels an outdated confirmation download',async()=>{
  const {context,record}=fixture();record.status='pending';context.paymentConfirmationImage=async()=>{record.status='approved';return {}};assert.equal(await context.downloadPaymentConfirmation(record.id),false);assert.equal(context.downloads.length,0);

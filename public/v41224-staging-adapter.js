@@ -28,22 +28,25 @@ const stagingDue=(view=mode)=>{
 };
 const stagingTotal=(view=mode)=>stagingDue(view).reduce((sum,t)=>sum+t.amount,0);
 function paymentConfirmationDate(value,time=false){if(!value)return '';if(time&&/^\d{4}-\d{2}-\d{2}$/.test(String(value)))time=false;const date=new Date(time?value:String(value).slice(0,10)+'T00:00:00');if(!Number.isFinite(date.getTime()))return '';return date.toLocaleString('en-PH',time?{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZone:'Asia/Manila'}:{month:'short',day:'numeric',year:'numeric'});}
-function exactApprovalTimestamp(record){
- return [record.reviewedAt,record.approvedAt,record.postedAt].find(value=>/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(String(value))&&Number.isFinite(Date.parse(value)));
-}
-function paymentConfirmationApprovalDate(record){
- const exact=exactApprovalTimestamp(record);
+function paymentProofEventDate(record,dates){
+ const exact=dates.find(value=>/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(String(value))&&Number.isFinite(Date.parse(value)));
  if(exact)return paymentConfirmationDate(exact,true);
- const date=[record.reviewedAt,record.approvedAt,record.postedAt].map(value=>paymentConfirmationDate(value)).find(Boolean);
+ const date=dates.map(value=>paymentConfirmationDate(value)).find(Boolean);
  const receipt=String(record.receiptTransactionAt||'').replace(' ','T');
  const clock=receipt.match(/T(\d\d:\d\d(?::\d\d)?)/)?.[1]||record.receiptTransactionTime;
  if(clock&&/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(clock)){
   const time=new Date('2000-01-01T'+clock+'+08:00').toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit',...(clock.length===8&&{second:'2-digit'}),timeZone:'Asia/Manila'});
   const transferDate=receipt?paymentConfirmationDate(receipt):'';
-  return [date,transferDate?'Receipt transaction '+transferDate+', '+time:'Receipt transaction time '+time].filter(Boolean).join(' · ');
+  const day=date||transferDate;
+  if(day)return day+' at '+time;
  }
- if(record.receiptScannedAt)return [date,'Receipt time unavailable'].filter(Boolean).join(' · ');
- return date?date+' · Time not recorded':'Not recorded';
+ return date||'';
+}
+function paymentConfirmationApprovalDate(record){
+ return paymentProofEventDate(record,[record.reviewedAt,record.approvedAt,record.postedAt]);
+}
+function paymentConfirmationSubmissionDate(record){
+ return paymentProofEventDate(record,[record.submittedAt]);
 }
 function borrowerProofStatusLabel(proof){
   if(proof.status==='approved'&&!proof.retractedAt){
@@ -55,9 +58,11 @@ function borrowerProofStatusLabel(proof){
   return '';
 }
 function proofSubmissionActivityDetails(proof){
-  const submitted='Submitted on '+htmlSafe(paymentConfirmationDate(proof.submittedAt,true)||'Not recorded');
+ const submission=paymentConfirmationSubmissionDate(proof);
+ const submitted=submission?'Submitted on '+htmlSafe(submission):'';
   if(proof.retractedAt||proof.status!=='approved')return submitted;
-  return submitted+'<br><span>Approved on</span> <span data-approval-receipt="'+htmlSafe(proof.id)+'">'+htmlSafe(paymentConfirmationApprovalDate(proof))+'</span>';
+ const approval=paymentConfirmationApprovalDate(proof);
+ return approval?submitted+(submitted?'<br>':'')+'<span>Approved on</span> <span data-approval-receipt="'+htmlSafe(proof.id)+'">'+htmlSafe(approval)+'</span>':submitted;
 }
 function proofSubmissionActivityRow(proof,icon='▣'){
   const approved=!proof.retractedAt&&proof.status==='approved';
