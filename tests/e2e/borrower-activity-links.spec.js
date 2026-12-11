@@ -253,17 +253,19 @@ test('dashboard groups recent activity into independently expandable months',asy
  await november.locator('[data-approval-receipt]').scrollIntoViewIfNeeded()
  await expect(november.locator('[data-approval-receipt]')).toContainText(/Receipt transaction Nov 1, 2026, 1:45:00\s*PM/)
  const whatsNew=page.locator('#borrowerWhatsNew')
- await expect(whatsNew.locator('article:not([hidden]) h3')).toHaveText('Paid Dues and payment history')
- await whatsNew.getByRole('button',{name:'Next update'}).click()
- await expect(whatsNew.locator('article:not([hidden]) h3')).toHaveText('Q.Access menu sheet')
+ const activeClip=whatsNew.locator('[data-position="active"] h3')
+ await expect(activeClip).toHaveText('Paid Dues and payment history')
+ await expect(whatsNew.getByRole('button',{name:/Next update|Previous update|Pause rotation/})).toHaveCount(0)
+ await whatsNew.getByRole('region').press('ArrowRight')
+ await expect(activeClip).toHaveText('Q.Access menu sheet')
  await whatsNew.evaluate(target=>{
   const event=(type,x)=>Object.assign(new Event(type,{bubbles:true}),{touches:[{clientX:x,clientY:120}],changedTouches:[{clientX:x,clientY:120}]})
   target.dispatchEvent(event('touchstart',50))
   target.dispatchEvent(event('touchend',180))
   document.activeElement?.blur()
  })
- await expect(whatsNew.locator('article:not([hidden]) h3')).toHaveText('Paid Dues and payment history')
- await expect(whatsNew.locator('article:not([hidden]) h3')).toHaveText('Q.Access menu sheet',{timeout:8000})
+ await expect(activeClip).toHaveText('Paid Dues and payment history')
+ await expect(activeClip).toHaveText('Q.Access menu sheet',{timeout:8000})
  await page.evaluate(()=>go('about'))
  await expect(page.locator('.about-document video')).toHaveAttribute('poster',/loanledger-overview/)
 })
@@ -525,6 +527,23 @@ test('saved proof and confirmation offer in-app viewing and explicit downloads',
   expect(download.suggestedFilename()).toBe(filename)
  }
  expect(downloads).toHaveLength(2)
+})
+
+test('current and next balance cards show settled for zero and negative amounts',async({page})=>{
+ await fixture(page)
+ for(const [mode,amount] of [[0,0],[1,-150],[0,25],[1,25]]){
+  await page.evaluate(({scope,total})=>{
+   if(page==='balance')goBack()
+   stagingData.overrides=[{dueDates:['2099-01-01'],nextDueDates:['2099-01-02']}]
+   stagingData.transactions=[{id:'balance-test',description:'Sample balance',status:'unpaid',dueDate:scope?'2099-01-02':'2099-01-01',amount:total}]
+   go('dashboard')
+   setmode(scope)
+  },{scope:mode,total:amount})
+  const label=amount<=0?'SETTLED':mode?'UPCOMING':'ON-SCHEDULE'
+  await expect(page.locator('#balance .balance-status-badge').first()).toHaveText(label)
+  await page.evaluate(()=>go('balance'))
+  await expect(page.locator('.detail-balance-status')).toHaveText(label)
+ }
 })
 
 test('balance-card artwork follows the selected scope and respects reduced motion',async({page})=>{

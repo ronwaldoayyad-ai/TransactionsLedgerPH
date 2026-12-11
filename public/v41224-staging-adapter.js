@@ -197,39 +197,39 @@ const borrowerReleaseClips=[
  {title:'My Invoices and statements',file:'/assets/updates/loanledger-invoices.mp4',poster:'/assets/updates/loanledger-invoices.jpg'},
  {title:'History by month',file:'/assets/updates/loanledger-history.mp4',poster:'/assets/updates/loanledger-history.jpg'},
 ];
-let releaseClip=0,releaseCarouselTimer,releaseCarouselPaused=false;
+let releaseClip=0,releaseCarouselTimer;
 function releaseVideoHTML(){
  return '<video class="borrower-release-video" controls playsinline preload="none" poster="'+aboutVideoPoster+'" aria-label="LoanLedger PH app overview"><source src="'+aboutVideo+'" type="video/mp4"></video>';
 }
 function releaseClipHTML(index){
  const clip=borrowerReleaseClips[index];
- return '<article class="release-clip" data-release-clip="'+index+'"'+(index===releaseClip?'':' hidden')+'><h3>'+clip.title+'</h3><video class="borrower-release-video" controls playsinline preload="none" poster="'+clip.poster+'" aria-label="'+clip.title+'"><source src="'+clip.file+'" type="video/mp4"></video></article>';
+ const position=releaseClipPosition(index);
+ return '<article class="release-clip" data-release-clip="'+index+'" data-position="'+position+'"'+(position==='active'?'':' inert')+'><h3>'+clip.title+'</h3><video class="borrower-release-video" controls playsinline preload="none" poster="'+clip.poster+'" aria-label="'+clip.title+'"><source src="'+clip.file+'" type="video/mp4"></video></article>';
 }
-quickAccessSectionHTML=()=>'<section class="section" id="borrowerWhatsNew"><div class="sectiontitle"><h2>What’s New</h2></div><div class="glass pad release-carousel" aria-label="What’s New videos">'+borrowerReleaseClips.map((_,index)=>releaseClipHTML(index)).join('')+'<div class="release-controls"><button type="button" class="secondary" aria-label="Previous update" onclick="switchReleaseClip(-1)">‹</button><span id="releasePosition">'+(releaseClip+1)+' / '+borrowerReleaseClips.length+'</span><button type="button" class="secondary" aria-label="Next update" onclick="switchReleaseClip(1)">›</button><button type="button" id="releaseRotation" class="link" aria-pressed="'+releaseCarouselPaused+'" onclick="toggleReleaseRotation(this)">'+(releaseCarouselPaused?'Resume rotation':'Pause rotation')+'</button></div></div></section>';
+function releaseClipPosition(index){
+ const offset=(index-releaseClip+borrowerReleaseClips.length)%borrowerReleaseClips.length;
+ return offset===0?'active':offset===1?'next':offset===borrowerReleaseClips.length-1?'previous':'back';
+}
+quickAccessSectionHTML=()=>'<section class="section" id="borrowerWhatsNew"><div class="sectiontitle"><h2>What’s New</h2></div><div class="release-carousel" role="region" tabindex="0" aria-label="What’s New videos. Swipe or use arrow keys to switch." onkeydown="if(event.target===this && [\'ArrowLeft\',\'ArrowRight\'].includes(event.key)){event.preventDefault();switchReleaseClip(event.key===\'ArrowLeft\'?-1:1)}">'+borrowerReleaseClips.map((_,index)=>releaseClipHTML(index)).join('')+'</div></section>';
 function switchReleaseClip(direction){
  const host=$('#borrowerWhatsNew');
  if(!host)return;
  releaseClip=(releaseClip+direction+borrowerReleaseClips.length)%borrowerReleaseClips.length;
  host.querySelectorAll('[data-release-clip]').forEach(clip=>{
-  clip.hidden=Number(clip.dataset.releaseClip)!==releaseClip;
-  if(clip.hidden)clip.querySelector('video').pause();
+  const position=releaseClipPosition(Number(clip.dataset.releaseClip));
+  clip.dataset.position=position;
+  clip.inert=position!=='active';
+  if(clip.inert)clip.querySelector('video').pause();
  });
- $('#releasePosition').textContent=(releaseClip+1)+' / '+borrowerReleaseClips.length;
  scheduleReleaseClip(host);
-}
-function toggleReleaseRotation(button){
- releaseCarouselPaused=!releaseCarouselPaused;
- button.setAttribute('aria-pressed',String(releaseCarouselPaused));
- button.textContent=releaseCarouselPaused?'Resume rotation':'Pause rotation';
- scheduleReleaseClip($('#borrowerWhatsNew'));
 }
 function scheduleReleaseClip(host){
  clearTimeout(releaseCarouselTimer);
- if(!host||releaseCarouselPaused||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ if(!host)return;
  releaseCarouselTimer=setTimeout(()=>{
   if(!host.isConnected)return;
-  const video=host.querySelector('[data-release-clip]:not([hidden]) video');
-  if(document.hidden||host.contains(document.activeElement)||video&&!video.paused){scheduleReleaseClip(host);return;}
+  const video=host.querySelector('[data-position="active"] video');
+  if(document.hidden||document.activeElement===video||video&&!video.paused){scheduleReleaseClip(host);return;}
   switchReleaseClip(1);
  },5000);
 }
@@ -240,7 +240,6 @@ aboutScreen=()=>aboutBeforeReleaseVideo().replace('<div class="about-version">',
 window.addEventListener('loanledger-screen-rendered',()=>{
  const host=$('#borrowerWhatsNew');scheduleReleaseClip(host);
  if(!host)return;
- $('#releaseRotation').hidden=matchMedia('(prefers-reduced-motion: reduce)').matches;
  let start;
  host.addEventListener('touchstart',event=>{const touch=event.touches[0];start=event.touches.length===1?{x:touch.clientX,y:touch.clientY}:null;},{passive:true});
  host.addEventListener('touchend',event=>{
