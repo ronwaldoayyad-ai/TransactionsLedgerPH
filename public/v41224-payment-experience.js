@@ -35,8 +35,8 @@ function paidValidationMessage(id){
  return '<span class="paid-proof-field-error" id="'+id+'Error" aria-live="polite" hidden></span>';
 }
 
-function openBalancePayment(){
- const owner=stagingData?.user?.id,items=new Set(stagingBalanceRows().map(row=>row.id));
+function openBalancePayment(rows=stagingBalanceRows()){
+ const owner=stagingData?.user?.id,items=new Set(rows.map(row=>row.id));
  go('payment');
  requestAnimationFrame(()=>{
   if(page!=='payment'||owner!==stagingData?.user?.id||!$('#currentProofPanel'))return;

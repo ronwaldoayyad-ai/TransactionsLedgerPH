@@ -966,6 +966,40 @@ test('balance proof entry preselects current or next items and still requires co
  }
 })
 
+test('Dashboard proof action uses only the displayed balance items', async ({page})=>{
+ await fixture(page)
+ await page.evaluate(()=>{
+  const seed=stagingData.transactions[0]
+  stagingData={...stagingData,transactions:[
+   {...seed,id:'dashboard-current',description:'Dashboard current due',status:'unpaid',dueDate:'2026-11-25'},
+   {...seed,id:'dashboard-next',description:'Dashboard next due',status:'unpaid',dueDate:'2026-12-10'},
+  ],overrides:[{dueDates:['2026-11-25'],nextDueDates:['2026-12-10']}]}
+  mode=1;render()
+ })
+ const breakdown=page.locator('section').filter({has:page.getByRole('heading',{name:'Transactions Detailed Breakdown',exact:true})})
+ await breakdown.getByRole('button',{name:'Attach Proof of Payment'}).click()
+ await expect(page.locator('#paymentSelectedDate')).toHaveText('Dec 10, 2026')
+ await expect(page.getByRole('checkbox',{name:'Select Dashboard next due'})).toBeChecked()
+ await expect(page.getByRole('checkbox',{name:'Select Dashboard current due'})).toHaveCount(0)
+ await expect(page.locator('#allocationConfirm')).not.toBeChecked()
+})
+
+test('Transactions switches between all three transaction types with one active panel', async ({page})=>{
+ await page.setViewportSize({width:320,height:740})
+ await fixture(page)
+ await page.evaluate(()=>go('transactions'))
+ const types=page.getByRole('tablist',{name:'Transaction types'})
+ await expect(types.getByRole('tab')).toHaveText(['Cash Loan','Retail Installments','Straight Transactions'])
+ const cash=types.getByRole('tab',{name:'Cash Loan'})
+ await expect(cash).toHaveAttribute('aria-selected','true')
+ await cash.press('ArrowRight')
+ await expect(types.getByRole('tab',{name:'Retail Installments'})).toHaveAttribute('aria-selected','true')
+ await types.getByRole('tab',{name:'Straight Transactions'}).click()
+ await expect(page.getByRole('tabpanel',{name:'Straight Transactions'})).toBeVisible()
+ await expect(page.getByRole('tabpanel',{name:'Retail Installments'})).toHaveCount(0)
+ await expect(page.getByRole('tablist',{name:'Transaction activity'})).toBeVisible()
+})
+
 test('Dashboard payment cards use shared artwork, switch views and move transfer accounts',async({page})=>{
  await page.setViewportSize({width:390,height:740})
  await fixture(page)

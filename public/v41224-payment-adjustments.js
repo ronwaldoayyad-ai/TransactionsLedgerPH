@@ -1,5 +1,5 @@
 // Saved cash postings only. Never insert these display rows into debt or credit totals.
-function paymentAdjustmentSection(rows,{search='',sort='Newest',filter='All',language='English',paginate=false}={}){
+function paymentAdjustmentSection(rows,{search='',sort='Newest',filter='All',language='English',paginate=false,showHeading=true}={}){
  if(!['All','Payments'].includes(filter))return '';
  const fil=language==='Filipino',q=search.trim().toLowerCase();
  const title=row=>(row.kind==='overpayment'?(fil?'Sobrang bayad para sa ':'Overpayment for '):(fil?'Bahagyang bayad para sa ':'Partial Payment for '))+(row.dueDates.length?row.dueDates.map(stagingDate).join(' · '):(fil?'walang nakatalagang takdang bayaran':'unallocated credit'));
@@ -19,7 +19,7 @@ function paymentAdjustmentSection(rows,{search='',sort='Newest',filter='All',lan
   }).join('');
  };
  const renderRow=r=>'<article class="credit-entry'+(r.status==='reversed'?' is-reversed':'')+'" data-payment-adjustment-id="'+htmlSafe(r.id)+'"><header><strong>'+htmlSafe(title(r))+'</strong><b>−'+cash(Math.abs(r.amount))+'</b></header><p class="credit-entry-meta">'+htmlSafe(stagingDate(r.date))+(r.status==='reversed'?' · '+(fil?'Binawi':'Reversed'):'')+(r.reference?' · '+htmlSafe(displayRecordReference(r.reference)):'')+'</p><details><summary>'+(fil?'Detalye ng paglalapat':'Allocation breakdown')+'</summary>'+renderTotals(r)+'<ul>'+r.allocations.map(a=>'<li><strong>'+htmlSafe(a.description)+'</strong>'+(a.dueDate?'<small>'+htmlSafe(stagingDate(a.dueDate))+'</small>':'')+'<dl><dt>'+(fil?'Balanse bago':'Balance before')+'</dt><dd>'+cash(a.beforeBalance)+'</dd><dt>'+(fil?'Inilapat':'Applied')+'</dt><dd>'+cash(a.amount)+'</dd><dt>'+(fil?'Natitirang balanse':'Balance after')+'</dt><dd>'+cash(a.afterBalance)+'</dd></dl></li>').join('')+'</ul></details>'+(r.note?'<p class="credit-entry-note">'+htmlSafe(r.note)+'</p>':'')+'</article>';
- return '<section class="section borrower-payment-adjustments borrower-credit-activity" data-no-translate aria-label="Payment breakdown"><div class="sectiontitle"><h2>'+(fil?'Detalye ng mga bayad':'Payment breakdown')+'</h2></div><p class="muted">'+(fil?'Mula sa naitalang bayad. Kasama na ang mga halagang ito sa iyong balanse.':'From saved postings. These amounts are already reflected in your balance.')+'</p>'+(paginate?pagedBorrowerRows('history-adjustments',items,renderRow):items.map(renderRow).join(''))+'</section>';
+ return '<section class="section borrower-payment-adjustments borrower-credit-activity" data-no-translate aria-label="Payment breakdown">'+(showHeading?'<div class="sectiontitle"><h2>'+(fil?'Detalye ng mga bayad':'Payment breakdown')+'</h2></div>':'')+'<p class="muted">'+(fil?'Mula sa naitalang bayad. Kasama na ang mga halagang ito sa iyong balanse.':'From saved postings. These amounts are already reflected in your balance.')+'</p>'+(paginate?pagedBorrowerRows('history-adjustments',items,renderRow):items.map(renderRow).join(''))+'</section>';
 }
 const transactionActivityTabs = [
  {id:'payments', label:'Payment Breakdown', labelFil:'Detalye ng mga bayad', empty:'No payment breakdown entries to show.', emptyFil:'Walang detalye ng mga bayad na maipapakita.', source:'paymentAdjustments', render:paymentAdjustmentSection},
@@ -34,7 +34,7 @@ function borrowerTransactionActivity(){
   const active=index===activeTransactionActivity;
   return '<button type="button" id="transaction-activity-'+tab.id+'" role="tab" aria-selected="'+active+'" aria-controls="transaction-activity-panel-'+tab.id+'" tabindex="'+(active?0:-1)+'" data-transaction-activity-tab="'+index+'">'+(filipino?tab.labelFil:tab.label)+'</button>';
  }).join('');
- const options={search:txSearch,sort:txSort,language:preferredLanguage};
+ const options={search:txSearch,sort:txSort,language:preferredLanguage,showHeading:false};
  const panels=transactionActivityTabs.map(tab=>{
   const active=tab===selected;
   return '<div id="transaction-activity-panel-'+tab.id+'" role="tabpanel" aria-labelledby="transaction-activity-'+tab.id+'"'+(active?' tabindex="0"':' hidden')+'>'+

@@ -27,7 +27,7 @@
 
 .borrower-transaction-activity{min-width:0;margin:0 0 16px}
 .borrower-transaction-activity-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:2px 6px 6px;border-radius:16px 16px 4px 4px;background:#fff}
-.borrower-transaction-activity-tabs button{appearance:none;display:grid;place-items:center;position:relative;min-width:0;min-height:52px;padding:8px 4px 13px;border:0;background:transparent;color:#35465f;cursor:pointer;font:inherit;font-size:clamp(12px,3.4vw,15px);font-weight:700;line-height:1.25;text-align:center}
+.borrower-transaction-activity-tabs button{appearance:none;display:grid;place-items:center;position:relative;min-width:0;min-height:52px;padding:8px 4px 13px;border:0;background:transparent;color:#35465f;cursor:pointer;font:inherit;font-size:.73rem;font-weight:700;line-height:1.25;text-align:center}
 .borrower-transaction-activity-tabs button::after{content:"";position:absolute;inset:auto 0 0;height:4px;background:#dbe4eb}
 .borrower-transaction-activity-tabs button:first-child::after{border-radius:4px 0 0 4px}
 .borrower-transaction-activity-tabs button:last-child::after{border-radius:0 4px 4px 0}
