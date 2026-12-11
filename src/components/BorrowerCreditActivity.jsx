@@ -1,3 +1,4 @@
+import { displayRecordReference } from '../lib/displayRecordReference.js'
 import {useMemo} from 'react'
 import {useApp} from '../context/AppContext'
 import {buildCreditActivity} from '../lib/paymentReadModel'
@@ -13,7 +14,7 @@ export default function BorrowerCreditActivity(){
     <p className="text-sm text-slate-600">Credit applied to your dues. These entries use existing credit, not new cash payments.</p>
     {rows.map(row=><article key={row.id} className={`rounded-xl border p-4 text-sm ${row.status==='applied'?'border-emerald-200 bg-emerald-50/60':'border-slate-200 bg-slate-50'}`}>
       <div className="flex flex-wrap justify-between gap-2"><strong>{row.status==='reversal'?'Credit application reversed':'Account credit applied'}</strong><strong className={row.status==='applied'?'text-emerald-800':'text-slate-600'}>{formatPeso(row.creditUsed)}</strong></div>
-      <p className="mt-1 text-xs text-slate-600">{formatDate(row.date)}{row.status==='reversed'?' · Reversed':''}{row.reference?' · '+row.reference:''}</p>
+      <p className="mt-1 text-xs text-slate-600">{formatDate(row.date)}{row.status==='reversed'?' · Reversed':''}{row.reference?' · '+displayRecordReference(row.reference):''}</p>
       {row.cashIncluded>0&&<p className="mt-2">Cash included in this posting: {formatPeso(row.cashIncluded)} · Total applied: {formatPeso(row.totalApplied)}</p>}
       <details className="mt-3"><summary className="cursor-pointer font-medium">Allocation breakdown ({row.allocations.length})</summary>
         <ul className="mt-2 space-y-3">{row.allocations.map((a,i)=><li key={i} className="rounded-lg bg-white/70 p-3">

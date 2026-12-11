@@ -11,7 +11,7 @@ async function downloadPaymentConfirmation(id){
  try{
   const model=savedPaymentConfirmation(id,owner);
   const unchanged=()=>isCurrent()&&JSON.stringify(savedPaymentConfirmation(id,owner))===JSON.stringify(model);
-  const filename='Payment-submission-'+(model.receipt||model.id).replace(/[^a-z0-9_-]/gi,'-').slice(0,90)+'.png';
+  const filename='Payment-submission-'+(model.receipt||displayRecordReference(model.id,'PAY')).replace(/[^a-z0-9_-]/gi,'-').slice(0,90)+'.png';
   return await downloadAppFile(async()=>{
    if(!unchanged())throw Error('This submission confirmation changed. Please download it again.');
    const image=await paymentConfirmationImage(model);

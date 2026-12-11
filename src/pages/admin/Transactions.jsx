@@ -1,3 +1,4 @@
+import { displayRecordReference } from '../../lib/displayRecordReference.js'
 import ReceiptTimeBackfill from '../../components/ReceiptTimeBackfill'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../../context/AppContext'
@@ -1103,7 +1104,7 @@ export default function Transactions() {
       <Modal open={!!archiveReview} title="Review records to archive" onClose={()=>{if(!archiveBusy)setArchiveReview(null)}} footer={<><Button disabled={archiveBusy} variant="secondary" onClick={()=>setArchiveReview(null)}>Cancel</Button><Button disabled={archiveBusy||!archiveReview?.length||!!archiveError} onClick={confirmArchive}>{archiveBusy?'Archiving…':`Archive ${archiveReview?.length||0} records`}</Button></>}>
         <p className="mb-3 text-sm text-slate-600">These records will be hidden from the active ledger and borrower balances. They can be restored from Reports &amp; Logs → Archives. This does not reverse a recorded payment.</p>
         {archiveError&&<p role="alert" className="mb-3 text-sm text-red-600">{archiveError}</p>}
-        <ul className="divide-y divide-slate-100">{archiveReview?.map(row=><li key={row.id} className="py-2 text-sm"><strong>{nameOf(row.userId)}</strong><p>{row.description}</p><p className="text-xs text-slate-500">{row.id} · {formatPeso(row.amount)} · Due {formatDate(row.dueDate)}</p></li>)}</ul>
+        <ul className="divide-y divide-slate-100">{archiveReview?.map(row=><li key={row.id} className="py-2 text-sm"><strong>{nameOf(row.userId)}</strong><p>{row.description}</p><p className="text-xs text-slate-500">{displayRecordReference(row.id, 'TXN')} · {formatPeso(row.amount)} · Due {formatDate(row.dueDate)}</p></li>)}</ul>
       </Modal>
     </>
   )

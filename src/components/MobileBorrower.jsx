@@ -1,3 +1,4 @@
+import { displayRecordReference } from '../lib/displayRecordReference.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
@@ -49,7 +50,7 @@ function LoanCards({ loans, rows, hideSettled = false }) {
     const schedule = rows.filter(t => t.loanId === l.id)
     const paid = schedule.filter(t => t.status === 'paid').length
     const total = schedule.length
-    return <Link className="mb-loan" key={l.id} to={`/portal/loans/${encodeURIComponent(l.id)}`}><span><b>{l.label}</b><small>{l.id} · {formatDate(l.txnDate)}</small></span><strong>{formatPeso(l.principal)}</strong><div className="mb-progress"><i style={{width:`${total ? paid/total*100 : 0}%`}} /></div><small>{paid} of {total} installments paid · View schedule →</small></Link>
+    return <Link className="mb-loan" key={l.id} to={`/portal/loans/${encodeURIComponent(l.id)}`}><span><b>{l.label}</b><small>{displayRecordReference(l.id, 'LOAN')} · {formatDate(l.txnDate)}</small></span><strong>{formatPeso(l.principal)}</strong><div className="mb-progress"><i style={{width:`${total ? paid/total*100 : 0}%`}} /></div><small>{paid} of {total} installments paid · View schedule →</small></Link>
   })}{shown<visible.length && <button className="mb-link" onClick={() => setShown(n => n+20)}>Show more loans</button>}</>
 }
 

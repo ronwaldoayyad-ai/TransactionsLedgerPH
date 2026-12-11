@@ -1,3 +1,4 @@
+import { displayRecordReference } from '../../lib/displayRecordReference.js'
 import { debugError } from "../../lib/debugLog"
 import { useMemo, useState } from 'react'
 import { useApp } from '../../context/AppContext'
@@ -180,7 +181,7 @@ export default function PaymentLogs() {
       if (statusSel.size > 0 && !statusSel.has(l.allocStatus)) return false
       if (q) {
         const name = users.find((u) => u.id === l.userId)?.name ?? l.userId
-        const hay = [name, l.reference, l.subject, l.method, l.allocStatus, l.txnDate,
+        const hay = [name, l.reference, displayRecordReference(l.reference), l.subject, l.method, l.allocStatus, l.txnDate,
           l.dueDate, l.amountOwed, l.fundsApplied, l.remainingBalance]
           .map((v) => String(v ?? ''))
           .join(' ')
@@ -234,7 +235,7 @@ export default function PaymentLogs() {
         <CardHeader title="Posted payments & account credit" subtitle={`Net cash in shown entries: ${formatPeso(shownCash)} · ${postedRows.length} accounting entries`}/>
         <p className="px-5 pb-3 text-xs text-slate-500">Cash received, amounts applied to dues and credit changes are shown separately. Reversals retain the original entry. Receipt balances are snapshots and are not added together.</p>
         {postedRows.length===0?<EmptyState title="No reviewed postings" body="Approved allocations, credit applications and reversals will appear here."/>:<div className="divide-y divide-slate-100">{postedPag.pageItems.map(l=>{const posting=postingFor(l),figures=postingFigures(posting),reversed=reversedIds.has(posting.id);return <article key={l.id} className={'px-5 py-4 '+(!posting.reversal_of&&!reversed?'bg-emerald-50/50':'')}>
-          <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><p className="font-medium text-slate-900">{nameOf(l.userId)}</p><p className="mt-1 break-all text-xs text-slate-500">{formatDate(l.txnDate)} · {l.reference}</p></div><span className={`rounded-full px-2 py-1 text-xs font-semibold ${posting.reversal_of||reversed?'bg-slate-100 text-slate-600':'bg-blue-50 text-blue-700'}`}>{posting.reversal_of?'Reversal':reversed?'Reversed':posting.cash_amount>0?'Payment posted':'Credit applied'}</span></div>
+          <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><p className="font-medium text-slate-900">{nameOf(l.userId)}</p><p className="mt-1 break-all text-xs text-slate-500">{formatDate(l.txnDate)} · {displayRecordReference(l.reference)}</p></div><span className={`rounded-full px-2 py-1 text-xs font-semibold ${posting.reversal_of||reversed?'bg-slate-100 text-slate-600':'bg-blue-50 text-blue-700'}`}>{posting.reversal_of?'Reversal':reversed?'Reversed':posting.cash_amount>0?'Payment posted':'Credit applied'}</span></div>
           <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 rounded-xl bg-slate-50 p-3 text-sm"><dt>Cash received</dt><dd className="text-right font-mono">{formatPeso(figures.cash)}</dd><dt>Applied to dues</dt><dd className="text-right font-mono">{formatPeso(figures.allocated)}</dd><dt>Credit change</dt><dd className="text-right font-mono">{formatPeso(figures.creditChange)}</dd></dl>
           {posting.note&&<p className="mt-2 break-words text-xs text-slate-600">{posting.note}</p>}
           {canReverse(posting)&&<div className="mt-3 flex justify-end"><Button variant="danger" onClick={()=>openReversal(posting)}>Review reversal</Button></div>}
@@ -300,7 +301,7 @@ export default function PaymentLogs() {
                       <p className="mt-0.5 text-[11px] leading-snug text-slate-500">
                         {formatDate(l.txnDate)}
                         {l.method ? ` · ${l.method}` : ''}
-                        {l.reference ? ` · Ref ${l.reference}` : ''}
+                        {l.reference ? ` · Ref ${displayRecordReference(l.reference)}` : ''}
                       </p>
                     </div>
                     <Badge status={allocBadge[l.allocStatus] ?? 'upcoming'}>{l.allocStatus}</Badge>
@@ -377,7 +378,7 @@ export default function PaymentLogs() {
                     >
                       <td className="px-3 py-2 whitespace-nowrap">{formatDate(l.txnDate)}</td>
                       <td className="px-3 py-2 whitespace-nowrap">{nameOf(l.userId)}</td>
-                      <td className="px-3 py-2">{l.reference || '—'}</td>
+                      <td className="px-3 py-2">{displayRecordReference(l.reference) || '—'}</td>
                       <td className="px-3 py-2">
                         {isCarry && <Icon name="list" className="mr-1 inline h-3.5 w-3.5 align-text-bottom" />}
                         {l.subject}
