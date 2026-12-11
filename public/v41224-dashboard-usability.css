@@ -11,12 +11,16 @@
 .quick-access-navigation button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.quick-access-section .quickgrid{scroll-behavior:auto}}
 
-.release-carousel{touch-action:pan-y pinch-zoom}
-.release-clip[hidden]{display:none}
-.release-clip h3{margin:0 0 10px}
+.release-carousel{display:grid;perspective:850px;isolation:isolate;overflow:hidden;padding:8px 7% 18px;touch-action:pan-y pinch-zoom}
+.release-clip{grid-area:1/1;min-width:0;padding:12px;border:1px solid var(--line);border-radius:22px;background:var(--surface,#fff);transition:transform .45s ease,opacity .35s ease}
+.release-clip[data-position=active]{z-index:2;box-shadow:0 7px 20px #1029452b}
+.release-clip[data-position=previous]{transform:translate3d(-20%,0,-70px) rotateY(24deg)}
+.release-clip[data-position=next]{transform:translate3d(20%,0,-70px) rotateY(-24deg)}
+.release-clip[data-position=back]{transform:translateZ(-130px);opacity:0}
+.release-clip[inert]{pointer-events:none}
+.release-clip h3{margin:0 0 10px;font-size:clamp(.9rem,3.4vw,1.2rem)}
+.balance-status-badge.settled,.detail-balance-status.settled{background:#dcf5e9;color:#126048}
+.balance-status-badge.settled i,.detail-balance-status.settled i{background:currentColor}
 .borrower-release-video{display:block;width:100%;aspect-ratio:16/9;border-radius:16px;background:#0d1935;object-fit:contain}
 .about-document .borrower-release-video{margin:14px 0}
-.release-controls{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:10px}
-.release-controls button{min-width:44px;min-height:44px;font-size:1.35rem}
-.release-controls #releaseRotation{font-size:.8rem;min-width:0}
-.release-controls #releaseRotation[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.release-clip{transition:none}}

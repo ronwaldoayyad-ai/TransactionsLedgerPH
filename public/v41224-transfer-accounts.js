@@ -11,6 +11,7 @@ const transferIcon=name=>({arrow:'<path d="M7 17 17 7M7 7h10v10"/>',copy:'<rect 
 const transferSvg=name=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+transferIcon(name)+'</svg>';
 function transferPayByDate(view=mode){return stagingDue(view).filter(t=>Number(t.amount)>0&&/^\d{4}-\d{2}-\d{2}$/.test(t.dueDate)).map(t=>t.dueDate).sort().reverse()[0]||null;}
 function dashboardBalanceStatus(view=mode){
+ if(Math.round(stagingTotal(view)*100)<=0)return {key:'settled',label:'SETTLED',description:'There is no outstanding amount for this balance.'};
  const today=accountDayKey(new Date()),charges=stagingDue(view).filter(row=>{
   if(!stagingOwed(row)||Number(row.amount)<=0||!Number.isFinite(Number(row.amount))||!/^\d{4}-\d{2}-\d{2}$/.test(row.dueDate||''))return false;
   const timestamp=Date.parse(row.dueDate+'T00:00:00Z');return Number.isFinite(timestamp)&&new Date(timestamp).toISOString().slice(0,10)===row.dueDate;

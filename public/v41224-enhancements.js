@@ -55,13 +55,14 @@ transactionBreakdownItems=()=>(page==='balance'?stagingBalanceRows():stagingDue(
 // Match the dashboard's documented Manila-calendar balance status rules.
 function detailBalanceMeta(rows,scope,today=accountDayKey(new Date())){
  const dates=[...new Set(rows.filter(t=>stagingOwed(t)&&Number(t.amount)>0).map(t=>t.dueDate).filter(d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d))].sort();
- const status=dates.some(d=>d<today)?'past':scope===0?'scheduled':dates.length?'upcoming':'';
+ const total=rows.reduce((sum,row)=>sum+Number(row.amount),0);
+ const status=Math.round(total*100)<=0?'settled':dates.some(d=>d<today)?'past':scope===0?'scheduled':dates.length?'upcoming':'';
  const due=dates.filter(d=>d>=today)[0]||dates[dates.length-1];
  return {status,due};
 }
 function detailBalanceHeading(label,rows,scope){
  if(scope==='all')return '<div class="label">'+label+'</div>';
- const {status}=detailBalanceMeta(rows,scope),names={past:'PAST DUE',scheduled:'ON-SCHEDULE',upcoming:'UPCOMING'};
+ const {status}=detailBalanceMeta(rows,scope),names={past:'PAST DUE',scheduled:'ON-SCHEDULE',upcoming:'UPCOMING',settled:'SETTLED'};
  return '<div class="detail-balance-heading"><div class="balance-eyebrow">'+label.toUpperCase()+'</div>'+(status?'<span class="detail-balance-status '+status+'"><i aria-hidden="true"></i>'+names[status]+'</span>':'')+'</div>';
 }
 function detailBalanceDate(rows,scope){
