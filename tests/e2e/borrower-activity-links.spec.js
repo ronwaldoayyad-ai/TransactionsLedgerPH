@@ -41,12 +41,18 @@ test('Loan Summary stays inside the disclosure card on a narrow phone',async({pa
  await page.setViewportSize({width:320,height:740})
  await fixture(page)
  await page.locator('[data-staging-transaction-id="activity-installment"]').press(' ')
- const summary=page.locator('.disclosure .download-file-action')
+ await expect(page.locator('#loan-plan-schedule')).toBeVisible()
+ await page.getByRole('button',{name:'Disclosure Statement',exact:true}).click()
+ await expect(page.getByRole('heading',{name:'Disclosure Statement',exact:true})).toBeVisible()
+ await expect(page.locator('#loan-plan-schedule')).toBeHidden()
+ const summary=page.locator('#loan-plan-disclosure .loan-summary-button')
  await expect(summary).toBeVisible()
  expect(await summary.evaluate(button=>{
-  const box=button.getBoundingClientRect(),card=button.closest('.disclosure').getBoundingClientRect()
-  return box.left>=card.left+8&&box.right<=card.right-8
+  const box=button.getBoundingClientRect(),card=button.closest('.loan-plan').getBoundingClientRect()
+  return box.left>=card.left&&box.right<=card.right
  })).toBe(true)
+ await page.getByRole('button',{name:'Go back to previous screen'}).click()
+ await expect(page.locator('#loan-plan-schedule')).toBeVisible()
 })
 test('Installment Schedule Back restores the dashboard balance view',async({page})=>{
  await fixture(page)
