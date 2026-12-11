@@ -50,8 +50,6 @@ function paymentConfirmationSubmissionDate(record){
 }
 function borrowerProofStatusLabel(proof){
   if(proof.status==='approved'&&!proof.retractedAt){
-    if(proof.approvalSource==='automatic')return 'Auto-approved';
-    if(proof.approvalSource==='lender')return 'Approved by lender';
     return 'Approved';
   }
   if(proof.status==='pending'&&proof.manualReviewReason&&!proof.retractedAt)return 'Pending manual review';
