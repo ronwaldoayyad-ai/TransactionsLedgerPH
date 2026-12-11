@@ -99,7 +99,7 @@ test('Installment Schedule Back restores the dashboard balance view',async({page
   await expect(page.locator('#app.dashboard-view')).toBeVisible()
  }
 })
-test('the borrower navigation underlines the selected tab',async({page})=>{
+test('the borrower navigation moves the glass pill and glowing dot to the selected tab',async({page})=>{
  await page.setViewportSize({width:390,height:844})
  await fixture(page)
  const dashboard=page.locator('#nav button[data-page="dashboard"]')
@@ -108,7 +108,10 @@ test('the borrower navigation underlines the selected tab',async({page})=>{
  await history.click()
  await expect(history).toHaveAttribute('aria-current','page')
  await expect(dashboard).not.toHaveAttribute('aria-current','page')
- expect(await history.evaluate(button=>getComputedStyle(button,'::after').height)).toBe('3px')
+ expect(await history.evaluate(button=>getComputedStyle(button,'::after').height)).toBe('5px')
+ const nav=page.locator('#nav')
+ await expect.poll(()=>nav.evaluate(bar=>getComputedStyle(bar).getPropertyValue('--active-nav-slot').trim())).toBe('3')
+ expect(await nav.evaluate(bar=>getComputedStyle(bar,'::after').transitionProperty)).toContain('transform')
 })
 
 test('Quick Access replaces the orb and opens all three existing shortcuts',async({page})=>{
@@ -143,11 +146,14 @@ test('Quick Access opens a bottom sheet above a bordered nav across phone sizes'
   const layout=await payments.evaluate(button=>{
    const icon=button.querySelector('.ni'),bar=button.closest('#nav')
    const iconRect=icon.getBoundingClientRect(),barRect=bar.getBoundingClientRect()
+   const surface=getComputedStyle(bar,'::before')
+   const curved=CSS.supports('clip-path','shape(from 0 0, line to 100% 100%, close)')
    return {centered:Math.abs(iconRect.left+iconRect.width/2-barRect.left-barRect.width/2)<1,
     floats:iconRect.top<barRect.top,round:getComputedStyle(icon).borderRadius,
-    cutout:getComputedStyle(bar,'::before').maskImage.startsWith('radial-gradient'),border:getComputedStyle(bar,'::before').borderTopWidth}
+    inset:barRect.left>=7&&barRect.right<=innerWidth-7,
+    contour:curved?surface.clipPath.startsWith('shape('):surface.maskImage.startsWith('radial-gradient'),border:surface.borderTopWidth}
   })
-  expect(layout).toEqual({centered:true,floats:true,round:'50%',cutout:true,border:'1px'})
+  expect(layout).toEqual({centered:true,floats:true,round:'50%',inset:true,contour:true,border:'1px'})
   await payments.click();await expect(page.locator('#paymentFanDialog')).toHaveAttribute('data-phase','open')
   const menu=page.getByRole('dialog',{name:'Quick Access'})
   const icons=menu.locator('.payment-fan-icon')

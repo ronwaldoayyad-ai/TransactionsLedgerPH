@@ -60,7 +60,16 @@ body.payment-fan-visible{overflow:hidden}
 
 /* Mask the bar surface only, so the center control and focus ring can float over it. */
 @media(max-width:1023px){
- .phone-screen>#nav{
+ .phone-screen>#nav,
+ #deviceHolder.device-holder[data-device] .phone-screen>#nav{
+  inset-inline:0;
+  bottom:calc(6px + env(safe-area-inset-bottom));
+  width:min(calc(100% - 16px),560px);
+  margin-inline:auto;
+  padding:8px 5px 9px;
+  transform:none;
+  border-radius:28px;
+  --navigation-crest:rgb(183 212 250 / 77%);
   --payment-button-size:58px;
   --payment-cutout-radius:36px;
   --navigation-surface:rgb(248 251 255 / 74%);
@@ -70,9 +79,9 @@ body.payment-fan-visible{overflow:hidden}
   backdrop-filter:none;
   -webkit-backdrop-filter:none;
   border:0;
-  box-shadow:none;
+  box-shadow:0 6px 18px rgb(23 43 70 / 10%);
  }
- body.dark .phone-screen>#nav{--navigation-surface:rgb(24 42 66 / 78%);--navigation-border:rgb(170 201 244 / 24%);background:transparent;border:0;box-shadow:none}
+ body.dark .phone-screen>#nav{--navigation-crest:rgb(98 155 236 / 47%);--navigation-surface:rgb(24 42 66 / 78%);--navigation-border:rgb(170 201 244 / 24%);background:transparent;border:0;box-shadow:none}
  .phone-screen>#nav::before{
   content:"";
   position:absolute;
@@ -82,10 +91,38 @@ body.payment-fan-visible{overflow:hidden}
   box-sizing:border-box;
   border:1px solid var(--navigation-border);
   border-radius:inherit;
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / 20%);
   background:var(--navigation-surface);
   -webkit-backdrop-filter:blur(12px);
   backdrop-filter:blur(12px);
   mask-image:radial-gradient(circle var(--payment-cutout-radius) at 50% 8px,transparent 98%,#000);
+ }
+ /* Extend the glass around the floating button, with tangent curves at both shoulders. */
+ @supports (clip-path:shape(from 0 0, line to 100% 100%, close)){
+  .phone-screen>#nav::before{
+   top:-38px;
+   border-radius:0;
+   mask-image:none;
+   background:
+    radial-gradient(ellipse 68px 44px at 50% 12px, var(--navigation-crest), transparent 98%),
+    var(--navigation-surface);
+   clip-path:shape(
+    from 0 64px,
+    curve to 26px 38px with 0 49px / 11px 38px,
+    line to calc(50% - 64px) 38px,
+    curve to calc(50% - 34px) 19px with calc(50% - 49px) 38px / calc(50% - 42px) 31px,
+    curve to 50% 0px with calc(50% - 26px) 7px / calc(50% - 16px) 0px,
+    curve to calc(50% + 34px) 19px with calc(50% + 16px) 0px / calc(50% + 26px) 7px,
+    curve to calc(50% + 64px) 38px with calc(50% + 42px) 31px / calc(50% + 49px) 38px,
+    line to calc(100% - 26px) 38px,
+    curve to 100% 64px with calc(100% - 11px) 38px / 100% 49px,
+    line to 100% calc(100% - 26px),
+    curve to calc(100% - 26px) 100% with 100% calc(100% - 11px) / calc(100% - 11px) 100%,
+    line to 26px 100%,
+    curve to 0 calc(100% - 26px) with 11px 100% / 0 calc(100% - 11px),
+    close
+   );
+  }
  }
  .phone-screen>#nav button[data-page="payment"] .ni{
   top:calc(var(--payment-button-size) / -2);

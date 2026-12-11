@@ -22,3 +22,48 @@
  text-decoration-thickness:2px;
  text-underline-offset:4px;
 }
+
+/* One glass highlight travels behind the icons without affecting their hit areas. */
+@media(max-width:1023px){
+ .phone-screen>#nav{
+  --active-nav-slot:0;
+  --active-nav-glass:rgb(185 210 248 / 54%);
+  --active-nav-sheen:rgb(255 255 255 / 69%);
+ }
+ body.dark .phone-screen>#nav{
+  --active-nav-glass:rgb(99 151 231 / 27%);
+  --active-nav-sheen:rgb(183 217 255 / 30%);
+ }
+ .phone-screen>#nav:has(button[data-page="transactions"].sel){--active-nav-slot:1}
+ .phone-screen>#nav:has(button[data-page="payment"].sel){--active-nav-slot:2}
+ .phone-screen>#nav:has(button[data-page="history"].sel){--active-nav-slot:3}
+ .phone-screen>#nav:has(button[data-page="more"].sel){--active-nav-slot:4}
+ .phone-screen>#nav::after{
+  content:"";
+  position:absolute;
+  top:10px;
+  left:9px;
+  width:calc((100% - 10px) / 5 - 8px);
+  height:29px;
+  z-index:-1;
+  pointer-events:none;
+  opacity:0;
+  border-radius:999px;
+  background:linear-gradient(180deg,var(--active-nav-glass),transparent 155%);
+  box-shadow:inset 0 1px 1px var(--active-nav-sheen),0 2px 8px rgb(46 101 172 / 12%);
+  transform:translateX(calc(var(--active-nav-slot) * (100% + 8px)));
+  transition:transform 280ms cubic-bezier(.22,1,.36,1),opacity 140ms ease;
+ }
+ .phone-screen>#nav:has(button.sel)::after{opacity:1}
+ .phone-screen>#nav button.sel,
+ body.dark .phone-screen>#nav button.sel{background:transparent}
+ .phone-screen>#nav button.sel::after{
+  width:5px;height:5px;
+  inset:auto auto -1px 50%;
+  border-radius:50%;
+  box-shadow:0 0 6px currentColor;
+ }
+ @media(prefers-reduced-motion:reduce){
+  .phone-screen>#nav::after{transition:none}
+ }
+}
