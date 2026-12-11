@@ -581,7 +581,7 @@ export default function Transactions() {
         }
       />
       {retroProof&&<RetroPaymentProof actor={session.user} borrowers={borrowers} borrowerId={retroProof.borrowerId} initialIds={retroProof.ids} transactions={transactions} onClose={()=>setRetroProof(null)} onSaved={refreshData}/>}
-      <PaymentAdjustmentActivity />
+      <PaymentAdjustmentActivity showActivityTabs />
       {addOpen&&<TransactionEntryForm onClose={()=>setAddOpen(false)} onSaved={transaction=>{setAddOpen(false);setImportNotice("Added "+transaction.description+" ("+formatPeso(transaction.amount)+").")}}/>}
 
       {importNotice && (
