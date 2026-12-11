@@ -259,7 +259,24 @@ installmentLayoutStyle.textContent=`
 .loan-plan{display:grid;gap:14px;min-width:0}
 .loan-plan [hidden]{display:none!important}
 .loan-plan h2,.loan-plan h3,.loan-plan p,.loan-plan dl,.loan-plan dd{margin:0}
-.loan-plan .loan-plan-head{display:flex;align-items:center;gap:8px}
+.loan-plan .loan-plan-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.loan-plan-shuffle{width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:var(--surface,#fff);color:var(--blue);font-size:1.2rem}
+.loan-plan[data-card-theme="1"] .loan-plan-hero{background:radial-gradient(ellipse at 80% 10%,#4b6299,transparent 55%),linear-gradient(145deg,#131b39,#263d76)}
+.loan-plan[data-card-theme="2"] .loan-plan-hero{background:radial-gradient(ellipse at 85% 15%,#287b79,transparent 58%),linear-gradient(145deg,#081f2b,#143e58)}
+.loan-plan[data-card-theme="1"] .loan-plan-card,.loan-plan[data-card-theme="1"] .loan-plan-row{background:linear-gradient(135deg,#698cd421,transparent 75%),var(--surface,#fff)}
+.loan-plan[data-card-theme="2"] .loan-plan-card,.loan-plan[data-card-theme="2"] .loan-plan-row{background:linear-gradient(135deg,#48af9624,transparent 75%),var(--surface,#fff)}
+.loan-plan-segments{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;margin:10px 0}
+.loan-plan-segments span{height:8px;border-radius:999px;background:var(--line,#d7e4ed)}
+.loan-plan-segments .paid{background:#168879}
+.loan-plan-segments .late{background:#b54a49}
+.loan-plan-segments .next{background:#7b9cca}
+.loan-plan-next{display:block;padding:7px 9px;border-radius:9px;background:var(--surface,#fff)}
+.loan-plan-ring{position:relative;isolation:isolate}
+.loan-plan-ring::before{content:'';position:absolute;inset:-4px;border-radius:inherit;background:conic-gradient(#bde8e1 var(--plan-percent,100%),#8fc4e740 0);mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));z-index:-1}
+.loan-plan .loan-plan-ring{border-color:transparent}
+.loan-plan #loan-plan-disclosure .loan-plan-card{border-style:dashed}
+.loan-plan #loan-plan-disclosure dl>div:last-child{font-weight:700}
+.loan-plan-card dt,.loan-plan-card dd,.loan-plan-row>b{font-variant-numeric:tabular-nums}
 .loan-plan-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;border-radius:999px;background:var(--line,#e7eef4)}
 .loan-plan-tabs button{min-height:40px;border:0;border-radius:999px;background:transparent;color:var(--ink);font:inherit;font-size:.8rem;font-weight:700}
 .loan-plan-tabs button[aria-pressed=true]{background:var(--surface,#fff);color:var(--blue);box-shadow:0 1px 5px #172c471a}
@@ -289,6 +306,12 @@ installmentLayoutStyle.textContent=`
 `;
 document.head.append(installmentLayoutStyle);
 
+let loanPlanTheme=0;
+function shuffleLoanPlanCards(){
+ loanPlanTheme=(loanPlanTheme+1)%3;
+ const plan=document.querySelector('.loan-plan');
+ if(plan)plan.dataset.cardTheme=String(loanPlanTheme);
+}
 function showLoanPlanDisclosure(show){
  const root=document.querySelector('.loan-plan');
  if(!root)return;
@@ -309,8 +332,8 @@ function backFromLoanPlan(){
 function loanPlanFacts(title,rows){
  return '<section class="loan-plan-card"><h3>'+htmlSafe(title)+'</h3><dl>'+rows.map(([label,value])=>'<div><dt>'+htmlSafe(label)+'</dt><dd>'+htmlSafe(String(value??'—'))+'</dd></div>').join('')+'</dl></section>';
 }
-function loanPlanHero(label,amount,status,ring,tiles){
- return '<section class="loan-plan-hero"><div class="loan-plan-hero-top"><div><span class="loan-plan-badge">'+htmlSafe(status)+'</span><small>'+label+'</small><strong>'+htmlSafe(cash(amount))+'</strong></div><div class="loan-plan-ring">'+htmlSafe(ring)+'</div></div><div class="loan-plan-tiles">'+tiles.map(([name,value])=>'<div><small>'+name+'</small><b>'+htmlSafe(cash(value))+'</b></div>').join('')+'</div></section>';
+function loanPlanHero(label,amount,status,ring,tiles,percent=100){
+ return '<section class="loan-plan-hero"><div class="loan-plan-hero-top"><div><span class="loan-plan-badge">'+htmlSafe(status)+'</span><small>'+label+'</small><strong>'+htmlSafe(cash(amount))+'</strong></div><div class="loan-plan-ring" style="--plan-percent:'+percent+'%">'+htmlSafe(ring)+'</div></div><div class="loan-plan-tiles">'+tiles.map(([name,value])=>'<div><small>'+name+'</small><b>'+htmlSafe(cash(value))+'</b></div>').join('')+'</div></section>';
 }
 installmentDetail=()=>{
  const data=loanDisclosureData();
@@ -331,11 +354,12 @@ installmentDetail=()=>{
   const paid=row.status==='Paid',late=row.status==='Past Due',isNext=row===next;
   return '<article class="loan-plan-row schedule-row'+(isNext?' is-next':'')+'"><span class="loan-plan-icon" aria-hidden="true">'+(paid?'✓':late?'!':isNext?'▣':'◷')+'</span><div><b>Installment #'+htmlSafe(String(row.number))+'</b><span class="schedule-status '+(paid?'paid':late?'past-due':'upcoming')+'">'+htmlSafe(paid?'Verified':isNext?'Due Next':row.status)+'</span><small>'+htmlSafe(row.paidDate?'Paid '+stagingDate(row.paidDate):'Due Date: '+stagingDate(row.dueDate))+'</small><small>'+htmlSafe(row.title)+'</small></div><b>'+htmlSafe(cash(row.amount))+'</b></article>';
  });
- const scheduleHero=loanPlanHero('TOTAL REPAYMENT AMOUNT',data.totalRepayment,data.status+' · '+data.verified+' of '+total+' verified',data.verified+'/'+total,[['Principal Amount',data.principal],['Remaining Balance',remaining]]);
+ const scheduleHero=loanPlanHero('TOTAL REPAYMENT AMOUNT',data.totalRepayment,data.status+' · '+data.verified+' of '+total+' verified',data.verified+'/'+total,[['Principal Amount',data.principal],['Remaining Balance',remaining]],total?100*data.verified/total:0);
  const disclosureHero=loanPlanHero('NET PROCEEDS',data.netProceeds,data.status+' · '+data.name,total+' mos',[['Total Repayment',data.totalRepayment],['Fees & Deductions',data.feeTotal]]);
- const progress='<section class="loan-plan-card progress-card"><h3>Payment Progress</h3><small>'+htmlSafe(cash(applied)+' paid · '+cash(remaining)+' remaining · '+rate+' add-on')+'</small><div class="loan-plan-meter" role="progressbar" aria-label="Payments verified" aria-valuenow="'+data.verified+'" aria-valuemin="0" aria-valuemax="'+Math.max(total,1)+'"><span style="width:'+(total?Math.round(100*data.verified/total):0)+'%"></span></div>'+(next?'<small>'+htmlSafe('Next Due: '+stagingDate(next.dueDate)+' · '+cash(nextAmount))+'</small>':'')+'</section>';
+ const progressSegments=total<=12?data.rows.map(row=>'<span class="'+(row.status==='Paid'?'paid':row.status==='Past Due'?'late':row===next?'next':'')+'"></span>').join(''):'';
+ const progress='<section class="loan-plan-card progress-card"><h3>Payment Progress</h3><small>'+htmlSafe(cash(applied)+' paid · '+cash(remaining)+' remaining · '+rate+' add-on')+'</small><div class="loan-plan-meter" role="progressbar" aria-label="Payments verified" aria-valuenow="'+data.verified+'" aria-valuemin="0" aria-valuemax="'+Math.max(total,1)+'"><span style="width:'+(total?Math.round(100*data.verified/total):0)+'%"></span></div>'+(progressSegments?'<div class="loan-plan-segments" aria-hidden="true">'+progressSegments+'</div>':'')+(next?'<small class="loan-plan-next">'+htmlSafe('Next Due: '+stagingDate(next.dueDate)+' · '+cash(nextAmount))+'</small>':'')+'</section>';
  const disclosures=loanPlanFacts('Loan Terms',[['Transaction Date',data.transactionDate],['Principal Amount',cash(data.principal)],['Monthly Add-on Rate',rate],['Duration',countLabel(total,'month')],['First Payment Date',data.firstPaymentDate]])+
  loanPlanFacts('Fees & Net Proceeds',[['Documentary Stamp Tax',cash(data.dst)],['Processing Fee',cash(data.processing)],['Notarial Fee',cash(data.notarial)],['Fees & Deductions',cash(data.feeTotal)],['Net Proceeds',cash(data.netProceeds)]])+
  loanPlanFacts('Repayment & Charges',[['Total Repayment Amount',cash(data.totalRepayment)],['Payments Verified',data.verified+' of '+total],['Monthly Late Payment Fee',cash(data.latePaymentFee)],['Monthly Finance Charge',data.penaltyRate+'% of Total Amount Due'],['Loan Status',data.status]]);
- return '<div class="loan-plan" data-schedule-subtitle="'+htmlSafe(subtitle)+'"><button type="button" id="loan-plan-back" class="screen-back" onclick="backFromLoanPlan()" aria-label="Go back to previous screen">‹ Back</button><header><h2 id="loan-plan-title" tabindex="-1">Installment Schedule</h2><p id="loan-plan-subtitle">'+htmlSafe(subtitle)+'</p></header><nav class="loan-plan-tabs" aria-label="Loan details"><button type="button" id="loan-plan-tab-schedule" aria-pressed="true" aria-controls="loan-plan-schedule" onclick="showLoanPlanDisclosure(false)">Schedule ('+total+')</button><button type="button" id="loan-plan-tab-disclosure" aria-pressed="false" aria-controls="loan-plan-disclosure" onclick="showLoanPlanDisclosure(true)">Disclosure Statement</button></nav><section class="loan-plan-pane" id="loan-plan-schedule">'+scheduleHero+progress+'<div class="schedule-card">'+expandableRowsHTML('installmentSchedule',schedule,5)+'</div>'+summary+'</section><section class="loan-plan-pane" id="loan-plan-disclosure" hidden>'+disclosureHero+disclosures+summary+'</section></div>';
+ return '<div class="loan-plan" data-card-theme="'+loanPlanTheme+'" data-schedule-subtitle="'+htmlSafe(subtitle)+'"><div class="loan-plan-head"><button type="button" id="loan-plan-back" class="screen-back" onclick="backFromLoanPlan()" aria-label="Go back to previous screen">‹ Back</button><button type="button" class="loan-plan-shuffle" aria-label="Shuffle card backgrounds" title="Shuffle card backgrounds" onclick="shuffleLoanPlanCards()">⤨</button></div><header><h2 id="loan-plan-title" tabindex="-1">Installment Schedule</h2><p id="loan-plan-subtitle">'+htmlSafe(subtitle)+'</p></header><nav class="loan-plan-tabs" aria-label="Loan details"><button type="button" id="loan-plan-tab-schedule" aria-pressed="true" aria-controls="loan-plan-schedule" onclick="showLoanPlanDisclosure(false)">Schedule ('+total+')</button><button type="button" id="loan-plan-tab-disclosure" aria-pressed="false" aria-controls="loan-plan-disclosure" onclick="showLoanPlanDisclosure(true)">Disclosure Statement</button></nav><section class="loan-plan-pane" id="loan-plan-schedule">'+scheduleHero+progress+'<div class="schedule-card">'+expandableRowsHTML('installmentSchedule',schedule,5)+'</div>'+summary+'</section><section class="loan-plan-pane" id="loan-plan-disclosure" hidden>'+disclosureHero+disclosures+summary+'</section></div>';
 };
