@@ -1,3 +1,4 @@
+import { refreshAfterLogin } from '../lib/loginRefresh'
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
@@ -42,7 +43,7 @@ export default function Login() {
       )
       return
     }
-    // The shared successful-authentication matrix continues across navigation.
+    refreshAfterLogin()
   }
 
   return (
