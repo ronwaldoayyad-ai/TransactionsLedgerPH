@@ -119,6 +119,7 @@
     "tests/unit/creditActivityPresentation.test.cjs": "57296e23538878426c8e9dc06a866a970131d2657e9d37306ec2ac2cda134805",
     "tests/unit/csvSecurity.test.js": "f7dc235b43dfbc508272e39edd015b14809c3cbf1883d93608ba48ee8dbd17b5",
     "tests/unit/dashboardOrbitUnread.test.cjs": "a038649cbd30fe4ad4e054cfa45239334f8ffb94767f4f1468eaf4bf729ac382",
+    "tests/unit/displayRecordReference.test.js": "f63418a670acb273130dd5c885e7b1e8faf8834d9c64b8d23cf0482b628e263d",
     "tests/unit/documentation.test.js": "00c2dcef8165c3a763ddb5e681a0f3936dd54b3e3c64e0bf2816a567146e09b7",
     "tests/unit/faqGuides.test.cjs": "8559e8b481236fc50f8d8cb0e9a631f7a3c026653891dbe31df8ff2f71059b61",
     "tests/unit/feeAssessment.test.js": "11013f0a21efdf3a49c4af35e0c4ef4f695ff88a7d9297d19116c05a47fcb619",

@@ -1,3 +1,4 @@
+import { displayRecordReference } from './displayRecordReference.js'
 // Pure logic for the Payment Logs ledger (admin records payments received from
 // borrowers). Independent of the amortization ledger — these helpers only READ
 // transactions to compute how much a borrower owes; they never mutate them.
@@ -52,7 +53,7 @@ export function paymentLogNotification(log) {
     `Funds Applied: ${formatPeso(log.fundsApplied)}`,
     `Remaining Balance: ${formatPeso(log.remainingBalance)}`,
   ]
-  if (log.reference) lines.push(`Reference: ${log.reference}`)
+  if (log.reference) lines.push(`Reference: ${displayRecordReference(log.reference)}`)
   if (log.subject) lines.push(`Subject: ${log.subject}`)
   return {
     category: 'payment',

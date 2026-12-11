@@ -1,3 +1,4 @@
+import { displayRecordReference } from '../lib/displayRecordReference.js'
 import {useMemo,useRef,useState} from 'react'
 import {useApp} from '../context/AppContext'
 import {buildCreditActivity,buildPaymentAdjustments} from '../lib/paymentReadModel'
@@ -22,8 +23,10 @@ export default function PaymentAdjustmentActivity({ownerId:requestedOwner,search
   return ids.flatMap(ownerId=>buildCreditActivity({ownerId,postings:paymentPostings,transactions:ledger,logs:paymentLogs}).map(row=>({...row,ownerId})))
     .sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.recordedAt).localeCompare(String(a.recordedAt)))
  },[activityTab,admin,showActivityTabs,owner,paymentPostings,transactions,archivedTransactions,paymentLogs])
+ const creditMatches=row=>!search||[row.reference,displayRecordReference(row.reference),row.note,users.find(user=>user.id===row.ownerId)?.name].join(' ').toLowerCase().includes(search.toLowerCase())
+ const visibleCredit=creditRows.filter(creditMatches)
  const hidden=new Set(hiddenPaymentBreakdowns.map(row=>row.posting_id))
- const visible=rows.filter(r=>(!hidden.has(r.id)||(admin&&showDeleted))&&(!search||JSON.stringify([r.reference,r.note,r.dueDates,r.allocations,users.find(u=>u.id===r.ownerId)?.name]).toLowerCase().includes(search.toLowerCase())))
+ const visible=rows.filter(r=>(!hidden.has(r.id)||(admin&&showDeleted))&&(!search||JSON.stringify([r.reference,displayRecordReference(r.reference),r.note,r.dueDates,r.allocations,users.find(u=>u.id===r.ownerId)?.name]).toLowerCase().includes(search.toLowerCase())))
  const selectable=visible.filter(r=>!hidden.has(r.id)),selectedIds=selectable.filter(r=>selected.has(r.id)).map(r=>r.id),allSelected=selectable.length>0&&selectedIds.length===selectable.length
  const toggle=id=>setSelected(previous=>{const next=new Set(previous);if(next.has(id))next.delete(id);else next.add(id);return next})
  const openReview=(ids,hide)=>{setError('');setReview({ids,hide,key:crypto.randomUUID()})}
@@ -48,14 +51,15 @@ export default function PaymentAdjustmentActivity({ownerId:requestedOwner,search
  return <>{tabs}{tabsEnabled&&<div role="tabpanel" id="txn-activity-credit" aria-labelledby="txn-activity-tab-credit" hidden={activityTab!=='credit'} className="mb-6 space-y-3">
   {activityTab==='credit'&&<>
    <p className="text-sm text-slate-600 dark:text-slate-300">Recorded applications and reversals of existing borrower credit.</p>
-   {!creditRows.length&&<p className="rounded-xl border border-slate-200 p-4 text-sm">No account credit activity to show.</p>}
-   {creditRows.slice(0,creditLimit).map(row=><article key={row.id} className="space-y-2 rounded-xl border border-slate-200 bg-emerald-50 p-4 text-sm dark:border-slate-700 dark:bg-slate-900">
+   {!visibleCredit.length&&<p className="rounded-xl border border-slate-200 p-4 text-sm">No account credit activity to show.</p>}
+   {visibleCredit.slice(0,creditLimit).map(row=><article key={row.id} className="space-y-2 rounded-xl border border-slate-200 bg-emerald-50 p-4 text-sm dark:border-slate-700 dark:bg-slate-900">
     <div className="flex flex-wrap items-start justify-between gap-2"><strong>{row.status==='reversal'?'Credit application reversed':row.status==='reversed'?'Account credit applied (reversed)':'Account credit applied'}</strong><b>{formatPeso(row.creditUsed)}</b></div>
-    <p>{[users.find(user=>user.id===row.ownerId)?.name||'Borrower',formatDate(row.date),row.reference].filter(Boolean).join(' · ')}</p>
+    <p>{[users.find(user=>user.id===row.ownerId)?.name||'Borrower',formatDate(row.date),displayRecordReference(row.reference)].filter(Boolean).join(' · ')}</p>
     {!!row.allocations.length&&<details><summary className="cursor-pointer">Allocation breakdown ({row.allocations.length})</summary><ul className="mt-2 space-y-2">{row.allocations.map((allocation,index)=><li key={index}><strong>{allocation.description}</strong><p>{allocation.dueDate&&'Due '+formatDate(allocation.dueDate)+' · '}{formatPeso(allocation.amount)}</p><p>Balance before: {formatPeso(allocation.beforeBalance)} · After: {formatPeso(allocation.afterBalance)}</p></li>)}</ul></details>}
+    <FullReference value={row.reference}/>
     {row.note&&<p className="break-words">{row.note}</p>}
    </article>)}
-   {creditRows.length>creditLimit&&<Button variant="secondary" onClick={()=>setCreditLimit(limit=>limit+10)}>Show more</Button>}
+   {visibleCredit.length>creditLimit&&<Button variant="secondary" onClick={()=>setCreditLimit(limit=>limit+10)}>Show more</Button>}
   </>}
  </div>}
  <div role={tabsEnabled?'tabpanel':undefined} id={tabsEnabled?'txn-activity-breakdown':undefined} aria-labelledby={tabsEnabled?'txn-activity-tab-breakdown':undefined} hidden={tabsEnabled&&activityTab!=='breakdown'}><section aria-label="Payment breakdown" className="mb-6 space-y-3"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-base font-semibold text-slate-900">Payment breakdown</h2>{admin&&<label className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={showDeleted} onChange={e=>{setShowDeleted(e.target.checked);setSelected(new Set())}}/> Show deleted breakdowns</label>}</div><p className="text-sm text-slate-600">From saved postings. These amounts are already reflected in balances.</p>
@@ -65,9 +69,15 @@ export default function PaymentAdjustmentActivity({ownerId:requestedOwner,search
  {visible.map(r=><article key={r.id} data-payment-adjustment-id={r.id} className={`rounded-xl border p-4 text-sm ${r.status==='reversed'?'border-slate-200 bg-slate-50':'border-emerald-200 bg-emerald-50/60'}`}>
   {admin&&<div className="mb-3 flex flex-wrap items-center justify-between gap-2">{hidden.has(r.id)?<span className="text-xs text-slate-500">Deleted breakdown</span>:<label className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" aria-label={'Select payment breakdown '+(r.reference||r.id)} checked={selectedIds.includes(r.id)} disabled={busy} onChange={()=>toggle(r.id)}/> Select</label>}<Button variant="secondary" disabled={busy} onClick={()=>openReview([r.id],!hidden.has(r.id))}>{hidden.has(r.id)?'Restore breakdown':'Delete breakdown'}</Button></div>}
   <header className="flex flex-wrap justify-between gap-2"><strong className="flex items-center gap-2"><RetailBrandLogo compact transaction={{id:r.id,type:'Straight',transactionGroup:'adjustments'}}/>{r.kind==='overpayment'?'Overpayment':'Partial Payment'} for {r.dueDates.length?r.dueDates.map(formatDate).join(' · '):'unallocated credit'}</strong><strong>−{formatPeso(Math.abs(r.amount))}</strong></header>
-  <p className="mt-1 text-xs text-slate-600">{admin&&`${users.find(u=>u.id===r.ownerId)?.name||'Borrower'} · `}{formatDate(r.date)}{r.status==='reversed'?' · Reversed':''}{r.reference&&` · ${r.reference}`}</p>
+  <p className="mt-1 text-xs text-slate-600">{admin&&`${users.find(u=>u.id===r.ownerId)?.name||'Borrower'} · `}{formatDate(r.date)}{r.status==='reversed'?' · Reversed':''}{r.reference&&` · ${displayRecordReference(r.reference)}`}</p>
+  {admin&&<FullReference value={r.reference}/>}
   <details className="mt-3"><summary className="cursor-pointer font-medium">Allocation breakdown</summary><p className="mt-2">Cash received: {formatPeso(r.cashReceived)} · Credit used: {formatPeso(r.creditUsed)} · Applied to dues: {formatPeso(r.totalApplied)}</p><ul className="mt-2 space-y-2">{r.allocations.map((a,i)=><li key={i} className="rounded-lg bg-white/70 p-3"><strong>{a.description}</strong>{a.dueDate&&<p>Due {formatDate(a.dueDate)}</p>}<p>Before: {formatPeso(a.beforeBalance)} · Applied: {formatPeso(a.amount)} · After: {formatPeso(a.afterBalance)}</p></li>)}</ul></details>{r.note&&<p className="mt-2 break-words text-xs text-slate-600">{r.note}</p>}
  </article>)}
  {review&&<Modal open title={review.hide?'Delete payment breakdowns':'Restore payment breakdowns'} onClose={()=>{if(!busy)setReview(null)}} footer={<><Button variant="secondary" disabled={busy} onClick={()=>setReview(null)}>Cancel</Button><Button variant={review.hide?'danger':'primary'} disabled={busy} onClick={confirm}>{busy?'Saving…':`${review.hide?'Delete':'Restore'} ${review.ids.length} breakdown${review.ids.length===1?'':'s'}`}</Button></>}><p className="text-sm text-slate-600">{review.hide?'Hide':'Restore'} these {review.ids.length} breakdown{review.ids.length===1?'':'s'} in admin and borrower Transactions and History? Recorded payments, allocations and balances will stay unchanged.</p>{error&&<p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}</Modal>}
  </section></div></>
+}
+
+function FullReference({value}){
+ if(displayRecordReference(value)===value||!value)return null
+ return <details className="text-xs"><summary className="cursor-pointer">Full reference</summary><code className="select-all break-all">{value}</code></details>
 }

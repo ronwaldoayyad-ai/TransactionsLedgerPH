@@ -1,3 +1,4 @@
+import { displayRecordReference } from './displayRecordReference.js'
 // Renders a loan-disbursement snapshot to a PDF with jsPDF + autotable. The same
 // doc is used for the admin preview, the download, and the borrower's attached
 // copy, so what the admin issues is exactly what the borrower receives.
@@ -85,7 +86,7 @@ export function buildDisbursementDoc(d) {
   doc.text('LOAN DISBURSEMENT', W - M, y + 6, { align: 'right' })
 
   const meta = [
-    ['Loan Reference No:', d.reference || d.disbursementNumber || '—'],
+    ['Loan Reference No:', displayRecordReference(d.reference, 'LOAN') || d.disbursementNumber || '—'],
     ['Disbursement No:', d.disbursementNumber || '—'],
     ['Disbursement Date:', prettyDate(d.disbursementDate)],
   ]

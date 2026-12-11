@@ -1,3 +1,4 @@
+import { displayRecordReference } from '../lib/displayRecordReference.js'
 import {sortPaymentProofs} from '../lib/paymentProofSorting'
 import { companionEnabled } from '../lib/serviceEndpoint'
 import { useState } from 'react'
@@ -246,7 +247,7 @@ export default function PaymentList({
                     {/* On mobile, wrap fully (no clipping) at a smaller size;
                         keep the desktop single-line truncation unchanged. */}
                     <p className="text-[11px] leading-snug text-slate-500 md:truncate md:text-xs md:leading-normal">
-                      {loan?.label ?? p.loanId ?? 'Payment'} · {p.method} · Ref {p.reference}
+                      {loan?.label || displayRecordReference(p.loanId, 'LOAN') || 'Payment'} · {p.method} · Ref {p.reference}
                     </p>
                     {p.allocations?.length>0&&<details className="text-xs text-slate-600"><summary>{p.postedAt?'Posted':'Requested'} allocation · {p.allocations.length} items</summary>{p.allocations.map(x=><p key={x.id}>{x.description} · {x.dueDate} · {formatPeso(x.amount)}</p>)}{!p.postedAt&&<p>The lender reviews the final allocation before posting.</p>}</details>}
                     {p.postedAt&&<p className="text-xs font-medium text-emerald-700">Posted to account · retained for audit</p>}
