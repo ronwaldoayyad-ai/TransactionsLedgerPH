@@ -9,10 +9,11 @@ const stagingDateFormat=new Intl.DateTimeFormat('en-US',{month:'short',day:'nume
 const stagingDate=value=>{if(!value)return '—';const key=String(value).slice(0,10);if(!stagingDateCache.has(key))stagingDateCache.set(key,stagingDateFormat.format(new Date(key+'T00:00:00')));return stagingDateCache.get(key);};
 const stagingOwed=t=>!['paid','refunded','cancelled'].includes(t.status);
 const stagingRows=()=>stagingData?.transactions||[];
+const isStagingInstallment=row=>String(row.type).toLowerCase()==='installment';
 let stagingIndexSource=null,stagingCachedIndex=null;
 function stagingIndex(){
   if(stagingIndexSource===stagingData&&stagingCachedIndex)return stagingCachedIndex;
-  const byLoan=new Map();for(const row of stagingRows()){if(!byLoan.has(row.loanId))byLoan.set(row.loanId,[]);byLoan.get(row.loanId).push(row);}
+  const byLoan=new Map();for(const row of stagingRows()){if(!isStagingInstallment(row))continue;if(!byLoan.has(row.loanId))byLoan.set(row.loanId,[]);byLoan.get(row.loanId).push(row);}
   const loans=(stagingData?.loans||[]).filter(l=>l.txnType!=='straight'&&byLoan.has(l.id));
   stagingIndexSource=stagingData;return stagingCachedIndex={byLoan,loans,loanIds:new Set(loans.map(l=>l.id)),loanIndexes:new Map(loans.map((l,i)=>[l.id,i]))};
 }
@@ -115,23 +116,24 @@ completeDemoSignIn=stagingPending;
 const stagingOriginalGo=go;
 go=p=>{resetBorrowerAccountDisplays();if(p==='login'&&stagingData){stagingSend({type:'logout'});return;}if(!stagingData&&!['login','support','faq','privacy','terms','about'].includes(p))return;stagingOriginalGo(p);};
 installmentGroupData=stagingGroups;
-installmentPastDueCount=group=>stagingRows().filter(t=>t.loanId===group[5]&&stagingStatus(t)==='Past Due').length;
+installmentPastDueCount=group=>(stagingIndex().byLoan.get(group[5])||[]).filter(t=>stagingStatus(t)==='Past Due').length;
 borrowerPayableRecords=()=>stagingRows().filter(stagingOwed).map(t=>[htmlSafe(t.description),'Due '+stagingDate(t.dueDate),t.amount,t.dueDate,t.id]);
 dashboardBalanceRecords=(view=mode)=>stagingDue(view).map(t=>[htmlSafe(t.description),'Due '+stagingDate(t.dueDate),t.amount,t.dueDate,t.id]);
 dashboardDueListHTML=()=>{
   const dates=[...new Set(stagingDue().map(t=>t.dueDate))].sort(),shown=dashboardDuesExpanded?dates:dates.slice(0,2);
   return '<div class="balance-due-list" aria-label="Due dates">'+shown.map(d=>'<div class="balance-due-row '+(d<localToday()?'past-due':'')+'"><span class="balance-due-dot"></span><span class="balance-due-label">'+(mode?'Next due':d<localToday()?'Past due':'Current due')+'</span><b>'+stagingDate(d)+'</b></div>').join('')+'</div>'+(dates.length>shown.length?'<button type="button" class="balance-due-toggle" onclick="toggleDashboardDues()">Show '+countLabel(dates.length-shown.length,'more due date')+'</button>':'');
 };
-transactionBreakdownItems=()=>(page==='balance'?stagingRows().filter(stagingOwed):stagingDue()).map(t=>{const index=stagingLoans().findIndex(l=>l.id===t.loanId);return payableBreakdownItem(htmlSafe(t.description),'Due '+stagingDate(t.dueDate),cash(t.amount),t.dueDate,'',index<0?null:index,'▣');});
-transactionRecords=()=>stagingRows().map(t=>{const status=stagingStatus(t),paid=['Paid','Refunded'].includes(status);return [status==='Paid'?'✓':status==='Past Due'?'!':'◷',htmlSafe(t.description),(paid?'Paid '+stagingDate(t.datePaid):'Due '+stagingDate(t.dueDate)),t.amount,status==='Paid'?'green':'orange',status==='Past Due'?'Past Dues':status,stagingLoans().some(l=>l.id===t.loanId)?'installment':'straight',Date.parse(t.txnDate),t.id];});
-historyPaymentRecords=()=>stagingRows().filter(t=>t.status==='paid').map(t=>{const index=stagingLoans().findIndex(l=>l.id===t.loanId);return ['✓',htmlSafe(t.description),'Paid '+stagingDate(t.datePaid)+' · Due '+stagingDate(t.dueDate),t.amount,'green','Payments',index>=0?'installment':'straight',stagingDate(t.txnDate),Date.parse(t.datePaid||t.txnDate),index,t.id];});
+transactionBreakdownItems=()=>(page==='balance'?stagingRows().filter(stagingOwed):stagingDue()).map(t=>{const index=(isStagingInstallment(t)?(stagingIndex().loanIndexes.get(t.loanId)??-1):-1);return payableBreakdownItem(htmlSafe(t.description),'Due '+stagingDate(t.dueDate),cash(t.amount),t.dueDate,'',index<0?null:index,'▣');});
+transactionRecords=()=>stagingRows().map(t=>{const status=stagingStatus(t),paid=['Paid','Refunded'].includes(status);return [status==='Paid'?'✓':status==='Past Due'?'!':'◷',htmlSafe(t.description),(paid?'Paid '+stagingDate(t.datePaid):'Due '+stagingDate(t.dueDate)),t.amount,status==='Paid'?'green':'orange',status==='Past Due'?'Past Dues':status,isStagingInstallment(t)&&stagingIndex().loanIds.has(t.loanId)?'installment':'straight',Date.parse(t.txnDate),t.id];});
+historyPaymentRecords=()=>stagingRows().filter(t=>t.status==='paid').map(t=>{const index=(isStagingInstallment(t)?(stagingIndex().loanIndexes.get(t.loanId)??-1):-1);return ['✓',htmlSafe(t.description),'Paid '+stagingDate(t.datePaid)+' · Due '+stagingDate(t.dueDate),t.amount,'green','Payments',index>=0?'installment':'straight',stagingDate(t.txnDate),Date.parse(t.datePaid||t.txnDate),index,t.id];});
 historyAccountRecords=historyPaymentRecords;
 const stagingOriginalStraight=straightTransactions;
 straightTransactions=()=>head('Straight Transactions','Your direct transactions')+'<div class="glass">'+expandableRowsHTML('straight-real',transactionRecords().filter(r=>r[6]==='straight').sort(stagingCompareTransactions).map(r=>transactionItem(r[0],r[1],r[2],r[3],r[4],r[1],r[5],'transaction-row',stagingTransactionDate(r[7]))),5)+'</div>';
 loanDisclosureData=(index=selectedInstallmentIndex)=>{
   const loan=stagingLoans()[index];if(!loan)return null;
-  const rows=stagingRows().filter(t=>t.loanId===loan.id).sort((a,b)=>(a.n||0)-(b.n||0)||a.dueDate.localeCompare(b.dueDate)).map((t,i)=>({number:t.n||i+1,description:t.description,title:t.description+(t.paidAmount>0&&t.remainingAmount>0?' · Applied '+cash(t.paidAmount)+' · Remaining '+cash(t.remainingAmount):''),dueDate:t.dueDate,amount:t.originalAmount??t.amount,status:stagingStatus(t),paidDate:t.datePaid||''}));
-  return {id:loan.id,name:loan.label,borrower:stagingData.user.name,account:borrowerAccountNumber(),transactionDate:loan.txnDate,principal:loan.principal,months:rows.length,verified:rows.filter(r=>r.status==='Paid').length,rate:loan.monthlyRate,firstPaymentDate:loan.firstPaymentDate,dst:loan.dst,processing:loan.processingFee,notarial:loan.notarialFee,feeTotal:loan.dst+loan.processingFee+loan.notarialFee,netProceeds:loan.disclosure?.netProceeds??loan.principal,totalRepayment:rows.reduce((n,r)=>n+r.amount,0),status:installmentGroupState(loan,stagingRows().filter(t=>t.loanId===loan.id),localToday()),penaltyRate:3,latePaymentFee:1500,rows};
+  const installments=stagingIndex().byLoan.get(loan.id)||[];
+  const rows=[...installments].sort((a,b)=>(a.n||0)-(b.n||0)||a.dueDate.localeCompare(b.dueDate)).map((t,i)=>({number:t.n||i+1,description:t.description,title:t.description+(t.paidAmount>0&&t.remainingAmount>0?' · Applied '+cash(t.paidAmount)+' · Remaining '+cash(t.remainingAmount):''),dueDate:t.dueDate,amount:t.originalAmount??t.amount,status:stagingStatus(t),paidDate:t.datePaid||''}));
+  return {id:loan.id,name:loan.label,borrower:stagingData.user.name,account:borrowerAccountNumber(),transactionDate:loan.txnDate,principal:loan.principal,months:rows.length,verified:rows.filter(r=>r.status==='Paid').length,rate:loan.monthlyRate,firstPaymentDate:loan.firstPaymentDate,dst:loan.dst,processing:loan.processingFee,notarial:loan.notarialFee,feeTotal:loan.dst+loan.processingFee+loan.notarialFee,netProceeds:loan.disclosure?.netProceeds??loan.principal,totalRepayment:rows.reduce((n,r)=>n+r.amount,0),status:installmentGroupState(loan,installments,localToday()),penaltyRate:3,latePaymentFee:1500,rows};
 };
 const stagingOriginalBalance=balance;
 balance=()=>stagingOriginalBalance().replace(cash(67158.99),cash(stagingRows().filter(stagingOwed).reduce((n,t)=>n+t.amount,0))).replace('7 items · Current due Oct 25, 2026 · Past due Sep/Aug 2026',countLabel(stagingRows().filter(stagingOwed).length,'outstanding item'));
