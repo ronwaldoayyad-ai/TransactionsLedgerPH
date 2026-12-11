@@ -135,6 +135,7 @@
     "tests/unit/loanRateConfiguration.test.js": "cd3750f0a27f66b9f71fee33ed7f18f739176855ec6b8c276e49a721b103c862",
     "tests/unit/loanRequestVisibility.test.js": "ee8686e9129c5c5890149b6d997d474c5854b6901e8c9e895f63ef2ac6cfc1d0",
     "tests/unit/loginHookCompatibility.test.cjs": "e1c63c247552e50c2185055c234dfc027a31d45734416602c8ff38063b18b93f",
+    "tests/unit/loginRefresh.test.js": "525099a92d4dc092056fbca6fbd5b411b7fc7db4284ffb20d3625d3e857e5d52",
     "tests/unit/messageReadVisibility.test.cjs": "8648eb03d80ffd30d58c7f049ba8c1a4b412c2b14a2f32cd52d765b4b6b70e6e",
     "tests/unit/messageViewport.test.cjs": "08d5c787f8bb962fa9f6d3df4c392e9595e4da3b387656b7e3e64bae4819890b",
     "tests/unit/migration-boundaries.test.cjs": "551e1bb3aaec5f8931a787b2f927ae81853a46682194e3cdf249fcc455c2a231",

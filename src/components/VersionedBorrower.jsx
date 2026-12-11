@@ -1,3 +1,4 @@
+import { refreshAfterLogin } from '../lib/loginRefresh'
 import RetroPaymentProof from './RetroPaymentProof'
 import { companionEnabled, serviceEndpoint } from '../lib/serviceEndpoint'
 import {readBalanceArtwork} from '../lib/balanceArtwork'
@@ -102,7 +103,7 @@ export default function VersionedBorrower({ children }) {
       if (type === 'ready') { lastDelivery.current=null;setReady(true);setFrameGeneration(n=>n+1);return }
       if(type==='language'){const language=event.data.language==='Filipino'?'Filipino':'English';window.dispatchEvent(new CustomEvent('loanledger-language',{detail:language}));return}
       if (type === 'login') {
-        try { setLoginPersistence(event.data.remember!==false);const result = await latest.signInWithPassword(String(email || ''), String(password || '')); if (result.error) post({type:'error', message:result.error, authFailure:true, login:result.login}) }
+        try { setLoginPersistence(event.data.remember!==false);const result = await latest.signInWithPassword(String(email || ''), String(password || '')); if (result.error) post({type:'error', message:result.error, authFailure:true, login:result.login});else refreshAfterLogin() }
         catch { post({type:'error', message:'Unable to sign in. Check your connection and try again.'}) }
       }
       if(type==='retro-proof-open'&&companionEnabled&&latest.isLive&&!latest.isViewingAs&&latest.session?.user.role==='user'){
@@ -207,6 +208,7 @@ export default function VersionedBorrower({ children }) {
           }
           if(action!=='token-login'&&current.current.app.session?.user.id!==owner?.id)throw Error('The account changed before this request completed.')
           post({type:'mobile-result',requestId,ok:true,result})
+          if(action==='token-login')refreshAfterLogin()
         }catch(error){post({type:'mobile-result',requestId,ok:false,error:mobileActionError(action,error),login:error.login})}
         return
       }
@@ -270,6 +272,6 @@ export default function VersionedBorrower({ children }) {
       <button type="button" className="min-h-10 shrink-0 rounded-lg bg-amber-900 px-3 py-2 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-900" onClick={()=>{app.stopViewAs();navigate('/admin/users')}}>Return to Admin view</button>
     </section>}
     {retroProofOwner&&retroProofOwner===app.session?.user.id&&!app.isViewingAs&&<RetroPaymentProof key={retroProofOwner} actor={app.session.user} borrowerId={retroProofOwner} initialIds={retroProofIds} transactions={app.transactions} onClose={()=>setRetroProofOwner(null)} onSaved={app.refreshData}/>}
-    <iframe ref={frame} onLoad={()=>setReady(true)} title="LoanLedger PH · v4.12.26" allow="web-share" src="/borrower-v4.12.24.html" style={{flex:1,minHeight:0,width:'100%',border:0,background:'#101a31'}} />
+    <iframe ref={frame} onLoad={()=>setReady(true)} title="LoanLedger PH · v4.12.26" allow="web-share" src={'/borrower-v4.12.24.html?build='+import.meta.env.VITE_BORROWER_BUILD} style={{flex:1,minHeight:0,width:'100%',border:0,background:'#101a31'}} />
   </div>
 }
