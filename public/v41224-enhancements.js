@@ -75,6 +75,16 @@ function detailBalanceDate(rows,scope){
  return '<div class="detail-balance-date">Due Date: '+(due?htmlSafe(stagingDate(due)):'Not set')+'</div>';
 }
 balance=()=>{const rows=stagingBalanceRows(),label=stagingBalanceScope==='all'?'Outstanding Balance':stagingBalanceScope?'Next Balance Due':'Current Balance Due';return '<button type="button" class="screen-back" onclick="goBack()"><span aria-hidden="true">‹</span> Back</button>'+head(label,'Items included in this balance view')+'<div class="glass balance"'+(stagingBalanceScope==='all'?'':' data-balance-artwork="'+(stagingBalanceScope?'next':'current')+'" tabindex="0" aria-label="Switch balance view" onkeydown="if(event.target===this && (event.key===\'ArrowLeft\'||event.key===\'ArrowRight\'||event.key===\'Enter\'||event.key===\' \')){event.preventDefault();setBalanceDetailMode(event.key===\'ArrowLeft\'?0:event.key===\'ArrowRight\'?1:1-stagingBalanceScope,true)}"')+'>'+detailBalanceHeading(label,rows,stagingBalanceScope)+'<div class="big">'+cash(rows.reduce((sum,t)=>sum+t.amount,0))+'</div>'+detailBalanceDate(rows,stagingBalanceScope)+'<div class="due">'+countLabel(rows.length,'item')+' in this balance</div></div>'+'<section class="section"><h2 style="margin-bottom:10px">Transactions Detailed Breakdown</h2><div class="glass">'+(rows.length?expandableRowsHTML('balanceBreakdown',transactionBreakdownItems(),5):'<div class="empty-state">No items in this balance view.</div>')+'</div></section><button class="primary" style="margin-top:18px" onclick="openBalancePayment()">Attach Proof of Payment</button>';};
+const dashboardBeforeProofAction=dashboard;
+dashboard=()=>{
+ const html=dashboardBeforeProofAction();
+ const host=document.createElement('div');
+ host.innerHTML=html;
+ const breakdown=[...host.querySelectorAll('section > .sectiontitle > h2')].find(heading=>heading.textContent==='Transactions Detailed Breakdown')?.closest('section');
+ breakdown?.classList.add('dashboard-transaction-breakdown');
+ if(stagingDue().length)breakdown?.insertAdjacentHTML('beforeend','<button type="button" class="primary dashboard-breakdown-proof" style="margin-top:12px" onclick="openBalancePayment(stagingDue())">Attach Proof of Payment</button>');
+ return host.innerHTML;
+};
 dashboardDueListHTML=()=>{
  const dates=[...new Set(stagingDue().map(t=>t.dueDate))].sort((a,b)=>b.localeCompare(a)),shown=dashboardDuesExpanded?dates:dates.slice(0,2);
  return '<div class="balance-due-list" aria-label="Due dates">'+shown.map(d=>'<div class="balance-due-row '+(d<localToday()?'past-due':'')+'"><span class="balance-due-dot"></span><span class="balance-due-label">'+(d<localToday()?'Past due':d===localToday()?'Due today':mode?'Next due':'Current due')+'</span><b>'+stagingDate(d)+'</b></div>').join('')+'</div>'+(dates.length>2?'<button type="button" class="balance-due-toggle" aria-expanded="'+dashboardDuesExpanded+'" onclick="toggleDashboardDues()">'+(dashboardDuesExpanded?'Show fewer due dates':'Show '+countLabel(dates.length-2,'more due date'))+'</button>':'');
@@ -116,7 +126,14 @@ setmode=value=>{
  updateBorrowerBalanceArtwork();
  document.querySelector('#app .dashboard-due-advisory')?.remove();
  const advisory=template.content.querySelector('.dashboard-due-advisory');if(advisory)card.after(advisory);
- const breakdown=document.querySelector('#app .section .glass');if(breakdown)breakdown.innerHTML=expandableRowsHTML('dashboardTransactionBreakdown',transactionBreakdownItems(),5);
+ const breakdown=document.querySelector('#app .dashboard-transaction-breakdown');
+ const updatedBreakdown=template.content.querySelector('.dashboard-transaction-breakdown');
+ if(breakdown&&updatedBreakdown){
+  breakdown.querySelector('.glass')?.replaceWith(updatedBreakdown.querySelector('.glass'));
+  breakdown.querySelector('.dashboard-breakdown-proof')?.remove();
+  const proof=updatedBreakdown.querySelector('.dashboard-breakdown-proof');
+  if(proof)breakdown.append(proof);
+ }
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
   for(const element of [advisory].filter(Boolean))element.animate([{opacity:.35,transform:'translateX('+direction*10+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'});
  }
@@ -311,8 +328,70 @@ body.dark .transaction-status-tag.status-cancelled{background:#472735;color:#ffa
 document.head.append(ledgerPillStyle);
 
 const oldTransactions=transactions;
-transactions=()=>{const container=document.createElement('div');container.innerHTML=oldTransactions();const sections=[...container.querySelectorAll(':scope > .transaction-group')],straight=sections[0],installment=sections[1];if(straight&&installment){straight.querySelectorAll('.transaction-status-tag.status-past-dues').forEach(p=>{p.textContent='Past Due'});container.insertBefore(installment,straight);installment.querySelector('.transaction-count').textContent=stagingVisibleGroups().length;}return container.innerHTML;};
-straightTransactions=()=>{const host=document.createElement('div');host.innerHTML=transactions();return '<button type="button" class="screen-back" onclick="goBack()"><span aria-hidden="true">‹</span> Back</button>'+head('Straight Transactions','Your direct transactions')+host.querySelector('.transaction-tools').outerHTML+host.querySelector('.transaction-group[data-transaction-group="straight"]').outerHTML;};
+const borrowerTransactionTypes=[['cash_loan','Cash Loan'],['retail_installment','Retail Installments'],['straight','Straight Transactions']];
+let borrowerTransactionType='cash_loan';
+function selectBorrowerTransactionType(type){
+ if(!borrowerTransactionTypes.some(([id])=>id===type))return;
+ borrowerTransactionType=type;
+ render();
+ document.getElementById('borrower-transaction-type-'+type)?.focus();
+}
+function borrowerTransactionTypeKey(event){
+ if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+ event.preventDefault();
+ const index=borrowerTransactionTypes.findIndex(([id])=>id===borrowerTransactionType),count=borrowerTransactionTypes.length;
+ const next=event.key==='Home'?0:event.key==='End'?count-1:(index+(event.key==='ArrowLeft'?-1:1)+count)%count;
+ selectBorrowerTransactionType(borrowerTransactionTypes[next][0]);
+}
+function borrowerTransactionTypeTabs(){
+ return '<div class="installment-category-tabs" role="tablist" aria-label="Transaction types">'+borrowerTransactionTypes.map(([id,label])=>{
+  const active=id===borrowerTransactionType;
+  return '<button type="button" role="tab" id="borrower-transaction-type-'+id+'" aria-controls="borrower-transaction-type-panel-'+id+'" aria-selected="'+active+'" tabindex="'+(active?0:-1)+'" class="'+(active?'sel':'')+'" onclick="selectBorrowerTransactionType(&quot;'+id+'&quot;)" onkeydown="borrowerTransactionTypeKey(event)">'+label+'</button>';
+ }).join('')+'</div>';
+}
+function borrowerTransactionSections(){
+ const container=document.createElement('div');
+ container.innerHTML=oldTransactions().replace('Review straight activity and installment schedules','All loan groups, installments, and transactions');
+ container.querySelectorAll('.transaction-status-tag.status-past-dues').forEach(p=>{p.textContent='Past Due';});
+ return container;
+}
+transactions=()=>{
+ const previous=installmentCategoryFilter;
+ let host;
+ try{
+  installmentCategoryFilter=borrowerTransactionType==='straight'?'all':borrowerTransactionType;
+  host=borrowerTransactionSections();
+ }finally{installmentCategoryFilter=previous;}
+ const installment=host.querySelector('.transaction-group:not([data-transaction-group="straight"])'),straight=host.querySelector('[data-transaction-group="straight"]');
+ if(!installment||!straight)return host.innerHTML;
+ const control=installment.querySelector('.installment-filter');
+ if(control){
+  control.querySelector('b').textContent='Transactions';
+  control.querySelector('small').textContent='Showing all types of transactions';
+ }
+ installment.querySelector('.installment-category-tabs')?.remove();
+ installment.querySelector(':scope > .sectiontitle')?.remove();
+ const active=borrowerTransactionType==='straight'?straight:installment;
+ const panel=document.createElement('section');
+ panel.className='borrower-transaction-types';
+ panel.setAttribute('aria-label','Transactions');
+ panel.innerHTML=(control?.outerHTML||'')+borrowerTransactionTypeTabs();
+ control?.remove();
+ for(const [id] of borrowerTransactionTypes){
+  const section=document.createElement('div');
+  section.id='borrower-transaction-type-panel-'+id;
+  section.setAttribute('role','tabpanel');
+  section.setAttribute('aria-labelledby','borrower-transaction-type-'+id);
+  section.hidden=id!==borrowerTransactionType;
+  if(!section.hidden)section.append(active);
+  panel.append(section);
+ }
+ if(active===straight)installment.remove();
+ else straight.remove();
+ host.append(panel);
+ return host.innerHTML;
+};
+straightTransactions=()=>{const host=borrowerTransactionSections();return '<button type="button" class="screen-back" onclick="goBack()"><span aria-hidden="true">‹</span> Back</button>'+head('Straight Transactions','Your direct transactions')+host.querySelector('.transaction-tools').outerHTML+host.querySelector('.transaction-group[data-transaction-group="straight"]').outerHTML;};
 const oldHead=head;
 head=(title,subtitle='')=>oldHead(title,subtitle).replace('<i class="notification-unread-dot"></i>',unreadNotificationCount()?'<span class="notification-unread-count" aria-hidden="true">'+unreadNotificationCount()+'</span>':'');
 const approvedNotificationInbox=notificationInbox;
