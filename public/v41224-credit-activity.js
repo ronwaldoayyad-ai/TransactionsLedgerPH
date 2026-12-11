@@ -12,8 +12,6 @@ function creditActivitySection(rows,{search='',sort='Newest',filter='All',langua
  return '<section class="section borrower-credit-activity" aria-label="'+copy.title+'" data-no-translate><div class="sectiontitle"><div><h2>'+copy.title+'</h2><small class="muted">'+copy.intro+'</small></div><span class="count">'+items.length+'</span></div>'+entries+'</section>';
 }
 function insertCreditActivity(html,section){const index=html.indexOf('<section');return index<0?html+section:html.slice(0,index)+section+html.slice(index);}
-const transactionsBeforeCreditActivity=transactions;
-transactions=()=>insertCreditActivity(transactionsBeforeCreditActivity(),creditActivitySection(stagingData?.creditApplications||[],{search:txSearch,sort:txSort,language:preferredLanguage}));
 const historyBeforeCreditActivity=history;
 history=()=>insertCreditActivity(historyBeforeCreditActivity(),creditActivitySection(stagingData?.creditApplications||[],{filter:hf,language:preferredLanguage,paginate:true}));
 if(['transactions','history'].includes(page))render();
