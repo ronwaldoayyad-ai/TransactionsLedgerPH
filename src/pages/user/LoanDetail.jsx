@@ -39,7 +39,7 @@ export default function LoanDetail() {
   // (and in Overall Transactions) stay in sync. A loan whose records were all
   // deleted by the admin is gone for the borrower.
   const loanTxns = transactions
-    .filter((t) => t.loanId === loanId)
+    .filter((t) => t.loanId === loanId && String(t.type).toLowerCase() === 'installment')
     .sort((a, b) => a.n - b.n)
   if (!loan || loanTxns.length === 0) return <Navigate to="/portal" replace />
   // Straight transactions have no loan & disclosure view.
@@ -115,7 +115,7 @@ export default function LoanDetail() {
         ← Back to dashboard
       </Link>
       <PageHeader
-        title={<span className="flex items-center gap-2"><RetailBrandLogo compact transaction={transactions.find(t=>t.loanId===loan.id)} loan={loan}/>{loan.label}</span>}
+        title={<span className="flex items-center gap-2"><RetailBrandLogo compact transaction={transactions.find(t=>t.loanId===loan.id&&String(t.type).toLowerCase()==='installment')} loan={loan}/>{loan.label}</span>}
         subtitle={
           canEdit
             ? `Loan ${loan.id} · editing as ${session.user.name} — changes sync to the borrower`
