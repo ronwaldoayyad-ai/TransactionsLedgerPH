@@ -225,6 +225,7 @@ test('mobile navigation receives taps where an installment card scrolls undernea
  await page.setViewportSize({width:390,height:610})
  await fixture(page)
  await page.evaluate(()=>go('transactions'))
+ await page.getByRole('tab',{name:'Retail Installments'}).click()
  const card=page.locator('.installment-deck-card:not(:disabled)').first()
  await expect(card).toBeVisible()
  const result=await card.evaluate(element=>{
