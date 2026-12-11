@@ -354,6 +354,12 @@ installmentLayoutStyle.textContent=`
 .loan-pace-streak i{display:grid;place-items:center;width:27px;height:27px;margin:0 auto 4px;border-radius:50%;background:var(--line,#e2ebf2);font-style:normal}
 .loan-pace-streak i.met{background:#cbf4e4;color:#12694d}
 .loan-pace-a11y{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+.loan-plan #loan-plan-title{font-size:clamp(1.12rem,4.3vw,1.3rem);line-height:1.25}
+.loan-plan #loan-plan-subtitle{font-size:.79rem}
+.loan-plan #loan-plan-disclosure .loan-plan-card h3,.loan-plan .loan-plan-amortization h3{font-size:.9rem}
+.loan-plan #loan-plan-disclosure .loan-plan-card dl>div{font-size:.78rem}
+.loan-plan .loan-plan-amortization .loan-plan-row{font-size:.76rem}
 `;
 document.head.append(installmentLayoutStyle);
 
