@@ -116,7 +116,7 @@
     "tests/unit/combinedFeeDraft.test.js": "622452c83e10c075ceabefd91658f9952958f582cf790fa647210fad5356d479",
     "tests/unit/correctionHistory.test.js": "4232cd7da811e362cdb6a076862fe638d9364e4c0838ad75fd82a537b5e5154b",
     "tests/unit/creditActivity.test.js": "fc38a3027e6b4d8e11796c322e179710a6d3adabee060e18b07703163f6053ae",
-    "tests/unit/creditActivityPresentation.test.cjs": "57296e23538878426c8e9dc06a866a970131d2657e9d37306ec2ac2cda134805",
+    "tests/unit/creditActivityPresentation.test.cjs": "26b75f4b636b516df0cfac445514d79b79ac1ea44a51fe4db3af970dab22344f",
     "tests/unit/csvSecurity.test.js": "f7dc235b43dfbc508272e39edd015b14809c3cbf1883d93608ba48ee8dbd17b5",
     "tests/unit/dashboardOrbitUnread.test.cjs": "a038649cbd30fe4ad4e054cfa45239334f8ffb94767f4f1468eaf4bf729ac382",
     "tests/unit/displayRecordReference.test.js": "f63418a670acb273130dd5c885e7b1e8faf8834d9c64b8d23cf0482b628e263d",
