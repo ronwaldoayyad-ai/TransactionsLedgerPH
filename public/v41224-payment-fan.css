@@ -69,6 +69,7 @@ body.payment-fan-visible{overflow:hidden}
   padding:8px 5px 9px;
   transform:none;
   border-radius:28px;
+  --navigation-crest:rgb(183 212 250 / 77%);
   --payment-button-size:58px;
   --payment-cutout-radius:36px;
   --navigation-surface:rgb(248 251 255 / 74%);
@@ -80,7 +81,7 @@ body.payment-fan-visible{overflow:hidden}
   border:0;
   box-shadow:0 6px 18px rgb(23 43 70 / 10%);
  }
- body.dark .phone-screen>#nav{--navigation-surface:rgb(24 42 66 / 78%);--navigation-border:rgb(170 201 244 / 24%);background:transparent;border:0;box-shadow:none}
+ body.dark .phone-screen>#nav{--navigation-crest:rgb(98 155 236 / 47%);--navigation-surface:rgb(24 42 66 / 78%);--navigation-border:rgb(170 201 244 / 24%);background:transparent;border:0;box-shadow:none}
  .phone-screen>#nav::before{
   content:"";
   position:absolute;
@@ -102,6 +103,9 @@ body.payment-fan-visible{overflow:hidden}
    top:-38px;
    border-radius:0;
    mask-image:none;
+   background:
+    radial-gradient(ellipse 68px 44px at 50% 12px, var(--navigation-crest), transparent 98%),
+    var(--navigation-surface);
    clip-path:shape(
     from 0 64px,
     curve to 26px 38px with 0 49px / 11px 38px,
