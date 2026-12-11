@@ -34,7 +34,17 @@ test('proof activity in Dashboard and History opens the exact Recent Payments ca
  }
 })
 test('installment activity opens its own Loan Schedule with keyboard activation',async({page})=>{
- await fixture(page);await page.locator('[data-staging-transaction-id="activity-installment"]').press(' ')
+ await fixture(page)
+ await page.evaluate(()=>{
+  const row=stagingData.transactions[0]
+  stagingData={...stagingData,transactions:[row,{...row,id:'linked-straight',type:'Straight',amount:2664,description:'Linked straight purchase'}]}
+  render()
+ })
+ await page.locator('[data-staging-transaction-id="activity-installment"]').press(' ')
+ await expect(page.locator('#loan-plan-schedule')).toContainText('1 of 1 verified')
+ await expect(page.locator('#loan-plan-schedule')).not.toContainText('Linked straight purchase')
+ await expect(page.locator('.loan-plan-hero strong').first()).toContainText('500.00')
+ expect(await page.evaluate(()=>transactionRecords().find(row=>row[8]==='linked-straight')?.[6])).toBe('straight')
  await expect(page.locator('#app')).toContainText('Fixture loan');await expect(page.locator('#app')).toContainText('Installment Schedule')
 })
 test('Loan Summary stays inside the disclosure card on a narrow phone',async({page})=>{
