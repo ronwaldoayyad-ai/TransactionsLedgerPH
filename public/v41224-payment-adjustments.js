@@ -21,6 +21,51 @@ function paymentAdjustmentSection(rows,{search='',sort='Newest',filter='All',lan
  const renderRow=r=>'<article class="credit-entry'+(r.status==='reversed'?' is-reversed':'')+'" data-payment-adjustment-id="'+htmlSafe(r.id)+'"><header><strong>'+htmlSafe(title(r))+'</strong><b>−'+cash(Math.abs(r.amount))+'</b></header><p class="credit-entry-meta">'+htmlSafe(stagingDate(r.date))+(r.status==='reversed'?' · '+(fil?'Binawi':'Reversed'):'')+(r.reference?' · '+htmlSafe(r.reference):'')+'</p><details><summary>'+(fil?'Detalye ng paglalapat':'Allocation breakdown')+'</summary>'+renderTotals(r)+'<ul>'+r.allocations.map(a=>'<li><strong>'+htmlSafe(a.description)+'</strong>'+(a.dueDate?'<small>'+htmlSafe(stagingDate(a.dueDate))+'</small>':'')+'<dl><dt>'+(fil?'Balanse bago':'Balance before')+'</dt><dd>'+cash(a.beforeBalance)+'</dd><dt>'+(fil?'Inilapat':'Applied')+'</dt><dd>'+cash(a.amount)+'</dd><dt>'+(fil?'Natitirang balanse':'Balance after')+'</dt><dd>'+cash(a.afterBalance)+'</dd></dl></li>').join('')+'</ul></details>'+(r.note?'<p class="credit-entry-note">'+htmlSafe(r.note)+'</p>':'')+'</article>';
  return '<section class="section borrower-payment-adjustments borrower-credit-activity" data-no-translate aria-label="Payment breakdown"><div class="sectiontitle"><h2>'+(fil?'Detalye ng mga bayad':'Payment breakdown')+'</h2></div><p class="muted">'+(fil?'Mula sa naitalang bayad. Kasama na ang mga halagang ito sa iyong balanse.':'From saved postings. These amounts are already reflected in your balance.')+'</p>'+(paginate?pagedBorrowerRows('history-adjustments',items,renderRow):items.map(renderRow).join(''))+'</section>';
 }
-const adjustmentTransactions=transactions;transactions=()=>insertCreditActivity(adjustmentTransactions(),paymentAdjustmentSection(stagingData?.paymentAdjustments||[],{search:txSearch,sort:txSort,language:preferredLanguage}));
+const transactionActivityTabs = [
+ {id:'payments', label:'Payment Breakdown', labelFil:'Detalye ng mga bayad', empty:'No payment breakdown entries to show.', emptyFil:'Walang detalye ng mga bayad na maipapakita.', source:'paymentAdjustments', render:paymentAdjustmentSection},
+ {id:'credit', label:'Account Credit Activity', labelFil:'Paglalapat ng kredito', empty:'No account credit activity to show.', emptyFil:'Walang paglalapat ng kredito na maipapakita.', source:'creditApplications', render:creditActivitySection}
+];
+let activeTransactionActivity = 0;
+
+function borrowerTransactionActivity(){
+ const filipino=preferredLanguage==='Filipino';
+ const selected=transactionActivityTabs[activeTransactionActivity];
+ const tabs=transactionActivityTabs.map((tab,index)=>{
+  const active=index===activeTransactionActivity;
+  return '<button type="button" id="transaction-activity-'+tab.id+'" role="tab" aria-selected="'+active+'" aria-controls="transaction-activity-panel-'+tab.id+'" tabindex="'+(active?0:-1)+'" data-transaction-activity-tab="'+index+'">'+(filipino?tab.labelFil:tab.label)+'</button>';
+ }).join('');
+ const options={search:txSearch,sort:txSort,language:preferredLanguage};
+ const panels=transactionActivityTabs.map(tab=>{
+  const active=tab===selected;
+  return '<div id="transaction-activity-panel-'+tab.id+'" role="tabpanel" aria-labelledby="transaction-activity-'+tab.id+'"'+(active?' tabindex="0"':' hidden')+'>'+
+   (active?(tab.render(stagingData?.[tab.source]||[],options)||'<p class="empty-state">'+(filipino?tab.emptyFil:tab.empty)+'</p>'):'')+'</div>';
+ }).join('');
+ return '<section class="borrower-transaction-activity" data-no-translate><div class="borrower-transaction-activity-tabs" role="tablist" aria-label="'+(filipino?'Aktibidad ng transaksyon':'Transaction activity')+'">'+tabs+'</div>'+panels+'</section>';
+}
+
+function selectTransactionActivity(index){
+ if(activeTransactionActivity!==index){
+  activeTransactionActivity=index;
+  render();
+ }
+ document.getElementById('transaction-activity-'+transactionActivityTabs[index].id)?.focus();
+}
+
+document.addEventListener('click',event=>{
+ const tab=event.target.closest?.('[data-transaction-activity-tab]');
+ if(tab)selectTransactionActivity(Number(tab.dataset.transactionActivityTab));
+});
+document.addEventListener('keydown',event=>{
+ const tab=event.target.closest?.('[data-transaction-activity-tab]');
+ if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+ event.preventDefault();
+ const lastIndex=transactionActivityTabs.length-1;
+ const index=Number(tab.dataset.transactionActivityTab);
+ const next=event.key==='Home'?0:event.key==='End'?lastIndex:
+  (index+(event.key==='ArrowLeft'?-1:1)+transactionActivityTabs.length)%transactionActivityTabs.length;
+ selectTransactionActivity(next);
+});
+
+transactions=()=>insertCreditActivity(transactionsBeforeCreditActivity(),borrowerTransactionActivity());
 const adjustmentHistory=history;history=()=>insertCreditActivity(adjustmentHistory(),paymentAdjustmentSection(stagingData?.paymentAdjustments||[],{filter:hf,language:preferredLanguage,paginate:true}));
 if(['transactions','history'].includes(page))render();
