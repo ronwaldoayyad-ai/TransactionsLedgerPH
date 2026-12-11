@@ -99,7 +99,7 @@ test('Installment Schedule Back restores the dashboard balance view',async({page
   await expect(page.locator('#app.dashboard-view')).toBeVisible()
  }
 })
-test('the borrower navigation underlines the selected tab',async({page})=>{
+test('the borrower navigation moves the glass pill and glowing dot to the selected tab',async({page})=>{
  await page.setViewportSize({width:390,height:844})
  await fixture(page)
  const dashboard=page.locator('#nav button[data-page="dashboard"]')
@@ -108,7 +108,10 @@ test('the borrower navigation underlines the selected tab',async({page})=>{
  await history.click()
  await expect(history).toHaveAttribute('aria-current','page')
  await expect(dashboard).not.toHaveAttribute('aria-current','page')
- expect(await history.evaluate(button=>getComputedStyle(button,'::after').height)).toBe('3px')
+ expect(await history.evaluate(button=>getComputedStyle(button,'::after').height)).toBe('5px')
+ const nav=page.locator('#nav')
+ await expect.poll(()=>nav.evaluate(bar=>getComputedStyle(bar).getPropertyValue('--active-nav-slot').trim())).toBe('3')
+ expect(await nav.evaluate(bar=>getComputedStyle(bar,'::after').transitionProperty)).toContain('transform')
 })
 
 test('Quick Access replaces the orb and opens all three existing shortcuts',async({page})=>{
