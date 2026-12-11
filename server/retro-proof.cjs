@@ -150,7 +150,8 @@ module.exports=function retroProofService({db,active,api,jwt}){
    update public.payments p
    set receipt_transaction_at=r.stamp, receipt_transaction_time=r.clock, receipt_scanned_at=now()
    from jsonb_to_recordset($1::jsonb) as r(id uuid,path text,stamp timestamp,clock time)
-   where p.id=r.id and p.file_path=r.path and p.receipt_scanned_at is null
+   where p.id=r.id and p.file_path=r.path and p.receipt_transaction_at is null and p.receipt_transaction_time is null
+     and (p.receipt_scanned_at is null or r.stamp is not null or r.clock is not null)
    returning p.id`,[JSON.stringify(results)]);
   return {updatedIds:rows.map(row=>row.id)};
  }

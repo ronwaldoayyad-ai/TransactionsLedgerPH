@@ -2,7 +2,7 @@ const months='jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
 const monthName='(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
 const datePattern='(?:\\d{4}[-/]\\d{1,2}[-/]\\d{1,2}|'+monthName+'[ .-]+\\d{1,2},?[ .-]+\\d{4}|\\d{1,2}[ .-]+'+monthName+'[ .-]+\\d{4}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{4})';
 const timePattern='\\d{1,2}\\s*:\\s*\\d{2}(?:\\s*:\\s*\\d{2})?(?:[ \\t]*[AP]\\.?[ \\t]*M\\.?)?';
-const dateTimeSeparator='[\\s,T;·–|/-]*(?:(?:at|on|time|date)[ \\t]*:?[ \\t]*)?';
+const dateTimeSeparator='[\\s,T;·•∙⋅–|/-]*(?:(?:at|on|time|date)[ \\t]*:?[ \\t]*)?';
 const pad=value=>String(value).padStart(2,'0');
 
 function dateISO(value,knownDate){
@@ -75,7 +75,7 @@ function receiptEngine(){
  });
  return enginePromise;
 }
-async function recognize(canvas,signal){
+async function recognize(canvas,signal,pageSegmentation='11'){
  const engine=await receiptEngine();signal.throwIfAborted();
  const worker=await engine.createWorker('eng',1,{
   workerPath:location.origin+'/assets/ocr/worker.min.js',
@@ -86,7 +86,7 @@ async function recognize(canvas,signal){
  const aborted=new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true}));
  try{
   signal.throwIfAborted();
-  await Promise.race([worker.setParameters({tessedit_pageseg_mode:'11'}),aborted]);
+  await Promise.race([worker.setParameters({tessedit_pageseg_mode:pageSegmentation}),aborted]);
   return (await Promise.race([worker.recognize(canvas),aborted])).data.text;
  }finally{signal.removeEventListener('abort',terminate);await terminate();}
 }
@@ -148,7 +148,17 @@ export async function readReceiptDetails(file,signal,{knownDate='',timestampOnly
   const canvas=document.createElement('canvas');
   canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
   canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
-  return parse(await recognize(canvas,signal));
+  const result=parse(await recognize(canvas,signal));
+  if(result.timestamp||result.time||result.classification==='invalid')return result;
+  // Bank screenshots often place small receipt text in the upper half.
+  const header=document.createElement('canvas');
+  const cropHeight=Math.ceil(image.height*.48);
+  header.width=Math.max(canvas.width,Math.min(1600,image.width*3));
+  header.height=Math.max(1,Math.round(cropHeight*header.width/image.width));
+  header.getContext('2d').drawImage(image,0,0,image.width,cropHeight,0,0,header.width,header.height);
+  const retry=parse(await recognize(header,signal,'6'));
+  if(retry.classification==='invalid'||(!retry.timestamp&&!retry.time))return result;
+  return {...result,timestamp:retry.timestamp,time:retry.time};
  }finally{image.close();}
 }
 

@@ -2,7 +2,7 @@
 let stagingData=null,stagingBusy=false,stagingSnapshotKey=null;
 const stagingSend=payload=>parent.postMessage({channel:'loanledger-v41224',...payload},location.origin);
 function hasAvailableAccountCredit(value){const amount=Number(value);return Number.isFinite(amount)&&Math.round(amount*100)>0;}
-function stagingAccountCreditHTML(){return hasAvailableAccountCredit(stagingData?.user.creditBalance)?'<p class="account-credit-summary" style="font-size:12px;padding:10px 14px;margin:10px 0;border-radius:12px;background:rgba(126,171,255,.12);line-height:1.5">Available account credit: '+cash(stagingData.user.creditBalance)+' · Applied to dues after lender review.</p>':'';}
+function stagingAccountCreditHTML(){return hasAvailableAccountCredit(stagingData?.user.creditBalance)?'<p class="account-credit-summary" style="font-size:12px;padding:10px 14px;margin:10px 0;border-radius:12px;background:rgba(126,171,255,.12);line-height:1.5">Available account credit: '+cash(stagingData.user.creditBalance)+' · The amount will be credited to dues after lender review.</p>':'';}
 const stagingDashboard=dashboard;
 dashboard=()=>stagingDashboard().replace('</div><div class="balance-foot">',stagingAccountCreditHTML()+'</div><div class="balance-foot">');
 const stagingDateFormat=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric'}),stagingDateCache=new Map();
@@ -50,8 +50,6 @@ function paymentConfirmationSubmissionDate(record){
 }
 function borrowerProofStatusLabel(proof){
   if(proof.status==='approved'&&!proof.retractedAt){
-    if(proof.approvalSource==='automatic')return 'Auto-approved';
-    if(proof.approvalSource==='lender')return 'Approved by lender';
     return 'Approved';
   }
   if(proof.status==='pending'&&proof.manualReviewReason&&!proof.retractedAt)return 'Pending manual review';

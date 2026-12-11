@@ -9,7 +9,7 @@ const mimeTypes={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/
 export default function ReceiptTimeBackfill(){
  const {payments,refreshData}=useApp()
  const [busy,setBusy]=useState(false),[status,setStatus]=useState('')
- const pending=payments.filter(proof=>proof.filePath&&!proof.receiptScannedAt)
+ const pending=payments.filter(proof=>proof.filePath&&!proof.receiptTransactionAt&&!proof.receiptTransactionTime)
 
  async function run(){
   setBusy(true);setStatus('Preparing receipt scan…')
@@ -23,7 +23,7 @@ export default function ReceiptTimeBackfill(){
    const {readReceiptDetails}=await import('../lib/retroProofOcr')
    for(const proof of pending){
     try{
-     const signal=AbortSignal.timeout(40000)
+     const signal=AbortSignal.timeout(60000)
      const {data:blob,error}=await supabase.storage.from('payment-proofs').download(proof.filePath,{}, {signal})
      if(error||!blob?.size||blob.size>10485760)throw Error('Proof unavailable.')
      const extension=proof.filePath.split('.').pop()?.toLowerCase()
