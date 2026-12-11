@@ -228,7 +228,7 @@ test('positive excess is green in the confirmation and receipt',async({page})=>{
 })
 
 test('mobile navigation receives taps where an installment card scrolls underneath',async({page})=>{
- await page.setViewportSize({width:390,height:610})
+ await page.setViewportSize({width:390,height:460})
  await fixture(page)
  await page.evaluate(()=>go('transactions'))
  await page.getByRole('tab',{name:'Retail Installments'}).click()
