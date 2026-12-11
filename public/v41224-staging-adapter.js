@@ -334,7 +334,7 @@ installmentLayoutStyle.textContent=`
 
 .loan-plan{touch-action:pan-y pinch-zoom}
 .loan-plan .loan-plan-tabs{position:relative;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:5px 4px 13px;border-radius:17px 17px 0 0;background:var(--surface,#fff)}
-.loan-plan .loan-plan-tabs button{min-height:48px;padding:4px 3px;line-height:1.2;font-size:clamp(.7rem,3.4vw,.92rem)}
+.loan-plan .loan-plan-tabs button{min-height:48px;padding:4px 3px;line-height:1.2;font-size:clamp(.68rem,2.9vw,.78rem)}
 .loan-plan .loan-plan-tabs button[aria-selected=true]{color:#15765f}
 .dark .loan-plan .loan-plan-tabs button[aria-selected=true]{color:#96e5cc}
 .loan-plan-tabs::before,.loan-plan-tabs::after{content:'';position:absolute;bottom:7px;left:4px;width:calc(100% - 8px);height:4px;border-radius:4px;background:var(--line,#d7e4ed);pointer-events:none}
@@ -497,7 +497,7 @@ installmentDetail=()=>{
    (row.paidDate?'<small>Paid on '+htmlSafe(stagingDate(row.paidDate))+'</small>':'');
   return '<article class="loan-plan-row'+(isNext?' is-next':'')+'"><span class="loan-plan-icon '+pillClass+'" aria-hidden="true">'+(paid?'✓':late?'!':isNext?'▣':'◷')+'</span><div class="loan-plan-row-label"><b>'+htmlSafe(row.description||row.title)+'</b>'+dates+'</div><div class="loan-plan-row-value"><span class="schedule-status '+pillClass+'">'+htmlSafe(label)+'</span><b>'+htmlSafe(cash(row.amount))+'</b></div></article>';
  });
- const scheduleHero=loanPlanHero('TOTAL REPAYMENT AMOUNT',data.totalRepayment,data.status+' · '+data.verified+' of '+total+' verified',data.verified+'/'+total,[['Principal Amount',data.principal],['Remaining Balance',remaining]],total?100*data.verified/total:0);
+ const scheduleHero=loanPlanHero('TOTAL RECEIVED AMOUNT',applied,data.status+' · '+data.verified+' of '+total+' verified',data.verified+'/'+total,[['Principal Amount',data.principal],['Remaining Balance',remaining]],total?100*data.verified/total:0);
  const disclosureHero=loanPlanHero('NET PROCEEDS',data.netProceeds,data.status+' · '+data.name,total+' mos',[['Total Repayment',data.totalRepayment],['Fees & Deductions',data.feeTotal]]);
  const progressSegments=total<=12?data.rows.map(row=>'<span class="'+(row.status==='Paid'?'paid':row.status==='Past Due'?'late':row===next?'next':'')+'"></span>').join(''):'';
  const progress='<section class="loan-plan-card progress-card"><h3>Payment Progress</h3><small>'+htmlSafe(cash(applied)+' paid · '+cash(remaining)+' remaining · '+rate+' add-on')+'</small><div class="loan-plan-meter" role="progressbar" aria-label="Payments verified" aria-valuenow="'+data.verified+'" aria-valuemin="0" aria-valuemax="'+Math.max(total,1)+'"><span style="width:'+(total?Math.round(100*data.verified/total):0)+'%"></span></div>'+(progressSegments?'<div class="loan-plan-segments" aria-hidden="true">'+progressSegments+'</div>':'')+(next?'<small class="loan-plan-next">'+htmlSafe('Next Due: '+stagingDate(next.dueDate)+' · '+cash(nextAmount))+'</small>':'')+'</section>';
