@@ -9,7 +9,7 @@ const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>'
 function context(extra={}){return vm.createContext({legalContent:legal,legalLoadError:'',htmlSafe:escape,...extra})}
 
 test('legal documents have current dates and distinct stable sections',()=>{
- assert.equal(legal.updated,'December 11, 2026')
+ assert.equal(legal.updated,'December 12, 2026')
  for(const kind of ['privacy','terms']){
   assert.equal(new Set(legal[kind].map(s=>s.id)).size,legal[kind].length)
   for(const s of legal[kind]){assert.match(s.id,/^[a-z0-9-]+$/);assert.ok(s.title&&s.text)}
@@ -35,7 +35,7 @@ test('copyright contact is Help and Support without a registered agent claim; te
 
 test('new and revised legal content has Filipino translations and its generated payload matches',()=>{
  const locale=JSON.parse(read('public/locales/filipino.json'))
- const ids=['cookie-policy','website-disclaimer','copyright-notice','acceptable-use-policy','information-processed','storage-and-access','pawcheebels-and-external-ai','loan-requests-rates-and-charges']
+ const ids=['scope-and-account-records','use-of-the-service','cookie-policy','website-disclaimer','copyright-notice','acceptable-use-policy','information-processed','storage-and-access','pawcheebels-and-external-ai','loan-requests-rates-and-charges']
  for(const s of [...legal.privacy,...legal.terms].filter(s=>ids.includes(s.id))){
   const strings=[s.title,s.text,s.intro,...(s.items||[]),...(s.paragraphs||[]),s.link?.label].filter(Boolean)
   for(const text of strings)assert.ok(locale.strings[text],'Missing translation: '+text.slice(0,100))

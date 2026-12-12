@@ -3,6 +3,8 @@
 Reviewed October 26, 2026. This describes the web application in the accompanying build; it is not a promise of future functionality.
 
 ## Purpose and users
+LoanLedger PH is a personal, private, invitation-only ledger for arrangements between the operator and personally known friends. Public borrower recruitment, public loan offers, and open account registration are outside the intended scope. Eligibility, financial obligations, and disclosures remain subject to the individual agreement and applicable law.
+
 LoanLedger PH supports borrower account servicing and lender operations. Borrowers need understandable balances, payment evidence, schedules and communication. Authorized administrators need controlled record maintenance, review and reporting. Guests can access legal notices and supported account-recovery channels.
 
 ## Included in the current product
