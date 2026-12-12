@@ -24,7 +24,7 @@ function openBorrowerShortcut(destination){
  // Reuse the full conversation here so composer IDs remain unique.
  if(page==='messages'||page==='faq'){pawMessagesMode=pawMode;if(page!=='messages')go('messages');else render();return;}
  chatWidgetOpen=true;render();setChatMascotState('thinking');
- if(pawMode==='lender'&&stagingData.messages.some(message=>message.fromAdmin&&!message.readAt))mobileCall('message-read').catch(error=>toast(error.message));
+ if(pawMode==='lender')mobileReadVisibleMessages();
  requestAnimationFrame(()=>$(pawMode==='assistant'?'#pawQuestion':'#chatDraft')?.focus({preventScroll:true}));
 }
 

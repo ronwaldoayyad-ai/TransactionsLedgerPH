@@ -552,9 +552,9 @@ function updateBorrowerBalanceArtwork(){
   const valid=artwork?.data?.startsWith('data:'+mime+';base64,')&&/^#[0-9a-f]{6}$/i.test(artwork.color);
   const url=valid?URL.createObjectURL(new Blob([Uint8Array.from(atob(artwork.data.split(',')[1]),character=>character.charCodeAt(0))],{type:mime})):null;
   if(pending.url)URL.revokeObjectURL(pending.url);
-  balanceArtworkCache.set(scope,{url,color:valid?artwork.color:null,...(valid&&frames?{width:artwork.width,height:artwork.height,delays:artwork.delays}:{}),expires:Date.now()+60000});
+  balanceArtworkCache.set(scope,{url,color:valid?artwork.color:null,...(valid&&frames?{width:artwork.width,height:artwork.height,delays:artwork.delays}:{}),expires:Date.now()+10*60*1000});
   updateBorrowerBalanceArtwork();
- }).catch(()=>{if(balanceArtworkCache.get(scope)===pending)balanceArtworkCache.set(scope,{...cached,pending:false,expires:Date.now()+15000});});
+ }).catch(()=>{if(balanceArtworkCache.get(scope)===pending)balanceArtworkCache.set(scope,{...cached,pending:false,expires:Date.now()+60000});});
 }
 const renderBeforeBalanceArtwork=render;
 render=()=>{renderBeforeBalanceArtwork();updateBorrowerBalanceArtwork();};
