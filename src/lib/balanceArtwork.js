@@ -39,10 +39,11 @@ export async function readBalanceArtwork(payload){
  const artwork=result.artwork
  if(!artwork?.assetId)return result
  const {assetId,bytes,color,firstPart}=artwork
- const remaining=[]
- for(let offset=chunkBytes;offset<bytes;offset+=chunkBytes){
-  remaining.push(balanceArtworkRequest('read',{scope:payload.scope,assetId,offset}))
+ const parts=[]
+ // Limit simultaneous large responses to two; preserve ordering and exact bytes.
+ for(let offset=chunkBytes;offset<bytes;offset+=2*chunkBytes){
+  const batch=[offset,offset+chunkBytes].filter(value=>value<bytes)
+  parts.push(...await Promise.all(batch.map(value=>balanceArtworkRequest('read',{scope:payload.scope,assetId,offset:value}))))
  }
- const parts=await Promise.all(remaining)
- return {artwork:{data:gifPrefix+firstPart+parts.map(part=>part.part).join(''),color}}
+ return {assetId,artwork:{data:gifPrefix+firstPart+parts.map(part=>part.part).join(''),color}}
 }

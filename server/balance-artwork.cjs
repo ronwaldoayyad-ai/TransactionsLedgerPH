@@ -57,14 +57,18 @@ function createBalanceArtwork({db,active}){
    if(row?.id!==body.assetId||!row.part.length)throw fail('The balance artwork changed. Try again.',409);
    return {part:row.part.toString('base64')};
   }
+  if(typeof body.knownAssetId==='string'&&uuid.test(body.knownAssetId)){
+   const existing=(await db.query(`select a.id ${selection}`,[body.scope,user.id])).rows[0];
+   if(existing?.id===body.knownAssetId)return {unchanged:true,assetId:existing.id};
+  }
   const artwork=(await db.query(`select a.id,a.gif,a.color ${selection}`,[body.scope,user.id])).rows[0];
   if(artwork&&body.frames===true){
-   try{const frames=await balanceArtworkFrames(artwork.gif);if(frames)return {artwork:{...frames,color:artwork.color}};}catch{/* Fall back to the uploaded GIF. */}
+   try{const frames=await balanceArtworkFrames(artwork.gif);if(frames)return {assetId:artwork.id,artwork:{...frames,color:artwork.color}};}catch{/* Fall back to the uploaded GIF. */}
   }
   if(artwork?.gif.length>CHUNK_BYTES){
-   return {artwork:{assetId:artwork.id,bytes:artwork.gif.length,color:artwork.color,firstPart:artwork.gif.subarray(0,CHUNK_BYTES).toString('base64')}};
+   return {assetId:artwork.id,artwork:{assetId:artwork.id,bytes:artwork.gif.length,color:artwork.color,firstPart:artwork.gif.subarray(0,CHUNK_BYTES).toString('base64')}};
   }
-  return {artwork:artwork?{data:'data:image/gif;base64,'+artwork.gif.toString('base64'),color:artwork.color}:null};
+  return {assetId:artwork?.id||null,artwork:artwork?{data:'data:image/gif;base64,'+artwork.gif.toString('base64'),color:artwork.color}:null};
  }
  async function list(req){
   await admin(req);
