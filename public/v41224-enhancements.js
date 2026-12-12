@@ -518,7 +518,7 @@ function updateBorrowerBalanceArtwork(){
  const owner=stagingData?.user?.id||null;
  if(owner!==balanceArtworkOwner){for(const cached of balanceArtworkCache.values())if(cached.url)URL.revokeObjectURL(cached.url);balanceArtworkCache.clear();balanceArtworkOwner=owner;}
  const card=['dashboard','balance'].includes(page)?document.querySelector('#app [data-balance-artwork]'):null,scope=card?.dataset.balanceArtwork;
- if(!owner||!scope)return;
+ if(!owner||!scope||document.hidden)return;
  if(balanceMotionPreference.matches){
   card.querySelector('.balance-artwork-layer')?.remove();
   card.classList.remove('has-balance-artwork');
@@ -541,24 +541,27 @@ function updateBorrowerBalanceArtwork(){
  const cached=balanceArtworkCache.get(scope);
  if(cached?.expires>Date.now()){paint(cached);return;}
  if(cached?.pending)return;
- const pending={pending:true,url:cached?.url};
+ paint(cached);
+ const pending={...cached,pending:true};
  balanceArtworkCache.set(scope,pending);
- mobileCall('balance-artwork',{scope,frames:balanceArtworkNeedsFrames},{timeoutMs:20000}).then(({artwork})=>{
+ mobileCall('balance-artwork',{scope,frames:balanceArtworkNeedsFrames,knownAssetId:cached?.url?cached.assetId:undefined},{timeoutMs:20000}).then(({artwork,assetId,unchanged})=>{
   if(owner!==balanceArtworkOwner||balanceArtworkCache.get(scope)!==pending)return;
+  if(unchanged&&cached?.url&&assetId===cached.assetId){balanceArtworkCache.set(scope,{...cached,pending:false,expires:Date.now()+10*60*1000});updateBorrowerBalanceArtwork();return;}
   const frames=Array.isArray(artwork?.delays)&&artwork.delays.length>=2&&artwork.delays.length<=120&&
    artwork.delays.every(delay=>Number.isFinite(delay)&&delay>=30&&delay<=10000)&&
    [artwork.width,artwork.height].every(size=>Number.isInteger(size)&&size>=1&&size<=128);
   const mime=frames?'image/webp':'image/gif';
   const valid=artwork?.data?.startsWith('data:'+mime+';base64,')&&/^#[0-9a-f]{6}$/i.test(artwork.color);
   const url=valid?URL.createObjectURL(new Blob([Uint8Array.from(atob(artwork.data.split(',')[1]),character=>character.charCodeAt(0))],{type:mime})):null;
-  if(pending.url)URL.revokeObjectURL(pending.url);
-  balanceArtworkCache.set(scope,{url,color:valid?artwork.color:null,...(valid&&frames?{width:artwork.width,height:artwork.height,delays:artwork.delays}:{}),expires:Date.now()+10*60*1000});
+  if(pending.url){URL.revokeObjectURL(pending.url);const current=document.querySelector('#app [data-balance-artwork]');if(current?.dataset.balanceArtwork===scope){current.querySelector('.balance-artwork-layer')?.remove();current.classList.remove('has-balance-artwork');current.style.removeProperty('--balance-artwork-color');}}
+  balanceArtworkCache.set(scope,{assetId,url,color:valid?artwork.color:null,...(valid&&frames?{width:artwork.width,height:artwork.height,delays:artwork.delays}:{}),expires:Date.now()+10*60*1000});
   updateBorrowerBalanceArtwork();
  }).catch(()=>{if(balanceArtworkCache.get(scope)===pending)balanceArtworkCache.set(scope,{...cached,pending:false,expires:Date.now()+60000});});
 }
 const renderBeforeBalanceArtwork=render;
 render=()=>{renderBeforeBalanceArtwork();updateBorrowerBalanceArtwork();};
 balanceMotionPreference.addEventListener('change',updateBorrowerBalanceArtwork);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateBorrowerBalanceArtwork();});
 
 document.title='LoanLedger PH v4.12.26';
 const borrowerFooterBeforeVersion=appFooter;
