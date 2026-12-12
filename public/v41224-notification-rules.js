@@ -1,5 +1,5 @@
 // Presentation rules contain text and data conditions, never executable content.
-let managedNotificationCore=null,managedNotificationRules=[],managedRulesReady=false,managedRulesOwner=null,managedRulesGeneration=0,managedRulesLoading=false,managedRulesLoadedAt=0,managedPresentationIds=new Set(),managedPresentationQueue=[],managedPresentationTimer=0;
+let managedNotificationCore=null,managedNotificationRules=[],managedRulesReady=false,managedRulesOwner=null,managedRulesGeneration=0,managedRulesLoading=false,managedRulesLoadedAt=0,managedRulesAttemptOwner=null,managedRulesAttemptedAt=0,managedPresentationIds=new Set(),managedPresentationQueue=[],managedPresentationTimer=0;
 const managedCorePromise=import('/notification-rule-core.js').then(core=>{managedNotificationCore=core;return core;});
 function managedSpacingKey(action){return 'loanledger-rule-spacing:'+(stagingData?.user?.id||'guest')+':'+action.ruleId+':'+action.nodeId;}
 function managedActionAvailable(action){try{return !action.cooldown||Date.now()-Number(sessionStorage.getItem(managedSpacingKey(action))||0)>=action.cooldown*1000;}catch{return true;}}
@@ -12,7 +12,11 @@ function managedNotificationResult(event,context={}){
  return {configured:candidates.length>0,actions};
 }
 async function loadManagedNotificationRules(force=false){
- const owner=stagingData?.user?.id||'guest';if(managedRulesLoading&&!force)return;if(!force&&owner===managedRulesOwner&&Date.now()-managedRulesLoadedAt<30000)return;
+ const owner=stagingData?.user?.id||'guest';if(!force&&managedRulesLoading&&owner===managedRulesAttemptOwner)return;
+ if(!force&&owner===managedRulesOwner&&Date.now()-managedRulesLoadedAt<5*60*1000)return;
+ if(!force&&owner===managedRulesAttemptOwner&&Date.now()-managedRulesAttemptedAt<60000)return;
+ if(owner!==managedRulesOwner){managedRulesReady=false;managedNotificationRules=[];}
+ managedRulesAttemptOwner=owner;managedRulesAttemptedAt=Date.now();
  const generation=++managedRulesGeneration;managedRulesLoading=true;
  try{await managedCorePromise;const result=await mobileCall('notification-presentation',{}, {timeoutMs:15000});if(generation!==managedRulesGeneration)return;managedNotificationRules=result.rules||[];managedRulesOwner=owner;managedRulesLoadedAt=Date.now();}
  catch{/* Existing app feedback remains available when the rule service is temporarily unavailable. */}
@@ -90,10 +94,10 @@ window.addEventListener('message',event=>{
  if(event.origin!==location.origin||event.source!==parent||event.data?.channel!=='loanledger-v41224')return;
  const message=event.data;
  if(message.type==='notification-rules-updated'){loadManagedNotificationRules(true);return;}
- if(message.type==='session'&&message.state==='signed-out'){managedSnapshotOwner=null;managedPresentationIds.clear();clearManagedNotices();loadManagedNotificationRules(true);}
+ if(message.type==='session'&&message.state==='signed-out'){managedSnapshotOwner=null;managedPresentationIds.clear();clearManagedNotices();loadManagedNotificationRules();}
  if(message.type==='snapshot'){
   const owner=message.data.user.id,items=message.data.notifications||[];
-  if(owner!==managedSnapshotOwner){clearManagedNotices();managedSnapshotOwner=owner;managedPresentationIds=new Set(items.map(item=>item.id));managedPresentationQueue=[];loadManagedNotificationRules(true);return;}
+  if(owner!==managedSnapshotOwner){clearManagedNotices();managedSnapshotOwner=owner;managedPresentationIds=new Set(items.map(item=>item.id));managedPresentationQueue=[];loadManagedNotificationRules();return;}
   for(const item of items)if(!managedPresentationIds.has(item.id)){managedPresentationIds.add(item.id);if(['banner','popup','paw'].includes(item.deliverySurface))managedPresentationQueue.push({...item,channel:item.deliverySurface,duration:item.displayDuration||10});}
   flushManagedNotificationQueue();
  }

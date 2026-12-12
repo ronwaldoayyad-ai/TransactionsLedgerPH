@@ -2,7 +2,7 @@ import { defineConfig, loadEnv } from 'vite'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
@@ -18,7 +18,11 @@ const borrowerAssets = {
     const file = resolve(dir, 'borrower-v4.12.24.html')
     const html = readFileSync(file, 'utf8').replace(
       /(<(?:script|link)\b[^>]*?\b(?:src|href)=")(\/[^"?]+\.(?:js|css))(")/g,
-      (_, before, path, after) => before + path + '?build=' + borrowerBuild + after,
+      (_, before, path, after) => {
+        // Unchanged files retain their cache key across releases.
+        const version = createHash('sha256').update(readFileSync(resolve(dir, '.' + path))).digest('hex').slice(0, 20)
+        return before + path + '?build=' + version + after
+      },
     )
     writeFileSync(file, html)
   },

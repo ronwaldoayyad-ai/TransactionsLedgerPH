@@ -90,15 +90,15 @@ submitLoanRequest=async()=>{if(!loanRequestsVisible()){toast('Loan requests are 
 };
 const flowLoanUpdate=loanUpdate;loanUpdate=()=>{flowLoanUpdate();if($('#loanSubmitButton')&&!stagingData?.canRequest)$('#loanSubmitButton').disabled=true;};
 const flowLoan=loan;loan=()=>{if(!loanRequestsVisible())return head('Loan Requests','Your previous requests')+'<div class="glass pad" role="status">Loan requests are not enabled for this account. Contact your lender.</div><div id="loanRequestHistory"></div>';return flowLoan();};
-let mobileReadPending=false,mobileReadAttempted='';
+let mobileReadPending=false,mobileReadAttempted='',mobileReadFailed=false;
 function mobileReadVisibleMessages(retry=false){
  const owner=stagingData?.user?.id;
  if(!owner||document.visibilityState!=='visible'||!(page==='messages'||chatWidgetOpen&&(typeof pawMode==='undefined'||pawMode==='lender')))return;
  const ids=(stagingData.messages||[]).filter(m=>m.borrowerId===owner&&m.fromAdmin&&!m.readAt&&!stagingData.hiddenMessages?.includes(m.id)).map(m=>m.id).sort();
  if(!ids.length||mobileReadPending)return;
- const key=JSON.stringify([owner,ids]);if(!retry&&key===mobileReadAttempted)return;
- mobileReadAttempted=key;mobileReadPending=true;
- mobileCall('message-read').catch(e=>{if(stagingData?.user?.id===owner)toast(e.message);}).finally(()=>{mobileReadPending=false;mobileReadVisibleMessages();});
+ const key=JSON.stringify([owner,ids]);if(key===mobileReadAttempted&&(!mobileReadFailed||!retry))return;
+ mobileReadAttempted=key;mobileReadFailed=false;mobileReadPending=true;
+ mobileCall('message-read').catch(e=>{mobileReadFailed=true;if(stagingData?.user?.id===owner)toast(e.message);}).finally(()=>{mobileReadPending=false;mobileReadVisibleMessages();});
 }
 const flowGo=go;go=p=>{if(p==='login')mobileCloseOverlays();flowGo(p);if(p==='messages')mobileReadVisibleMessages(true);};
 const flowChatToggle=toggleChatWidget;toggleChatWidget=()=>{flowChatToggle();mobileReadVisibleMessages(true);};

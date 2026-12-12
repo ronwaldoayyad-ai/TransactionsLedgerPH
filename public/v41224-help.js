@@ -36,7 +36,7 @@ function clearPawHistory(){if(pawBusy)return;pawHistory=[];pawDraft='';refreshPa
 function askFAQ(id){const row=borrowerFAQEntries().find(x=>x.id===id);if(!row)return;pawDraft=row.question;refreshPawUI();$('#pawQuestion')?.focus();}
 function openFAQSource(id){const index=borrowerFAQEntries().findIndex(x=>x.id===id);if(index<0)return;faqSearch='';faqCategory='All';faqExpanded=true;faqVisibleCount=Math.max(8,index+1);if(page==='faq')render();else go('faq');renderFAQResults();requestAnimationFrame(()=>{const item=document.getElementById('faq-'+id);if(item){item.open=true;item.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});item.querySelector('summary')?.focus();}});}
 function openPawLender(){pawMessagesMode='lender';if(!stagingData){toast('Sign in to message your lender.');return;}pawMode='lender';go('messages');}
-function setPawMode(next){pawMode=next==='lender'?'lender':'assistant';render();if(pawMode==='lender'&&stagingData?.messages.some(m=>m.fromAdmin&&!m.readAt))mobileCall('message-read').catch(e=>toast(e.message));}
+function setPawMode(next){pawMode=next==='lender'?'lender':'assistant';render();if(pawMode==='lender')mobileReadVisibleMessages();}
 const helpOriginalToggle=toggleChatWidget;
 toggleChatWidget=()=>{helpOriginalToggle();if(chatWidgetOpen&&pawMode==='assistant')setTimeout(()=>$('#pawQuestion')?.focus({preventScroll:true}),220);};
 const helpOriginalFloating=floatingMessagesWidget;
