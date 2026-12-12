@@ -25,7 +25,8 @@ async function prepareGif(value){
   }
   const color=weight?'#'+sums.map(sum=>Math.round(sum/weight).toString(16).padStart(2,'0')).join(''):'#23649a';
   const bytes=await image.gif({effort:3}).toBuffer();
-  return {bytes:bytes.length<=MAX_GIF?bytes:input,color};
+  // Never increase transfer size relative to the validated original.
+  return {bytes:bytes.length<input.length?bytes:input,color};
  }catch{throw fail('Choose a valid animated GIF, up to 720 × 720 pixels and 120 frames. Try reducing its size or duration.');}
 }
 
