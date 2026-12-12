@@ -1,10 +1,13 @@
 {
-  "updated": "December 11, 2026",
+  "updated": "December 12, 2026",
   "privacy": [
     {
       "title": "Scope and account records",
       "text": "LoanLedger PH lets borrowers and their lender manage borrower records, loan schedules, payment submissions, documents, and account communication. Personal and financial records are confidential and are processed to provide account servicing and the features described in this notice.",
-      "id": "scope-and-account-records"
+      "id": "scope-and-account-records",
+      "paragraphs": [
+        "The app is intended for a private circle of personally known friends with invitation-only account access. Public legal notices and account-recovery or support information remain available without granting access to private account records."
+      ]
     },
     {
       "title": "Information processed",
@@ -79,7 +82,11 @@
     {
       "title": "Use of the service",
       "text": "LoanLedger PH provides borrower access to account records, loan schedules, payment submissions, documents, and communication with the lender. Use the service only for an account you are authorized to access. Keep your credentials confidential, provide accurate information, and avoid submitting misleading, unlawful, or unrelated material.",
-      "id": "use-of-the-service"
+      "id": "use-of-the-service",
+      "paragraphs": [
+        "LoanLedger PH is a personal, invitation-only project maintained for private financial arrangements between the operator and personally known friends. Account access is limited to invited individuals. There is no public registration, public solicitation of borrowers, or general offer of loans to the public. Loan requests within the app are available only to eligible invited users and are handled privately.",
+        "This statement describes the intended scope of the app. Each financial arrangement remains subject to applicable Philippine law, required disclosures, and the parties’ agreed obligations."
+      ]
     },
     {
       "title": "Account responsibilities",

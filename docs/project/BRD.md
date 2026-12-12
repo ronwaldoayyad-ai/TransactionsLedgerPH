@@ -3,6 +3,8 @@
 Reviewed October 26, 2026. Scope is the current admin and borrower web application.
 
 ## Business need
+LoanLedger PH is a personal, private, invitation-only ledger for arrangements between the operator and personally known friends. Public borrower recruitment, public loan offers, and open account registration are outside the intended scope. Eligibility, financial obligations, and disclosures remain subject to the individual agreement and applicable law.
+
 A borrower should understand what is owed, what was submitted, what the lender approved and how every applied peso affected the ledger. Administrators need accurate servicing tools that preserve account history while reducing repetitive communication and record-entry work.
 
 ## Stakeholders and ownership
