@@ -7,12 +7,12 @@
 .installment-deck-card--cash{background-color:#f5f9fd;background-image:linear-gradient(90deg,#fffffff5 0%,#ffffffd9 38%,#ffffff14 100%),linear-gradient(0deg,#fffffff5 0%,#ffffffb3 26%,#ffffff00 65%),url('/assets/cash-loan-card-v1.webp');background-position:center;background-size:cover;background-repeat:no-repeat;overflow:hidden}.installment-deck-card--cash .installment-deck-top{position:absolute;top:18px;right:18px;left:18px;max-width:none;justify-content:flex-end}.installment-deck-card--cash .installment-deck-status{max-width:100%}.installment-deck-card--cash h3{margin-top:0;padding-right:104px;min-height:23px}.installment-deck-card--cash>small,.installment-deck-card--cash p{color:#425b7b}.installment-deck-card--cash .installment-deck-bottom{color:#1554cf}.dark .installment-deck-card--cash{background-color:#152942;background-image:linear-gradient(90deg,#152942fa 0%,#152942ed 40%,#15294280 100%),linear-gradient(0deg,#152942 0%,#152942c9 26%,#15294200 65%),url('/assets/cash-loan-card-v1.webp')}.dark .installment-deck-card--cash>small,.dark .installment-deck-card--cash p{color:#c2d4ec}.dark .installment-deck-card--cash .installment-deck-bottom{color:#acd0ff}@media(max-width:340px){.installment-deck-card--cash .installment-deck-top{top:16px;right:16px}.installment-deck-card--cash h3{padding-right:86px}}
 
 /* Consolidated borrower loan progress and payoff calculator. */
-.pp-profile-hero,.pp-hero{background:radial-gradient(ellipse at 88% 82%,#147a8a5c 0%,transparent 38%),radial-gradient(ellipse at 9% 7%,#08192b 0%,transparent 65%),linear-gradient(145deg,#0a233a 0%,#112e50 57%,#142a63 100%);color:#fff;box-shadow:0 6px 17px #14395b22;border:1px solid #ffffff30;border-radius:20px}
+.pp-profile-hero,.pp-hero{background:radial-gradient(ellipse at 85% 8%,#2a697e 0,transparent 49%),radial-gradient(ellipse at 60% 115%,#216486 0,transparent 62%),linear-gradient(145deg,#07192d,#122e5d);color:#fff;box-shadow:0 6px 14px #0b274124;border:1px solid #ffffff30;border-radius:20px}
 .pp-profile-hero{padding:18px 19px}
 .pp-profile-hero .loan-active-chip{background:#ffffff15;color:#e5eff9;border-color:#ffffff2a;font-size:10px;letter-spacing:.15px}
 .pp-profile-hero>p{margin:5px 0 7px;color:#c5d8ee;font-size:11px}
 .pp-profile-hero .pp-principal{font-size:10px;color:#dce7f5}
-.pp-card{color:var(--ink,#14283e);background:linear-gradient(135deg,var(--surface,#fff),var(--soft,#eff5f8));border:1px solid var(--line,#e0e7ef);border-radius:18px;margin:12px 0;padding:16px;box-shadow:0 4px 14px #163f6c07;min-width:0}
+.pp-card{color:var(--ink,#14283e);background:linear-gradient(135deg,#559d9a12,transparent 60%),var(--surface,#fff);border:1px solid var(--line,#e0e7ef);border-radius:18px;margin:12px 0;padding:16px;box-shadow:0 4px 14px #163f6c07;min-width:0}
 .pp-card h3{font-size:15px;line-height:1.3;margin:0 0 8px;font-weight:740;color:var(--ink,#14283e)}
 .pp-card p{font-size:12px;line-height:1.55}
 .pp-card small{display:block;font-size:11px;color:var(--muted,#536b88);line-height:1.45}
@@ -126,3 +126,7 @@ body.dark .pp-chart-legend span:first-child{color:#82b5ff}
 .pp-download-report{margin:3px 0 10px;border-radius:999px!important;min-height:42px}
 .pp-goal-download{margin-right:13px}
 @media(prefers-reduced-motion:reduce){.pp-meter i{transition:none!important}}
+
+/* Borrower loan profile uses the same shared abstract wave layer as loan schedules. */
+#app:has(> .pp-profile-hero)>.section>.glass{background:linear-gradient(135deg,#559d9a12,transparent 60%),var(--surface,#fff)}
+body.dark :is(.pp-card,#app:has(> .pp-profile-hero)>.section>.glass){--plan-wave-fill:#58b3b528;--plan-wave-line:#83b8d13d;background:linear-gradient(135deg,#172940,#1b3045);border-color:#324961}

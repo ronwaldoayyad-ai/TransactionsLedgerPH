@@ -1098,6 +1098,39 @@ test('iPhone balance artwork advances between decoded frames',async({page})=>{
  await expect(canvas).toHaveCount(0)
 })
 
+test('Loan Profile and payoff cards reuse the installment abstract wave artwork in light and dark',async({page})=>{
+ await page.setViewportSize({width:350,height:740})
+ await fixture(page)
+ await page.evaluate(()=>{
+  stagingData={...stagingData,transactions:[...stagingData.transactions,{id:'art-due',loanId:'activity-loan',description:'Upcoming installment',type:'Installment',status:'unpaid',amount:500,dueDate:'2027-01-25',txnDate:'2026-10-01',n:2}]}
+  go('loanProfile')
+ })
+ const inspect=async selector=>page.locator(selector).first().evaluate(el=>{
+  const style=getComputedStyle(el,'::before')
+  return {wave:style.backgroundImage,events:style.pointerEvents,position:style.position,layer:style.zIndex}
+ })
+ const hero=await inspect('.pp-profile-hero'),detail=await inspect('.pp-overview')
+ for(const card of [hero,detail]){
+  expect(card.wave).toContain('radial-gradient');expect(card.wave).toContain('linear-gradient')
+  expect(card.events).toBe('none');expect(card.position).toBe('absolute');expect(card.layer).toBe('-1')
+ }
+ await page.locator('#loan-profile-progress').getByRole('button',{name:'Pace',exact:true}).click()
+ expect((await inspect('.pp-hero')).wave).toBe(hero.wave)
+ expect((await inspect('.pp-card')).wave).toBe(detail.wave)
+ await page.getByRole('button',{name:'Simulate Faster Payoff'}).click()
+ expect((await inspect('.pp-hero')).wave).toBe(hero.wave)
+ expect((await inspect('.pp-card')).wave).toBe(detail.wave)
+ for(const mode of ['Target Date','By %','Full Settle']){
+  await page.getByRole('button',{name:mode,exact:true}).click()
+  expect((await inspect('.pp-hero')).wave).toBe(hero.wave)
+  expect((await inspect('.pp-card')).wave).toBe(detail.wave)
+ }
+ await page.evaluate(()=>document.body.classList.add('dark'))
+ const dark=await inspect('.pp-card')
+ expect(dark.wave).toContain('radial-gradient')
+ expect(dark.wave).not.toBe(detail.wave)
+ await expect(page.getByRole('button',{name:'Review settlement with lender'})).toBeVisible()
+})
 test('Loan Profile displays scoped progress, repayment pace, and read-only payoff modes',async({page})=>{
  await page.setViewportSize({width:350,height:740})
  await fixture(page)
