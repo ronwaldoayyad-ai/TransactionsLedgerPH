@@ -310,16 +310,16 @@ installmentLayoutStyle.textContent=`
 .loan-plan .loan-summary-button{width:100%;border-radius:999px}
 .loan-plan button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 
-.loan-plan :is(.loan-plan-hero,.loan-plan-card){position:relative;isolation:isolate;overflow:hidden}
-.loan-plan :is(.loan-plan-hero,.loan-plan-card)::before{content:'';position:absolute;z-index:-1;inset:0;pointer-events:none;
+.loan-plan :is(.loan-plan-hero,.loan-plan-card),:is(.pp-profile-hero,.pp-hero,.pp-card),#app:has(> .pp-profile-hero)>.section>.glass{position:relative;isolation:isolate;overflow:hidden}
+.loan-plan :is(.loan-plan-hero,.loan-plan-card)::before,:is(.pp-profile-hero,.pp-hero,.pp-card)::before,#app:has(> .pp-profile-hero)>.section>.glass::before{content:'';position:absolute;z-index:-1;inset:0;pointer-events:none;
  background:
  radial-gradient(ellipse 110% 55% at 78% 121%,transparent 79%,var(--plan-wave-line) 80%,transparent 82%),
  radial-gradient(ellipse 110% 74% at 19% -45%,transparent 79%,var(--plan-wave-line) 80%,var(--plan-wave-fill) 83%,transparent 92%),
  radial-gradient(ellipse 100% 105% at 98% 133%,transparent 60%,var(--plan-wave-fill) 70%,var(--plan-wave-line) 72%,transparent 80%),
  linear-gradient(142deg,transparent 44%,var(--plan-wave-fill) 65%,transparent 78%);
 }
-.loan-plan .loan-plan-hero{--plan-wave-fill:#59b9c42e;--plan-wave-line:#a6dfff51}
-.loan-plan .loan-plan-card{--plan-wave-fill:#75beb51a;--plan-wave-line:#75a0a82e}
+.loan-plan .loan-plan-hero,.pp-profile-hero,.pp-hero{--plan-wave-fill:#59b9c42e;--plan-wave-line:#a6dfff51}
+.loan-plan .loan-plan-card,.pp-card,#app:has(> .pp-profile-hero)>.section>.glass{--plan-wave-fill:#75beb51a;--plan-wave-line:#75a0a82e}
 .loan-plan[data-card-theme="1"] :is(.loan-plan-card,.loan-plan-hero){--plan-wave-fill:#87aaff27;--plan-wave-line:#88aefe4e}
 .loan-plan[data-card-theme="2"] :is(.loan-plan-card,.loan-plan-hero){--plan-wave-fill:#42bc9a29;--plan-wave-line:#6fd7be49}
 .loan-plan .loan-plan-list-heading{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding-bottom:6px}
