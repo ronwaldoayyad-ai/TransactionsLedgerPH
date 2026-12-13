@@ -192,3 +192,11 @@ Invitations respect the existing mascot visibility setting and appear on Dashboa
 ## F43 — Automatic Login Code and lender-controlled locks
 
 The sixth Login Code digit submits once automatically; email/password still requires Sign In. Error dialogs show the server-reported attempts remaining. Five invalid codes lock the device, while five consecutive invalid email/password attempts lock the account across both methods. Only a lender/admin can clear a lock. No time-based or password-reset unlock applies. Locked messaging is centered. See [Login-Access.md](Login-Access.md) for the owner-selected device distinction and server enforcement.
+
+
+## Borrower Loan Profile — consolidated repayment and payoff simulation
+
+- Preserve the existing loan and straight-transaction lists. The profile summary presents original eligible installment amounts, original principal, amounts applied, positive remaining installment balances, and fully paid and active plan counts. The fully paid switch changes the progress scope, not the ledger.
+- Repayment Pace aggregates fully paid, dated installment records across the account, including 6M/YTD velocity, scheduled targets, and on-time streak. Missing payment dates are not treated as verified on-time payments.
+- Payoff Simulator supports all active installment plans or an individual active plan, extra monthly payments with a one-time lump sum, a target month, a percentage of remaining balance paid upfront, and full settlement estimates. Calculate in integer cents from the saved balances and due dates; show undated schedules as unavailable instead of inventing a date.
+- The estimates are read-only and exclude future fees, discounts, account credit, and straight transactions. They do not reschedule, approve, mark paid, or transfer money. Saving a calculation is a session-only goal; reviewing a lender message creates a user-editable draft, never an automatic send. Actual settlement and revised terms require lender confirmation.

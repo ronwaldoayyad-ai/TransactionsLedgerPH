@@ -566,3 +566,218 @@ appFooter=()=>borrowerFooterBeforeVersion().replace('v4.12.24','v4.12.26');
 const borrowerAboutBeforeVersion=aboutScreen;
 aboutScreen=()=>borrowerAboutBeforeVersion().replace('v4.12.24','v4.12.26');
 if(page==='login')render();
+
+// PROFILE PAYOFF CORE — integer-cent, read-only simulations of posted installment balances.
+function profilePayoffCents(value){const n=Number(value);return Number.isFinite(n)&&Number.isSafeInteger(Math.round(n*100))?Math.max(0,Math.round(n*100)):0;}
+function profilePayoffDay(value){const s=String(value||'').slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s+'T00:00:00Z'))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s?s:'';}
+function profilePayoffMonth(value){const day=profilePayoffDay(value);if(!day)return null;return Number(day.slice(0,4))*12+Number(day.slice(5,7))-1;}
+function profilePayoffMonthKey(index){return String(Math.floor(index/12)).padStart(4,'0')+'-'+String(index%12+1).padStart(2,'0');}
+function profilePayoffModel(data){
+ const owner=data?.user?.id,own=row=>!!owner&&(!row.userId||row.userId===owner),loans=new Map(),excluded=['cancelled','canceled','refunded','archived','deleted'];
+ for(const loan of data?.loans||[]){if(!own(loan)||String(loan.txnType).toLowerCase()==='straight'||excluded.includes(String(loan.status).toLowerCase()))continue;loans.set(String(loan.id),{id:String(loan.id),label:String(loan.label||'Installment plan'),principal:profilePayoffCents(loan.principal),txnDate:profilePayoffDay(loan.txnDate),rows:[]});}
+ for(const row of data?.transactions||[]){
+  if(!own(row)||String(row.type).toLowerCase()!=='installment')continue;
+  const plan=loans.get(String(row.loanId)),status=String(row.status||'').toLowerCase();
+  if(!plan||excluded.includes(status)||!['paid','unpaid','past_due','overdue','upcoming'].includes(status))continue;
+  const original=profilePayoffCents(row.originalAmount??row.amount),recorded=profilePayoffCents(row.paidAmount);
+  const paid=status==='paid'?(recorded>0?recorded:original):recorded;
+  const remaining=status==='paid'?0:profilePayoffCents(row.remainingAmount??(row.originalAmount!=null?Math.max(0,Number(row.originalAmount)-Number(row.paidAmount||0)):row.amount));
+  if(original<=0&&remaining<=0&&paid<=0)continue;
+  plan.rows.push({id:String(row.id),loanId:plan.id,loanLabel:plan.label,label:String(row.description||('Installment '+(row.n||''))),number:row.n||null,due:profilePayoffDay(row.dueDate),paidDate:profilePayoffDay(row.datePaid),txnDate:profilePayoffDay(row.txnDate)||plan.txnDate,status,original,paid,remaining});
+ }
+ const plans=[...loans.values()].filter(p=>p.rows.length).map(p=>({...p,paid:p.rows.reduce((n,r)=>n+r.paid,0),remaining:p.rows.reduce((n,r)=>n+r.remaining,0),original:p.rows.reduce((n,r)=>n+r.original,0),closed:p.rows.every(r=>r.status==='paid')}));
+ return {plans,active:plans.filter(p=>p.remaining>0),closed:plans.filter(p=>p.closed),straight:(data?.transactions||[]).filter(row=>own(row)&&String(row.type).toLowerCase()!=='installment').length};
+}
+function profilePayoffTotals(plans){const paid=plans.reduce((n,p)=>n+p.paid,0),remaining=plans.reduce((n,p)=>n+p.remaining,0),original=plans.reduce((n,p)=>n+p.original,0),principal=plans.reduce((n,p)=>n+p.principal,0),closed=plans.filter(p=>p.closed).length;return {paid,remaining,original,principal,closed,count:plans.length,percent:paid+remaining?Math.round(100*paid/(paid+remaining)):0};}
+function profilePayoffRows(plans){return plans.flatMap(p=>p.rows).filter(r=>r.remaining>0).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||a.id.localeCompare(b.id));}
+function profilePayoffSchedule(rows,today){
+ const start=profilePayoffMonth(today),months=new Map();let total=0,undated=0,end=0;
+ for(const row of rows){total+=row.remaining;const due=profilePayoffMonth(row.due);if(due===null||start===null){undated+=row.remaining;continue;}const offset=Math.max(0,due-start);if(offset>1200){undated+=row.remaining;continue;}end=Math.max(end,offset);months.set(offset,(months.get(offset)||0)+row.remaining);}
+ return {start,months,total,undated,end,average:total&&!undated?Math.ceil(total/(end+1)):null};
+}
+function profilePayoffProjection(schedule,lump=0,extra=0){
+ const upfront=Math.min(schedule.total,Math.max(0,Math.round(lump))),monthly=Math.max(0,Math.round(extra));
+ let balance=schedule.total-upfront;const points=[balance];if(!balance)return {points,finish:0,upfront,balance,monthly};
+ if(schedule.undated)return {points,finish:null,upfront,balance,monthly};
+ for(let i=0;i<=schedule.end;i++){balance=Math.max(0,balance-(schedule.months.get(i)||0)-monthly);points.push(balance);if(!balance)return {points,finish:i,upfront,balance,monthly};}
+ return {points,finish:null,upfront,balance,monthly};
+}
+function profilePayoffTarget(total,months){
+ const count=Math.max(1,Math.min(120,Math.round(Number(months)||1))),monthly=Math.ceil(total/count),points=[total];
+ for(let i=1;i<=count;i++)points.push(Math.max(0,total-monthly*i));
+ return {count,monthly,final:Math.max(0,total-monthly*(count-1)),points};
+}
+function profilePayoffPace(rows,today,range='six'){
+ const start=profilePayoffMonth(today),count=range==='ytd'?start%12+1:6,first=start-count+1,periods=Array.from({length:count},(_,i)=>({key:profilePayoffMonthKey(first+i),paid:0,target:0,matured:0,onTime:0,unknown:0})),byMonth=new Map(periods.map(p=>[p.key,p]));
+ for(const r of rows){
+  const due=byMonth.get(r.due.slice(0,7)),paid=byMonth.get(r.paidDate.slice(0,7)),verified=r.status==='paid'&&r.paidDate&&r.paidDate<=today;
+  if(verified&&paid)paid.paid+=r.paid;
+  if(!due)continue;due.target+=r.original;
+  if(!r.due||r.due>today||(r.due===today&&!verified))continue;
+  if(r.status==='paid'&&!verified){due.unknown++;continue;}
+  due.matured++;if(verified&&r.paidDate<=r.due)due.onTime++;
+ }
+ const sum=key=>periods.reduce((n,p)=>n+p[key],0),matured=sum('matured'),onTime=sum('onTime');let streak=0;
+ for(const p of [...periods].reverse()){if(!p.matured&&!p.unknown)continue;if(p.unknown||p.onTime!==p.matured)break;streak++;}
+ return {periods,total:sum('paid'),average:Math.round(sum('paid')/count),matured,onTime,unknown:sum('unknown'),percent:matured?Math.round(100*onTime/matured):null,streak,met:periods.filter(p=>p.target>0&&p.paid>=p.target).length,scheduled:periods.filter(p=>p.target>0).length,peak:Math.max(0,...periods.map(p=>p.paid))};
+}
+// PROFILE PAYOFF UI — no ledger mutations or requests from simulator.
+
+let profilePayoffState={owner:null,view:'overview',includePaid:true,range:'six',plan:'all',mode:'extra',months:18,percent:25,extra:0,lump:0,limit:3,goal:null};
+function profilePayoffSession(){
+ const owner=stagingData?.user?.id||null;
+ if(profilePayoffState.owner!==owner)profilePayoffState={owner,view:'overview',includePaid:true,range:'six',plan:'all',mode:'extra',months:18,percent:25,extra:0,lump:0,limit:3,goal:null};
+ return profilePayoffState;
+}
+function profilePayoffMoney(cents){return new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP',minimumFractionDigits:2,maximumFractionDigits:2}).format(cents/100);}
+function profilePayoffMonthLabel(index){if(index==null)return 'Unavailable';return new Intl.DateTimeFormat('en-PH',{month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(profilePayoffMonthKey(index)+'-01T00:00:00Z'));}
+function profilePayoffDateLabel(day){return day?new Intl.DateTimeFormat('en-PH',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}).format(new Date(day+'T00:00:00Z')):'Not recorded';}
+function profilePayoffRing(percent,label){const p=Math.max(0,Math.min(100,Number(percent)||0));return '<div class="pp-ring" role="img" aria-label="'+htmlSafe(label+' '+(percent??'unavailable')+(percent==null?'':' percent'))+'" style="--pp-progress:'+p+'%"><span><b>'+(percent==null?'—':p+'%')+'</b><small>'+htmlSafe(label)+'</small></span></div>';}
+function profilePayoffSection(title,body,extra=''){return '<section class="pp-card '+extra+'"><h3>'+htmlSafe(title)+'</h3>'+body+'</section>';}
+function profilePayoffPair(label,value){return '<div class="pp-pair"><span>'+htmlSafe(label)+'</span><b>'+htmlSafe(value)+'</b></div>';}
+function profilePayoffButton(label,action,active=false){return '<button type="button" class="pp-segment" aria-pressed="'+active+'" '+action+'>'+htmlSafe(label)+'</button>';}
+function profilePayoffHeader(title,subtitle){return '<button class="screen-back" type="button" onclick="profilePayoffOpen(\'overview\')">‹ Loan Profile</button>'+head(title,subtitle);}
+function profilePayoffHero(title,value,sub,tiles=[],badge='',ring=null){return '<section class="pp-hero">'+(badge?'<span class="pp-badge">'+htmlSafe(badge)+'</span>':'')+'<div class="pp-hero-main"><div><small>'+htmlSafe(title)+'</small><strong>'+htmlSafe(value)+'</strong><p>'+htmlSafe(sub)+'</p></div>'+(ring?profilePayoffRing(ring.percent,ring.label):'')+'</div>'+(tiles.length?'<div class="pp-tiles">'+tiles.map(([a,b])=>'<div><small>'+htmlSafe(a)+'</small><b>'+htmlSafe(b)+'</b></div>').join('')+'</div>':'')+'</section>';}
+function profilePayoffGoalKey(plans){return JSON.stringify(plans.map(p=>[p.id,p.remaining]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));}
+function profilePayoffOverview(model){
+ const state=profilePayoffSession(),plans=state.includePaid?model.plans:model.active,t=profilePayoffTotals(plans),all=profilePayoffTotals(model.plans),closed=all.count?Math.round(all.closed/all.count*100):0,other=all.count-model.active.length-model.closed.length;
+ const goal=state.goal,goalPlans=goal&&(goal.plan==='all'?model.active:model.active.filter(p=>p.id===goal.plan));
+ const goalHTML=goal?'<div class="pp-goal"><b>Session payoff goal</b><small>'+htmlSafe(goal.key===profilePayoffGoalKey(goalPlans)?goal.summary:'Balances may have changed. Recalculate your goal.')+'</small><button type="button" class="pp-link" onclick="profilePayoffClearGoal()">Clear goal</button></div>':'';
+ const progress='<section class="pp-card pp-overview" id="loan-profile-progress"><div class="pp-heading"><div><h3>Loan Progress</h3><small>Overall installment repayment standing</small></div><div class="pp-segments" role="group" aria-label="Loan progress view">'+profilePayoffButton('Progress','onclick="profilePayoffOpen(\'overview\')"',true)+profilePayoffButton('Pace','onclick="profilePayoffOpen(\'pace\')"')+'</div></div>'+
+ '<label class="pp-switch-row"><span><b>Include fully paid loans</b><small>'+plans.length+' plans · '+plans.filter(p=>p.remaining>0).length+' active · '+t.closed+' paid</small></span><input type="checkbox" role="switch" aria-label="Include fully paid loans" '+(state.includePaid?'checked':'')+' onchange="profilePayoffToggle(this.checked)"></label>'+
+ '<div class="pp-progress-grid">'+profilePayoffRing(t.paid+t.remaining?t.percent:null,'Paid off')+'<dl><div><dt><i class="pp-dot paid"></i> Paid to date</dt><dd>'+htmlSafe(profilePayoffMoney(t.paid))+'</dd></div><div><dt><i class="pp-dot remaining"></i> Remaining balance</dt><dd>'+htmlSafe(profilePayoffMoney(t.remaining))+'</dd></div></dl></div>'+
+ '<div class="pp-completion"><div><b>Plan completion</b><span>'+all.closed+' of '+all.count+' plans closed</span></div><div class="pp-meter" role="progressbar" aria-label="Plans closed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+closed+'"><i style="width:'+closed+'%"></i></div><div><small>'+all.closed+' fully paid ('+closed+'%)</small><small>'+model.active.length+' in progress'+(other>0?' · '+other+' no balance':'')+'</small></div></div>'+
+ '<small class="pp-note">Posted installment amounts only; excludes cancelled/refunded items and straight transactions.</small>'+goalHTML+
+ '<div class="pp-cta-row"><span>Want to pay off faster?</span><button type="button" class="pp-link" '+(!model.active.length?'disabled':'')+' onclick="profilePayoffOpen(\'simulate\')">Simulate payoff ›</button></div></section>';
+ const hero='<section class="loan-profile-hero pp-profile-hero"><div class="loan-profile-top"><span class="loan-profile-icon">₱</span><span class="loan-active-chip">'+all.count+' installment plans</span></div><small>TOTAL ORIGINAL INSTALLMENT AMOUNT</small><h2>'+htmlSafe(profilePayoffMoney(all.original))+'</h2><p>'+model.active.length+' active · '+all.closed+' fully paid · '+model.straight+' straight transactions</p><span class="pp-principal">Original principal: '+htmlSafe(profilePayoffMoney(all.principal))+'</span></section>';
+ return {hero,progress};
+}
+function profilePayoffToggle(checked){profilePayoffSession().includePaid=!!checked;render();document.querySelector('#loan-profile-progress [role="switch"]')?.focus({preventScroll:true});}
+function profilePayoffOpen(view){if(page!=='loanProfile'||!['overview','pace','simulate'].includes(view))return;const state=profilePayoffSession();state.view=view;state.limit=3;render();const root=document.querySelector('#app');if(root)root.scrollTop=0;scrollTo({top:0,behavior:'instant'});}
+function profilePayoffClearGoal(){profilePayoffSession().goal=null;render();}
+function profilePayoffPaceHTML(model){
+ const state=profilePayoffSession(),rows=model.plans.flatMap(p=>p.rows),data=profilePayoffPace(rows,localToday(),state.range),period=data.periods;
+ const ceiling=Math.max(1,...period.map(p=>Math.max(p.paid,p.target))),label=p=>new Intl.DateTimeFormat('en-PH',{month:'short',timeZone:'UTC'}).format(new Date(p.key+'-01T00:00:00Z'));
+ const range='<div class="pp-segments" role="group" aria-label="Repayment period">'+profilePayoffButton('6M','onclick="profilePayoffRange(\'six\')"',state.range==='six')+profilePayoffButton('YTD','onclick="profilePayoffRange(\'ytd\')"',state.range==='ytd')+'</div>';
+ const bars='<ul class="pp-velocity" style="--pp-columns:'+period.length+'">'+period.map(p=>'<li><div class="pp-bar-track" title="'+htmlSafe(label(p)+': '+profilePayoffMoney(p.paid)+' verified; '+profilePayoffMoney(p.target)+' scheduled')+'"><i style="height:'+100*p.paid/ceiling+'%"></i>'+(p.target?'<b style="bottom:'+100*p.target/ceiling+'%"></b>':'')+'</div><span>'+htmlSafe(label(p))+'</span><span class="pp-sr">'+htmlSafe(label(p)+': '+profilePayoffMoney(p.paid)+' verified; '+profilePayoffMoney(p.target)+' scheduled')+'</span></li>').join('')+'</ul>';
+ const streak='<ul class="pp-streak">'+period.slice(-6).map(p=>{const met=p.matured>0&&p.onTime===p.matured&&!p.unknown;return '<li><i class="'+(met?'met':'')+'" aria-label="'+(met?'On time':p.unknown?'Date missing':p.matured?'Late or unpaid':'No dues')+'">'+(met?'✓':p.unknown?'?':p.matured?'!':'—')+'</i><small>'+htmlSafe(label(p))+'</small></li>';}).join('')+'</ul>';
+ return '<div class="pp-screen">'+profilePayoffHeader('Repayment Pace','Monthly payment velocity and on-time streak')+
+ profilePayoffHero('VERIFIED REPAYMENT PACE',data.percent==null?'No rate yet':data.percent+'% On-Time',data.streak+' consecutive scheduled months on time · '+data.onTime+' of '+data.matured+' dated dues on time',[['Avg monthly verified',profilePayoffMoney(data.average)],['Total verified ('+(state.range==='six'?'6M':'YTD')+')',profilePayoffMoney(data.total)]],data.matured&&data.percent===100?'On Track':data.matured?'Recorded payment history':'No matured dated dues',{percent:data.percent,label:'On time'})+
+ '<section class="pp-card"><div class="pp-heading"><h3>Monthly Velocity</h3>'+range+'</div><small>Fully paid installments by recorded payment date · dashed marks are scheduled amounts</small>'+bars+'<div class="pp-cta-row"><span>Peak: '+htmlSafe(profilePayoffMoney(data.peak))+'</span><b>'+data.met+' of '+data.scheduled+' months met target</b></div></section>'+
+ profilePayoffSection('Payment Streak',streak+'<div class="pp-completion">'+profilePayoffPair('Plans completed',model.closed.length+' of '+model.plans.length)+profilePayoffPair('Verified due dates',data.onTime+' on time · '+(data.matured-data.onTime)+' late/unpaid')+'</div><small class="pp-note">Missing payment dates ('+data.unknown+' in this period) are excluded from the on-time rate. Partial applications are not counted as fully verified installments.</small>')+
+ '<button class="primary pp-primary" type="button" onclick="profilePayoffOpen(\'simulate\')" '+(!model.active.length?'disabled':'')+'>Simulate Faster Payoff →</button></div>';
+}
+function profilePayoffRange(range){if(!['six','ytd'].includes(range))return;profilePayoffSession().range=range;render();}
+function profilePayoffSelection(model,state){
+ const plan=state.plan==='all'?null:model.active.find(p=>p.id===state.plan);if(!plan)state.plan='all';
+ return plan?[plan]:model.active;
+}
+function profilePayoffScenario(model,state,today){
+ const plans=profilePayoffSelection(model,state),rows=profilePayoffRows(plans),schedule=profilePayoffSchedule(rows,today),base=profilePayoffProjection(schedule),total=schedule.total;
+ const name=state.plan==='all'?'All active installment plans':plans[0]?.label||'Selected plan';
+ let upfront=0,extra=0,target=null,projection=null,monthly=null,finish=null;
+ if(state.mode==='target'){target=profilePayoffTarget(total,state.months);monthly=target.monthly;finish=target.count;projection={points:target.points,finish:finish};}
+ else if(state.mode==='full'){upfront=total;finish=0;projection=profilePayoffProjection(schedule,upfront,0);}
+ else{upfront=state.mode==='percent'?Math.round(total*state.percent/100):Math.min(total,profilePayoffCents(state.lump));extra=state.mode==='extra'?profilePayoffCents(state.extra):0;projection=profilePayoffProjection(schedule,upfront,extra);finish=projection.finish;monthly=schedule.average==null?null:Math.min(total,Math.max(0,schedule.average+extra));}
+ return {plans,rows,schedule,base,total,name,upfront,extra,target,projection,monthly,finish};
+}
+function profilePayoffChart(s){
+ const base=s.base,sim=s.projection;if(base.finish===null||sim.finish===null)return '<p class="pp-note">Balance trajectory is unavailable because one or more scheduled due dates are missing. A fixed target or settlement estimate is still available.</p>';
+ const length=Math.max(base.points.length,sim.points.length,2),max=Math.max(1,s.total),x=i=>14+272*i/(length-1),y=v=>10+94*(1-v/max);
+ const path=points=>Array.from({length},(_,i)=>x(i).toFixed(1)+','+y(points[Math.min(i,points.length-1)]||0).toFixed(1)).join(' ');
+ const b=path(base.points),p=path(sim.points),end=profilePayoffMonthLabel(s.schedule.start+base.finish),projected=profilePayoffMonthLabel(s.schedule.start+sim.finish);
+ return '<div class="pp-chart-legend"><span>··· Current schedule</span><span>━ Simulated pace</span></div><svg class="pp-trajectory" viewBox="0 0 300 122" role="img" aria-label="'+htmlSafe('Remaining balance falls from '+profilePayoffMoney(s.total)+' to zero. Current payoff '+end+'; simulated payoff '+projected)+'"><defs><linearGradient id="pp-chart-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a9986" stop-opacity=".19"/><stop offset="1" stop-color="#0a9986" stop-opacity="0"/></linearGradient></defs><path d="M14 104H286" stroke="#94a3b8" stroke-opacity=".55"/><polygon points="'+p+' 286,104 14,104" fill="url(#pp-chart-fill)"/><polyline points="'+b+'" fill="none" stroke="#215bb5" stroke-width="2" stroke-dasharray="6 4"/><polyline points="'+p+'" fill="none" stroke="#07897a" stroke-width="2.6"/><circle cx="'+x(Math.min(length-1,sim.points.length-1))+'" cy="104" r="4" fill="#07897a"/><circle cx="'+x(Math.min(length-1,base.points.length-1))+'" cy="104" r="3.6" fill="#215bb5"/></svg><div class="pp-chart-axis"><span>'+htmlSafe(profilePayoffMonthLabel(s.schedule.start))+'</span><span>'+htmlSafe(end)+'</span></div>';
+}
+function profilePayoffControls(s,state){
+ const maxMonths=120,monthKey=profilePayoffMonthKey(s.schedule.start+state.months);
+ if(state.mode==='target')return '<section class="pp-card"><label class="pp-control-label" for="pp-months">Finish Within <output id="pp-months-label">'+state.months+' months</output></label><input id="pp-months" class="pp-slider" type="range" min="1" max="'+maxMonths+'" value="'+state.months+'" data-pp-key="months" oninput="profilePayoffInput(this)"><div class="pp-presets">'+[6,12,18,24].map(n=>'<button type="button" class="pp-preset" onclick="profilePayoffPreset(\'months\','+n+')">'+n+' mos</button>').join('')+'</div><label class="pp-control-label" for="pp-date">Target month<input type="month" id="pp-date" min="'+profilePayoffMonthKey(s.schedule.start+1)+'" max="'+profilePayoffMonthKey(s.schedule.start+maxMonths)+'" value="'+monthKey+'" onchange="profilePayoffTargetDate(this)"></label></section>';
+ if(state.mode==='percent')return '<section class="pp-card"><label class="pp-control-label" for="pp-percent">Pay this portion of remaining balance today <output id="pp-percent-label">'+state.percent+'%</output></label><input id="pp-percent" type="range" class="pp-slider" min="1" max="100" value="'+state.percent+'" data-pp-key="percent" oninput="profilePayoffInput(this)"><div class="pp-presets">'+[10,25,50,75,100].map(n=>'<button type="button" class="pp-preset" onclick="profilePayoffPreset(\'percent\','+n+')">'+n+'%</button>').join('')+'</div></section>';
+ if(state.mode==='full')return '';
+ const maxExtra=Math.max(10000,Math.ceil(s.total/100/1000)*1000),maxLump=Math.max(1,s.total/100);
+ const control=(key,title,max,steps)=>'<div class="pp-extra-control"><label class="pp-control-label" for="pp-'+key+'">'+title+'<span class="pp-number"><span>₱</span><input id="pp-'+key+'-number" type="number" min="0" max="'+max+'" step=".01" value="'+state[key]+'" data-pp-key="'+key+'" onchange="profilePayoffInput(this)" aria-label="'+title+' amount"></span></label><input id="pp-'+key+'" class="pp-slider" type="range" min="0" max="'+max+'" step="1" value="'+Math.min(max,state[key])+'" data-pp-key="'+key+'" oninput="profilePayoffInput(this)"><div class="pp-presets">'+steps.map(n=>'<button type="button" class="pp-preset" onclick="profilePayoffPreset(\''+key+'\','+n+')">₱'+n.toLocaleString('en-PH')+'</button>').join('')+'</div></div>';
+ return '<section class="pp-card">'+control('extra','Extra Monthly Payment',maxExtra,[2000,5000,10000])+control('lump','One-Time Lump Sum',maxLump,[0,25000,50000,100000])+'</section>';
+}
+function profilePayoffCovered(s,state){
+ const rows=s.rows.slice(0,state.limit);
+ return profilePayoffSection('Covered Transactions','<div class="pp-heading pp-covered-heading"><small>'+s.rows.length+' outstanding installments in selected plans</small>'+(s.rows.length>state.limit?'<button type="button" class="pp-link" onclick="profilePayoffMore()">View more ›</button>':'')+'</div>'+rows.map(r=>'<article class="pp-covered"><div><b>'+htmlSafe(r.label)+'</b><small>'+htmlSafe(r.loanLabel)+'</small><small>Txn Date: '+htmlSafe(profilePayoffDateLabel(r.txnDate))+'</small><small>Due Date: '+htmlSafe(profilePayoffDateLabel(r.due))+'</small></div><strong>'+htmlSafe(profilePayoffMoney(r.remaining))+'</strong></article>').join('')+'<small class="pp-note">Original outstanding rows are shown; the simulation does not change their due dates or amounts.</small>');
+}
+function profilePayoffResult(s,state){
+ const M=profilePayoffMoney,date=s.finish==null?'Unavailable':s.finish===0?(s.upfront===s.total?'Today':'Current month'):profilePayoffMonthLabel(s.schedule.start+s.finish);
+ const baseDate=s.base.finish==null?'Unavailable':profilePayoffMonthLabel(s.schedule.start+s.base.finish),saving=s.finish==null||s.base.finish==null?null:s.base.finish-s.finish;
+ let hero,breakdown,chart='',button='Save simulation goal';
+ if(state.mode==='target'){
+  hero=profilePayoffHero('REQUIRED MONTHLY PAYMENT',M(s.monthly),'Estimated '+s.target.count+' equal monthly payments, starting next month',[['Extra vs avg schedule',s.schedule.average==null?'Unavailable':M(Math.max(0,s.monthly-s.schedule.average))],['New payoff date',date]],'Target date estimate');
+  breakdown=profilePayoffPair('Remaining installment balance',M(s.total))+profilePayoffPair('Estimated monthly payment',M(s.monthly))+profilePayoffPair('Final payment (rounded)',M(s.target.final))+profilePayoffPair('Total you pay',M(s.total));
+ }else if(state.mode==='full'){
+  hero=profilePayoffHero('ESTIMATED FULL SETTLEMENT',M(s.total),s.name,[['Outstanding installments',String(s.rows.length)],['As of',profilePayoffDateLabel(localToday())]],'Not a lender-issued quote');
+  breakdown=profilePayoffPair('Remaining installment balance',M(s.total))+profilePayoffPair('Early settlement fee / waiver','Not confirmed')+profilePayoffPair('Estimated total (before adjustments)',M(s.total));button='Review settlement with lender';
+ }else if(state.mode==='percent'){
+  hero=profilePayoffHero('UPFRONT PAYMENT ESTIMATE',M(s.upfront),state.percent+'% of the selected remaining balance',[['Remaining after upfront',M(s.total-s.upfront)],['Projected payoff',date]],'Percentage payoff');
+  breakdown=profilePayoffPair('Remaining installment balance',M(s.total))+profilePayoffPair('Upfront payment',M(s.upfront))+profilePayoffPair('Remaining after upfront',M(s.total-s.upfront))+profilePayoffPair('Total you pay',M(s.total));
+  chart=profilePayoffSection('Balance Trajectory',profilePayoffChart(s));
+ }else{
+  hero=profilePayoffHero('PROJECTED PAYOFF DATE',date,s.name,[['Remaining installment balance',M(s.total)],['Original scheduled payoff',baseDate]],saving===null?'Estimate only':saving>0?saving+' mo'+(saving===1?'':'s')+' earlier':'Current schedule',saving!=null&&s.base.finish>0?{percent:Math.max(0,Math.round(100*saving/s.base.finish)),label:'Earlier'}:null);
+  breakdown=profilePayoffPair('Remaining installment balance',M(s.total))+profilePayoffPair('Lump sum today',M(s.upfront))+profilePayoffPair('Extra monthly payment',M(s.extra))+profilePayoffPair('Average scheduled + extra',s.monthly==null?'Unavailable':M(s.monthly));
+  chart=profilePayoffSection('Balance Trajectory','<small>Starting from '+htmlSafe(M(s.total))+' remaining</small>'+profilePayoffChart(s));
+ }
+ return hero+chart+profilePayoffControls(s,state)+profilePayoffSection(state.mode==='full'?'Settlement Breakdown':'Payoff Breakdown',breakdown)+profilePayoffCovered(s,state)+
+ '<p class="pp-disclaimer">Simulation only. Assumes the recorded installment balance is unchanged and payments are applied to it. Future fees, financing changes, account credits, settlement discounts and straight transactions are not included. Current dues remain payable on their original dates; confirm any revised schedule or settlement with the lender.</p>'+
+ '<button class="primary pp-primary" type="button" onclick="'+(state.mode==='full'?'profilePayoffNotify()':'profilePayoffSaveGoal()')+'">'+htmlSafe(button)+' →</button>'+
+ '<section class="pp-card pp-notify"><div><span aria-hidden="true">✉</span><div><h3>Notify Lender</h3><small>Prepare a message for your lender to confirm the amount and schedule. Nothing is sent until you select Send.</small></div></div><button class="secondary" type="button" onclick="profilePayoffNotify()">Review message to lender</button></section>';
+}
+function profilePayoffSimulator(model){
+ const state=profilePayoffSession(),s=profilePayoffScenario(model,state,localToday());
+ const modes=[['extra','Extra Payments'],['target','Target Date'],['percent','By %'],['full','Full Settle']];
+ const select='<label class="pp-plan-picker">Select loan plan<select id="pp-plan-select" onchange="profilePayoffChoosePlan(this.value)"><option value="all" '+(state.plan==='all'?'selected':'')+'>All Active ('+model.active.length+')</option>'+model.active.map(p=>'<option value="'+htmlSafe(p.id)+'" '+(state.plan===p.id?'selected':'')+'>'+htmlSafe(p.label+' · '+profilePayoffMoney(p.remaining))+'</option>').join('')+'</select></label>';
+ return '<div class="pp-screen">'+profilePayoffHeader(state.mode==='extra'?'Payoff Simulator':'Early Payoff Calculator','Explore estimated repayment options without changing your ledger')+(model.active.length?'<div class="pp-mode-tabs" role="group" aria-label="Payoff method">'+modes.map(([value,label])=>profilePayoffButton(label,'onclick="profilePayoffMode(\''+value+'\')"',state.mode===value)).join('')+'</div>'+select+'<div id="pp-results">'+profilePayoffResult(s,state)+'</div>':'<section class="pp-card"><h3>No active installment balances</h3><p>Your eligible installment plans have no outstanding positive balance to simulate.</p></section>')+'</div>';
+}
+function profilePayoffMode(mode){if(!['extra','target','percent','full'].includes(mode))return;const state=profilePayoffSession();state.mode=mode;state.limit=3;render();}
+function profilePayoffChoosePlan(id){const model=profilePayoffModel(stagingData),state=profilePayoffSession();state.plan=model.active.some(p=>p.id===id)?id:'all';state.lump=0;state.limit=3;render();}
+function profilePayoffInput(input){
+ const state=profilePayoffSession(),key=input.dataset.ppKey;if(!['months','percent','extra','lump'].includes(key))return;
+ const value=Number(input.value);if(!Number.isFinite(value))return;
+ const s=profilePayoffScenario(profilePayoffModel(stagingData),state,localToday());
+ const max=key==='months'?120:key==='percent'?100:key==='lump'?s.total/100:Math.max(10000,Math.ceil(s.total/100/1000)*1000);
+ const min=['months','percent'].includes(key)?1:0;
+ state[key]=Math.min(max,Math.max(min,key==='months'||key==='percent'?Math.round(value):Math.round(value*100)/100));
+ profilePayoffUpdateResults(input);
+}
+function profilePayoffPreset(key,value){const state=profilePayoffSession();if(!['months','percent','extra','lump'].includes(key))return;const result=profilePayoffScenario(profilePayoffModel(stagingData),state,localToday());state[key]=Math.max(key==='months'||key==='percent'?1:0,Math.min(key==='months'?120:key==='percent'?100:key==='lump'?result.total/100:Math.max(10000,Math.ceil(result.total/100/1000)*1000),value));profilePayoffUpdateResults();}
+function profilePayoffTargetDate(input){const start=profilePayoffMonth(localToday()),target=profilePayoffMonth(input.value+'-01');if(target!==null&&target>start&&target<=start+120){profilePayoffSession().months=target-start;profilePayoffUpdateResults();}}
+function profilePayoffUpdateResults(focused){
+ const state=profilePayoffSession(),root=document.getElementById('pp-results');if(!root||page!=='loanProfile')return;
+ const s=profilePayoffScenario(profilePayoffModel(stagingData),state,localToday());
+ // Preserve the controls being dragged/edited; replace only result cards and sync their values.
+ const temp=document.createElement('div');temp.innerHTML=profilePayoffResult(s,state);
+ const oldControls=root.querySelector('.pp-slider')?.closest('.pp-card'),newControls=temp.querySelector('.pp-slider')?.closest('.pp-card');
+ if(oldControls&&newControls){
+  for(const old of oldControls.querySelectorAll('input,output')){const next=newControls.querySelector('#'+old.id);if(!next)continue;if(old.tagName==='OUTPUT')old.textContent=next.textContent;else if(old!==focused||old.type==='number')old.value=next.value;}
+  const before=[],after=[];let seen=false;
+  for(const child of [...temp.childNodes]){if(child===newControls){seen=true;continue;}(seen?after:before).push(child);}
+  while(root.firstChild&&root.firstChild!==oldControls)root.firstChild.remove();
+  while(oldControls.nextSibling)oldControls.nextSibling.remove();
+  oldControls.before(...before);oldControls.after(...after);
+ }else root.replaceChildren(...temp.childNodes);
+}
+function profilePayoffMore(){profilePayoffSession().limit+=10;profilePayoffUpdateResults();}
+function profilePayoffSummary(s,state){const M=profilePayoffMoney,finish=s.finish==null?'unavailable':s.finish===0?'current month':profilePayoffMonthLabel(s.schedule.start+s.finish);if(state.mode==='full')return 'Estimated full settlement: '+M(s.total)+' before lender-confirmed adjustments.';if(state.mode==='target')return 'Target: '+M(s.monthly)+' per month for '+s.target.count+' months; estimated payoff '+finish+'.';if(state.mode==='percent')return state.percent+'% upfront ('+M(s.upfront)+'); remaining '+M(s.total-s.upfront)+', estimated payoff '+finish+'.';return 'Extra '+M(s.extra)+' per month plus '+M(s.upfront)+' upfront; estimated payoff '+finish+'.';}
+function profilePayoffSaveGoal(){const state=profilePayoffSession(),s=profilePayoffScenario(profilePayoffModel(stagingData),state,localToday());if(!s.total)return;state.goal={plan:state.plan,key:profilePayoffGoalKey(s.plans),summary:s.name+' · '+profilePayoffSummary(s,state)};toast('Simulation goal saved for this session. Your loan schedule is unchanged.');}
+function profilePayoffNotify(){
+ const state=profilePayoffSession(),s=profilePayoffScenario(profilePayoffModel(stagingData),state,localToday());if(page!=='loanProfile'||!state.owner||!s.total)return;
+ const message='Hello, I would like to review an early payoff estimate for '+s.name+'. '+profilePayoffSummary(s,state)+' Please confirm the actual amount, any fees or discounts, and the payment schedule. Thank you.';
+ chatDraft=chatDraft.trim()?chatDraft.trim()+'\n\n'+message:message;
+ if(typeof pawMessagesMode!=='undefined')pawMessagesMode='lender';
+ go('messages');setTimeout(()=>document.querySelector('#chatDraft')?.focus(),0);toast('Review your draft and select Send when ready.');
+}
+const loanProfileBeforePayoff=loanProfile;
+loanProfile=()=>{
+ const state=profilePayoffSession();
+ if(!state.owner)return loanProfileBeforePayoff();
+ const model=profilePayoffModel(stagingData);
+ if(state.view==='pace')return profilePayoffPaceHTML(model);
+ if(state.view==='simulate')return profilePayoffSimulator(model);
+ const parts=profilePayoffOverview(model);
+ return loanProfileBeforePayoff().replace(/<section class="loan-profile-hero">[\s\S]*?<\/section>/,()=>parts.hero+parts.progress);
+};
+const renderBeforeProfilePayoff=render;
+render=()=>{const state=profilePayoffSession();if(page!=='loanProfile')state.view='overview';renderBeforeProfilePayoff();};
