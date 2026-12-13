@@ -36,3 +36,28 @@ test('Dashboard proof details can render before the confirmation script loads',(
  assert.match(detail,/proof-activity-approved/)
  assert.match(detail,/Approved on.*Dec 4, 2026/)
 })
+
+test('receipt particulars preserve actual allocation amounts and group each due date once',()=>{
+ const model=context.paymentConfirmationModel({id:'receipt-test',receiptNumber:'AR-TEST',amount:8317,status:'approved',allocations:[
+  {id:'loan-1',title:'Cash loan',amount:5416.02,dueDate:'2026-11-25',transactionDate:'2026-09-30'},
+  {id:'loan-2',title:'Appliance loan',amount:2150,dueDate:'2026-11-25'},
+  {id:'fee-1',title:'Fee',amount:750,dueDate:'2026-12-10'}
+ ]})
+ const groups=context.paymentReceiptGroups(model.items)
+ assert.equal(groups.length,2)
+ assert.equal(groups[0].due,'2026-11-25')
+ assert.equal(groups[0].items.length,2)
+ assert.equal(groups[0].items[0].cents,541602)
+ assert.equal(groups[0].items[0].transactionDate,'2026-09-30')
+ assert.equal(model.selected,831602)
+ assert.equal(context.paymentReceiptBadge(model),'✓')
+ assert.ok(context.paymentReceiptBarcode('AR-TEST').bars.length>0)
+})
+test('pending and rejected receipt do not claim approval',()=>{
+ for(const status of ['pending','rejected','withdrawn']){
+  const model=context.paymentConfirmationModel({id:'fixture',amount:100,status,allocations:[]})
+  assert.equal(model.approved,false)
+  assert.notEqual(context.paymentReceiptBadge(model),'✓')
+  assert.equal(model.approvedAt,'')
+ }
+})

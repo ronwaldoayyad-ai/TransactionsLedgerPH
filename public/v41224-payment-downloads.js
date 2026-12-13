@@ -133,7 +133,17 @@ function openPaymentDocument(trigger){
  if(!paymentDocumentIsCurrent(state)){closePaymentDocument();toast('This payment file is no longer available.');return;}
  const [close,view,download]=dialog.querySelectorAll('button');
  close.onclick=closePaymentDocument;
- view.onclick=()=>{close.focus({preventScroll:true});previewPaymentDocument(state);};
+ view.onclick=async()=>{
+  if(kind!=='confirmation'){close.focus({preventScroll:true});previewPaymentDocument(state);return;}
+  if(!paymentDocumentIsCurrent(state))return;
+  try{
+   const record=stagingData.payments.find(payment=>String(payment.id)===id);
+   const receipt=recentPayments.find(payment=>String(payment.id)===id)?.acknowledgement?.number;
+   closePaymentDocument();
+   const shown=await showPaymentConfirmation({...record,receiptNumber:record.receiptNumber||receipt||''},owner,null,null,true);
+   if(!shown&&owner===paymentConfirmationOwner())toast('This confirmation is no longer available.');
+  }catch{toast('Unable to preview this confirmation. Please try again.');}
+ };
  download.onclick=()=>{closePaymentDocument();if(kind==='proof')downloadRecentPayment(id);else downloadPaymentConfirmation(id);};
  dialog.addEventListener('cancel',event=>{event.preventDefault();closePaymentDocument();});
  document.body.append(dialog);dialog.showModal();view.focus();
