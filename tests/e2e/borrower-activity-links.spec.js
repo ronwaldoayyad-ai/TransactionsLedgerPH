@@ -531,7 +531,7 @@ test('saved proof and confirmation offer in-app viewing and explicit downloads',
  page.on('download',download=>downloads.push(download.suggestedFilename()))
  for(const [name,preview,filename] of [
   ['Proof','canvas','fixture-proof.pdf'],
-  ['Confirmation','img','Payment-submission-AR-TEST.png']
+  ['Confirmation','.receipt-paper','Payment-submission-AR-TEST.png']
  ]){
   const trigger=row.getByRole('button',{name:name+' options',exact:true})
   await trigger.click()
@@ -544,8 +544,12 @@ test('saved proof and confirmation offer in-app viewing and explicit downloads',
   await dialog.getByRole('button',{name:'View',exact:true}).click()
   const media=dialog.locator(preview)
   await expect(media).toBeVisible()
-  if(preview==='img')await expect.poll(()=>media.evaluate(el=>el.naturalWidth)).toBeGreaterThan(0)
-  else await expect(dialog.locator('.payment-document-pages [role=status]')).toHaveText('Page 1 of 1')
+  if(name==='Confirmation'){
+   await expect(dialog.locator('.receipt-print-status')).toHaveText('Printing...')
+   await expect(dialog.locator('.receipt-print-status')).toHaveText('Printed',{timeout:6000})
+   await dialog.getByRole('button',{name:'Reprint'}).click()
+   await expect(dialog.locator('.receipt-print-status')).toHaveText('Printing...')
+  }else await expect(dialog.locator('.payment-document-pages [role=status]')).toHaveText('Page 1 of 1')
   const toolbar=dialog.locator('.payment-document-toolbar')
   await expect(toolbar.getByRole('button')).toHaveText(['Share','Download',''])
   await expect(toolbar.getByRole('button',{name:'Close',exact:true}).locator('svg')).toBeVisible()
@@ -920,7 +924,7 @@ test('payment confirmation waves appear in the dialog and the exported PNG',asyn
   const bitmap=await createImageBitmap(await paymentConfirmationImage(model))
   const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height
   const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0);bitmap.close()
-  return {texture:texture.startsWith('url("data:image/png'),top:[...ctx.getImageData(4,4,1,1).data],bottom:[...ctx.getImageData(canvas.width-5,canvas.height-5,1,1).data]}
+  return {texture:texture.startsWith('url("data:image/png'),top:[...ctx.getImageData(4,4,1,1).data],bottom:[...ctx.getImageData(canvas.width-5,canvas.height-23,1,1).data]}
  })
  expect(result).toEqual({texture:true,top:[18,63,91,255],bottom:[18,63,91,255]})
 })
