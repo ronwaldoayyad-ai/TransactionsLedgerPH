@@ -25,8 +25,8 @@
 .pp-mode-tabs .pp-segment{min-height:42px;font-size:11px;padding:5px}
 .pp-switch-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:17px 0 12px;padding:12px 10px;background:#8ec5d610;border-radius:12px}
 .pp-switch-row b{font-size:12px}
-.pp-switch-row input[role="switch"]{appearance:none;-webkit-appearance:none;width:44px;height:25px;flex:none;border-radius:999px;background:#9ba9b9;border:0;position:relative;margin:0;cursor:pointer;transition:background .2s}
-.pp-switch-row input[role="switch"]::before{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;background:#fff;border-radius:50%;box-shadow:0 1px 4px #17324e33;transition:transform .2s}
+.pp-switch-row input[role="switch"]{appearance:none;-webkit-appearance:none;width:44px;height:25px;flex:none;border-radius:999px;background:#9ba9b9;border:0;position:relative;margin:0;cursor:pointer;transition:background-color .27s cubic-bezier(.22,.75,.25,1),box-shadow .27s ease}
+.pp-switch-row input[role="switch"]::before{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;background:#fff;border-radius:50%;box-shadow:0 1px 4px #17324e33;transition:transform .27s cubic-bezier(.22,.75,.25,1)}
 .pp-switch-row input[role="switch"]:checked{background:#225ebc}
 .pp-switch-row input[role="switch"]:checked::before{transform:translateX(19px)}
 .pp-progress-grid{display:grid;grid-template-columns:105px minmax(0,1fr);align-items:center;gap:18px;margin:16px 0 22px}
@@ -120,3 +120,9 @@ body.dark .pp-chart-legend span:first-child{color:#82b5ff}
 .pp-hero-main .pp-ring{width:57px;height:57px;background:conic-gradient(#a6efdb var(--pp-progress),#ffffff26 var(--pp-progress));flex:none}
 .pp-hero-main .pp-ring>span{width:47px;height:47px;background:#193b56;color:white}
 .pp-hero-main .pp-ring b{font-size:12px}.pp-hero-main .pp-ring small{color:#dbeafd;font-size:8px;letter-spacing:0;margin:3px 0 0}
+
+/* Keep the switch and completion meter mounted while their values change. */
+.pp-meter i{transition:width .3s cubic-bezier(.22,.75,.25,1)}
+.pp-download-report{margin:3px 0 10px;border-radius:999px!important;min-height:42px}
+.pp-goal-download{margin-right:13px}
+@media(prefers-reduced-motion:reduce){.pp-meter i{transition:none!important}}
