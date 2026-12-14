@@ -1,0 +1,9 @@
+# Cloud Run migration preparation (staging only)
+
+Do not deploy against the live database or enable duplicate notification delivery. Build using public staging Supabase values, inject runtime secrets separately, and leave Vercel/DNS untouched. Use request-based billing, min instances 0, max 2, 1 vCPU, initially 1 GiB RAM for native image/file processing, concurrency 10, timeout 60s; benchmark before reducing memory. Use asia-southeast1 only after checking database proximity and regional prices. No always-on CPU or background loops. Configure a single authenticated notification scheduler only after cutover; preserve existing worker secret and queued events. Avoid DB health checks as frequent liveness probes; use TCP startup checks.
+
+The Cloud Run adapter preserves durable rate limiting but deliberately treats untrusted client address headers as anonymous until trusted ingress/IP attribution is established; shared quotas may affect users behind this staging setup. This is a production blocker, not a reason to weaken rate limits. Validate exact HTTPS origin, secure cookies, CSP staging project allowlist, uploads, login, payments, accounting, OCR and generated documents. Configure billing alerts, registry cleanup retaining active and rollback images, and measure CPU, memory, requests, egress and Supabase usage independently. Budget alerts are not hard spending caps.
+
+Build: docker build --build-arg VITE_APP_ENV=preview --build-arg VITE_SUPABASE_URL=https://STAGING.supabase.co --build-arg VITE_SUPABASE_PUBLIC_KEY=PUBLIC_KEY -t loanledger-staging .
+
+Remaining: verify runtime on Linux, actual polling and query patterns, client artwork version caching and lazy loading, PDF/OCR profiling, database pagination and payment idempotency tests. No production deployment or billing changes are included.

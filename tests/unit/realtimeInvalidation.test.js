@@ -20,3 +20,10 @@ test('events during a read request one follow-up without concurrent reads',{time
 })
 test('unmount cancels queued reads and ignores later channel callbacks',async()=>{let calls=0;const f=fixture(async()=>{calls++});f.event();f.stop();f.event();f.status('SUBSCRIBED');await wait();assert.equal(calls,0);assert.equal(f.removed(),1)})
 test('failed refreshes and channel errors are reported without a retry loop',async()=>{let calls=0;const f=fixture(async()=>{calls++;throw Error('Read failed')});f.status('CHANNEL_ERROR');f.event();await wait();assert.deepEqual(f.errors,['Live updates are reconnecting.','Read failed']);await wait();assert.equal(calls,1);f.stop()})
+
+test('hidden tabs defer invalidations and reconcile once on return',async()=>{
+ const visibility=new EventTarget();visibility.hidden=true;let event,calls=0;
+ const channel={on(_kind,_filter,callback){event=callback;return this},subscribe(){return this}};
+ const stop=subscribeToInvalidations({client:{channel:()=>channel,removeChannel(){}},name:'hidden',table:'signals',isAdmin:true,onChange:async()=>{calls++},delay:1,visibility});
+ try{event();event();await wait();assert.equal(calls,0);visibility.hidden=false;visibility.dispatchEvent(new Event('visibilitychange'));await wait();assert.equal(calls,1);await wait();assert.equal(calls,1)}finally{stop()}
+});

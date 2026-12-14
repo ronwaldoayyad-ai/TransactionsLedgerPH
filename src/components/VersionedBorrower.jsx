@@ -182,7 +182,7 @@ export default function VersionedBorrower({ children }) {
               const signed=await supabase.storage.from('mobile-attachments').createSignedUrl(row.attachmentPath,900);if(signed.error)throw Error(signed.error.message)
               result={url:signed.data.signedUrl}
             }else if(action==='balance-artwork'){
-              result=await readBalanceArtwork({scope:payload.scope,frames:payload.frames===true})
+              result=await readBalanceArtwork({scope:payload.scope,frames:payload.frames===true,knownAssetId:payload.knownAssetId})
             }else if(action==='proof-download'){
               const proof=latest.payments.find(p=>p.id===payload.id&&p.userId===owner.id)
               if(!proof)throw Error('Proof not found.')
